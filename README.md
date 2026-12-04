@@ -44,10 +44,25 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 Copy-Item .env.example .env
 # .env 内に COMFYUI_ROOT / PAC_ROOT を設定（.env は .gitignore 済み）
 
-# 3. 任意の GLB を C++ クォータービュービューワーで実機確認
+# 3. 付属のマルチ頭身 (2.0h / 2.5h / 3.0h) & 5武器種デモを一括生成・検証（外部アセット不要）
+.\.venv\Scripts\python.exe scripts\build_showcase_v2.py
+
+# 4. 任意の GLB を C++ クォータービュービューワーで実機確認
 #    [1-3]: Idle/Walk/Attack | [O]: 3Dインク輪郭 ON/OFF | [T]: Cel切替 | [C]: 1/10/100/1000体 | [G]: GPU/CPU Skin切替
 .\viewer\build\quarter_viewer.exe --model path\to\your_model.glb
+
+# 5. 複数モデルのモーション比較キャプチャ（--lineup モード）
+.\viewer\build\quarter_viewer.exe --lineup a.glb,b.glb,c.glb --clip 2 --anim-frac 0.50 --preserve-scale --out lineup.png
 ```
+
+---
+
+## 対応プロポーション & 武器アーキタイプ
+
+| 種別 | 定義ファイル | 対応バリエーション |
+|---|---|---|
+| **頭身プロファイル** | [configs/proportion_profiles.json](configs/proportion_profiles.json) | `2.0h` (32px / 2頭身) ・ `2.5h` (40px / 2.5頭身) ・ `3.0h` (48px / 3頭身) — パーツ実測 BBox から関節ピボットとバウンス量を自動フィット |
+| **武器モーション** | [configs/weapon_animations.json](configs/weapon_animations.json) | `sword_slash` (剣斬撃) ・ `sword_shield` (盾構え＋打撃) ・ `spear_thrust` (槍水平突き) ・ `bow_shoot` (左手弓構え＋半身＋右手引き絞り射撃) ・ `staff_cast` (杖詠唱) |
 
 ---
 
@@ -75,11 +90,13 @@ Copy-Item .env.example .env
 
 * [AGENTS.md](AGENTS.md) — AI コーディングエージェント向けエンドツーエンド実行手順書
 * [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) — ゲームエンジン（C++）組み込み向け 1 枚仕様書・罠一覧
-* `configs/` — 共通人型骨格・アニメーション JSON・4面スプライトスキーマ JSON
+* `configs/` — 共通人型骨格・頭身プロファイル・武器別アニメーション JSON・4面スプライトスキーマ JSON
   * [common_skeleton_humanoid.json](configs/common_skeleton_humanoid.json)
+  * [proportion_profiles.json](configs/proportion_profiles.json)
+  * [weapon_animations.json](configs/weapon_animations.json)
   * [common_animations_humanoid.json](configs/common_animations_humanoid.json)
   * [four_view_sprite_schema.json](configs/four_view_sprite_schema.json)
-* `scripts/` — スプライト抽出・輪郭ピーリング・Froxel 再構成・リグ＆アニメ適用・Khronos 検証スクリプト群
+* `scripts/` — 共通リグ＆正規化ビルダー（`rig_builder.py`）、マルチ頭身＆5武器デモ（`build_showcase_v2.py`）、スプライト抽出・輪郭ピーリング・Froxel 再構成・Khronos 検証スクリプト群
 * `viewer/` — C++17 + raylib 5.5 クォータービュー実機ビューワー＆マルチインスタンス FPS ベンチマーク（GLSL 330 GPU スキニング / Cel / スクリーンスペース 3D インクアウトライン）
 * `workflows/` — （任意）ローカル ComfyUI 連携用 API ワークフロー JSON
 * `docs/` — Phase 0〜8 の技術検証レポート・ライセンス監査・委譲プロンプトテンプレート

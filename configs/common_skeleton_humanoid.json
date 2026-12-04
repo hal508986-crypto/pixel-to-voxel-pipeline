@@ -12,6 +12,7 @@
     {"name": "UpperArm_L",    "parent": "Chest",      "default_pivot": [40.5, 32.0, 36.0], "use_place_joints": true},
     {"name": "Forearm_L",     "parent": "UpperArm_L", "default_pivot": [45.0, 32.0, 29.5], "use_place_joints": true},
     {"name": "Hand_L",        "parent": "Forearm_L",  "default_pivot": [48.5, 32.0, 24.5], "use_place_joints": true},
+    {"name": "Offhand_Attach","parent": "Hand_L",     "default_pivot": [50.0, 31.5, 21.5], "use_place_joints": false},
     {"name": "UpperArm_R",    "parent": "Chest",      "default_pivot": [23.5, 32.0, 36.0], "use_place_joints": true},
     {"name": "Forearm_R",     "parent": "UpperArm_R", "default_pivot": [19.0, 32.0, 29.5], "use_place_joints": true},
     {"name": "Hand_R",        "parent": "Forearm_R",  "default_pivot": [15.5, 32.0, 24.5], "use_place_joints": true},
@@ -44,6 +45,10 @@
     "Thigh_R": "Thigh_R",
     "Shin_R": "Shin_R",
     "Foot_R": "Foot_R",
-    "Weapon": "Weapon_Attach"
+    "Weapon": "Weapon_Attach",
+    "Offhand": "Offhand_Attach",
+    "Shield": "Offhand_Attach",
+    "Arrow": "Weapon_Attach",
+    "Quiver": "Chest"
   }
 }

@@ -1,6 +1,14 @@
 {
-  "schema_version": 1,
-  "description": "4-view 2-head chibi pixel-art turnaround contract used for delegating sprite creation to an AI agent (e.g. GPT / Codex) before 3D voxelization.",
+  "schema_version": 2,
+  "description": "4-view pixel-art turnaround contract (2.0h / 2.5h / 3.0h proportions + weapon_style) used for delegating sprite creation to an AI agent before 3D voxelization.",
+  "proportion_profile": "2.0h",
+  "supported_proportion_profiles": {
+    "2.0h": { "canvas_size": [40, 40], "native_sprite_height_px": 32, "native_ground_y": 38 },
+    "2.5h": { "canvas_size": [48, 48], "native_sprite_height_px": 40, "native_ground_y": 46 },
+    "3.0h": { "canvas_size": [56, 56], "native_sprite_height_px": 48, "native_ground_y": 54 }
+  },
+  "weapon_style": "sword_slash",
+  "supported_weapon_styles": ["sword_slash", "sword_shield", "spear_thrust", "bow_shoot", "staff_cast"],
   "canvas_size": [40, 40],
   "native_sprite_height_px": 32,
   "native_ground_y": 38,

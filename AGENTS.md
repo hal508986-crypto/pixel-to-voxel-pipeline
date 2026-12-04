@@ -28,27 +28,32 @@
   - [docs/agent-sprite-delegation-prompt.md](docs/agent-sprite-delegation-prompt.md) と [configs/four_view_sprite_schema.json](configs/four_view_sprite_schema.json) に準拠させ、14〜16 色のクリーンな Cel パレット＋`peeled_40px_*.png` を取得する。
 - **重要原則**: 2D 外周の黒輪郭線（`#120A16`）を付けたまま 3D 投影すると側面（頬など）へ黒ノイズが焼き付くため、必ず外周黒縁のみ除去してから 3D 化する（目や内部アクセントは保持）。
 
-### Step 2: ボクセル化（用途に応じた方式選択）
+### Step 2: ボクセル化（用途・頭身に応じた方式選択）
 - **静的プロップ・地形タイル**:
   - 6面または 4面の平行投影 PNG から Froxel で `.vox` を作成し、`--merge true --color-atlas true` でエクスポートする。
-- **アニメーション付き 2頭身ちびキャラクター（推奨: 32px 基準）**:
-  - 素朴な 4面 Visual Hull だけではポニーテール・マント・武器が癒着するため、**パーツ分離構造**（`Head`, `Hair`, `Ponytail`, `Torso`, `Cape`, `Pelvis`, `UpperArm/Forearm/Hand L/R`, `Thigh/Shin/Foot L/R`, `Weapon`）で Froxel MCP 経由構築する（参照実装: `scripts/phase8_build_chibi_v2.py`）。
+- **アニメーション付きキャラクター（2.0頭身 / 2.5頭身 / 3.0頭身 対応）**:
+  - 頭身プロファイル: [configs/proportion_profiles.json](configs/proportion_profiles.json)（`2.0h` / `2.5h` / `3.0h`）から解像度・部位比率・Pelvis バウンス係数を取得する。
+  - 素朴な 4面 Visual Hull だけでは髪・マント・武器が癒着するため、**パーツ分離構造**（`Head`, `Hair`, `Ponytail`, `Torso`, `Cape`, `Pelvis`, `UpperArm/Forearm/Hand L/R`, `Thigh/Shin/Foot L/R`, `Weapon`, 任意で `Shield` / `Arrow` / `Quiver`）で Froxel MCP 経由構築する（共通ビルダー: `scripts/rig_builder.py`、マルチ頭身＆5武器デモ: `scripts/build_showcase_v2.py`）。
 
-### Step 3: 共通骨格リグ＆アニメーション適用
-- 骨格定義: [configs/common_skeleton_humanoid.json](configs/common_skeleton_humanoid.json)（標準 19 ボーン＋任意で `Ponytail` / `Cape` の 21 ボーン、Rigid Binding weight = `1.0`）
-- アニメ定義: [configs/common_animations_humanoid.json](configs/common_animations_humanoid.json)（`Idle` / `Walk` / `Attack`）
-- 参照実装: `scripts/run_phase5_rig_anim.py`, `scripts/phase8_build_chibi_v2.py`
+### Step 3: 共通骨格リグ自動フィット＆武器種別アニメーション適用
+- 骨格定義: [configs/common_skeleton_humanoid.json](configs/common_skeleton_humanoid.json)（標準 20 ボーン＋`Ponytail` / `Cape` の最大 22 ボーン。左手武器・盾・弓用の `Offhand_Attach` と右手用の `Weapon_Attach` を分離、Rigid Binding weight = `1.0`）
+- **自動ピボットフィット**: `scripts/rig_builder.py` の `export_rigged_humanoid()` を使用すれば、パーツボクセルの実測 BBox から各関節ピボットを自動算出し、`2.0h` / `2.5h` / `3.0h` どの頭身でも共通骨格が破綻なくフィットする。
+- **武器種別モーション定義**: [configs/weapon_animations.json](configs/weapon_animations.json) から必ず武装に一致する `weapon_style` を選択する（弓持ちに剣振り下ろしを当てないこと）：
+  - `sword_slash`（右手剣・斧の袈裟斬り）
+  - `sword_shield`（左手盾ガード＋右手戦鎚/剣スマッシュ）
+  - `spear_thrust`（右手長槍の前方水平突き）
+  - `bow_shoot`（左手弓垂直構え＋半身＋右手弦引き絞り＆リリース）
+  - `staff_cast`（右手杖掲げチャージ＋前方魔法詠唱）
 - **関節回転符号に注意**: ボクセル空間で吊り下げ手足は `-Z` 向きのため、**膝曲げ=`+X`・肘曲げ=`-X`・腕振り上げ=`-X`**。
 
 ### Step 4: ゲーム向け最適化 GLB エクスポート＆座標正規化
-- **アニメ付きキャラ（1 Draw Call 推奨）**:
+- `scripts/rig_builder.py` の `export_rigged_humanoid()` は Froxel `export_mesh --merge true` → 座標＆スケルトン一貫正規化（足元 `Y=0.0`, XZ 中央, `NEAREST` + `CLAMP_TO_EDGE` サンプラー焼き込み）→ Khronos 検証まで一括実行する。
+- 単体 CLI で出力する場合:
   ```powershell
   froxel.exe run export_mesh --input <model.vox> --path <out.glb> --merge true --split-objects false
   ```
   - 頂点 AO 陰影を焼き込む場合は `--ao-strength 0.45 --ao-radius 2`（64px は `0.55 / 3`）を追加。
   - ⚠️ Froxel `v0.4.0` はスケルトン付きモデルへの `--color-atlas true` を拒否するため、キャラはパレット方式、静的プロップのみ `--color-atlas true` を使う。
-- **ゲーム向け座標＆サンプラ焼き込み**:
-  - 出力 GLB は必要に応じて `POSITION`・`inverseBindMatrices`・ジョイント/アニメ平行移動を一貫スケールして **足元 `Y=0.0`・XZ 中央 `(0,0)`・目標ワールド高（例: `1.25m`）** へ揃え、glTF `samplers` に `magFilter=9728 (NEAREST)`, `minFilter=9728`, `wrapS/wrapT=33071 (CLAMP_TO_EDGE)` を焼き込む。
   - **Accessor `min`/`max` 注意**: `round(float(v), 6)` で丸めると Khronos validator で `ACCESSOR_MIN_MISMATCH` になるため、必ず `float(v)` の厳密値（float32 そのまま）を格納すること。
 
 ### Step 5: 自動品質ゲート（出荷前必須）
@@ -58,10 +63,15 @@
 3. **ボーン境界整合性（リグ付きモデル）**: `cross_bone_merged_triangles == 0`、`non_rigid_vertices == 0`
 
 ### Step 6: C++ クォータービュー実機目視検証
-- `viewer/build/quarter_viewer.exe --model <out.glb>`（または自動キャプチャモード）で実機描画し、以下を目視確認する：
+- 単体対話確認: `viewer/build/quarter_viewer.exe --model <out.glb>`
+- **ラインナップ＆攻撃ピーク自動キャプチャ（推奨）**:
+  ```powershell
+  .\viewer\build\quarter_viewer.exe --lineup a.glb,b.glb,c.glb --clip 2 --anim-frac 0.50 --preserve-scale --out outputs\renders\check_attack.png
+  ```
+- 以下を必ず画像目視確認する：
   - パレット色の滲みなし（`TEXTURE_FILTER_POINT`）
   - Cel ライティング＋スクリーンスペース 3D インクアウトライン（`#120A16`）でのシルエット視認性
-  - `Idle` / `Walk` / `Attack` 再生時の武器保持と手足回転方向
+  - `Idle` / `Walk` / `Attack` 再生時の武器軸・左右保持・関節回転（例: 弓が垂直に正面を向くか、槍が水平に突けているか）
 
 ---
 

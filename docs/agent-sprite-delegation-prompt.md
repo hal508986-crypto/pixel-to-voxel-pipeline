@@ -8,15 +8,21 @@
 ## 委譲プロンプト例（コピペ用）
 
 ```text
-3D ボクセル化パイプライン向けの 2頭身ちび RPG ドット絵 4面図（Front / Side-Left / Side-Right / Back）を生成してください。
+3D ボクセル化パイプライン向けの RPG ドット絵 4面図（Front / Side-Left / Side-Right / Back）を生成してください。
 
-## 仕様規約（configs/four_view_sprite_schema.json 準拠）
-- 論理解像度: 全高 32px（40×40 透過 RGBA キャンバス、足元接地 y=38）
-- 頭身: 2頭身ちび（頭が全高の約 50%）
+## 仕様規約（configs/four_view_sprite_schema.json / configs/proportion_profiles.json 準拠）
+- 頭身プロファイル（いずれか選択）:
+  - `2.0h`（2頭身ちび）: 全高 32px / 40×40 透過 RGBA / 足元接地 y=38
+  - `2.5h`（2.5頭身デフォルメ）: 全高 40px / 48×48 透過 RGBA / 足元接地 y=46
+  - `3.0h`（3頭身スタイリッシュ）: 全高 48px / 56×56 透過 RGBA / 足元接地 y=54
+- 武器アーキタイプ（`configs/weapon_animations.json` 準拠）:
+  - `sword_slash`（右手剣・斧） / `sword_shield`（右手武器＋左手盾） / `spear_thrust`（右手長槍・水平突き） / `bow_shoot`（左手弓＋背中矢筒・射撃） / `staff_cast`（右手杖・魔法詠唱）
 - パレット: クラスごとに 14〜16 色のクリーンなフラット Cel パレット（グラデーション・ノイズ禁止）
 - 輪郭線: 外周 1px は `#120A16` (`RGB(18, 10, 22)`)。プレビュー 4面シートの背景は `#CFD8FD` (`RGB(207, 216, 253)`)
 - 4面整合性: 全 4 視点で頭頂・肩・腰・足元の Y 座標および武装の左右配置を厳密一致させること
   - `side_left`: 画面左向き / `side_right`: 画面右向き
+  - 弓兵 (`bow_shoot`) の弓は左手（`Offhand_Attach`）に垂直配置、重装 (`sword_shield`) の盾も左手配置とすること
+```
 
 ## 生成対象キャラクター（必要に応じて書き換え）
 1. `<class_id>`（例: `heavy` 重装騎士 — 青鋼の羽根兜、左手の大盾、右手の戦鎚、金縁の青マント）

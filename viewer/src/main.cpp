@@ -796,6 +796,18 @@ int main(int argc, char** argv)
     bool autoPhase8 = false;
     bool tacticsDemo = false;
     std::string customModelPath;
+    std::string lineupPathsArg;
+    std::string outPngArg;
+    std::string titleArg = "Voxel Lineup Verification";
+    std::string subtitleArg;
+    int lineupClip = 0;
+    float lineupAnimFrac = 0.0f;
+    float lineupCamYaw = 35.0f;
+    float lineupCamPitch = 30.0f;
+    float lineupModelYaw = 0.0f;
+    float lineupSpacing = 2.0f;
+    float lineupOrtho = 0.0f;
+    bool lineupPreserveScale = false;
     fs::path repoRoot = fs::current_path();
     if (!fs::exists(repoRoot / "viewer" / "shaders") && argc > 0 && argv[0] != nullptr)
     {
@@ -815,16 +827,29 @@ int main(int argc, char** argv)
         else if (arg == "--auto-phase8") autoPhase8 = true;
         else if (arg == "--tactics-demo") tacticsDemo = true;
         else if (arg == "--model" && i + 1 < argc) customModelPath = argv[++i];
+        else if (arg == "--lineup" && i + 1 < argc) lineupPathsArg = argv[++i];
+        else if (arg == "--out" && i + 1 < argc) outPngArg = argv[++i];
+        else if (arg == "--title" && i + 1 < argc) titleArg = argv[++i];
+        else if (arg == "--subtitle" && i + 1 < argc) subtitleArg = argv[++i];
+        else if (arg == "--clip" && i + 1 < argc) lineupClip = std::stoi(argv[++i]);
+        else if (arg == "--anim-frac" && i + 1 < argc) lineupAnimFrac = std::stof(argv[++i]);
+        else if (arg == "--cam-yaw" && i + 1 < argc) lineupCamYaw = std::stof(argv[++i]);
+        else if (arg == "--cam-pitch" && i + 1 < argc) lineupCamPitch = std::stof(argv[++i]);
+        else if (arg == "--model-yaw" && i + 1 < argc) lineupModelYaw = std::stof(argv[++i]);
+        else if (arg == "--spacing" && i + 1 < argc) lineupSpacing = std::stof(argv[++i]);
+        else if (arg == "--ortho" && i + 1 < argc) lineupOrtho = std::stof(argv[++i]);
+        else if (arg == "--preserve-scale") lineupPreserveScale = true;
         else if (arg == "--root" && i + 1 < argc) repoRoot = argv[++i];
     }
 
+    const bool lineupMode = !lineupPathsArg.empty();
     const int screenW = 1280;
     const int screenH = 720;
 
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenW, screenH, "pixel-to-voxel-pipeline C++ Quarter-View Viewer (raylib 5.5 / OpenGL 3.3)");
-    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo) ? 0 : 60);
+    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode) ? 0 : 60);
 
     ShaderBundle shaders;
     if (!shaders.Load(repoRoot / "viewer" / "shaders"))
@@ -832,6 +857,87 @@ int main(int argc, char** argv)
         std::cerr << "[ERROR] Failed to load shaders.\n";
         CloseWindow();
         return 1;
+    }
+
+    if (lineupMode)
+    {
+        std::vector<std::string> paths;
+        std::stringstream ss(lineupPathsArg);
+        std::string item;
+        while (std::getline(ss, item, ','))
+        {
+            if (!item.empty()) paths.push_back(item);
+        }
+        std::vector<LoadedAsset> lineupAssets(paths.size());
+        for (size_t i = 0; i < paths.size(); ++i)
+        {
+            std::string fname = fs::path(paths[i]).stem().string();
+            if (!lineupAssets[i].Load(fname, fname, paths[i], 1.85f))
+            {
+                std::cerr << "[ERROR] Failed to load lineup GLB: " << paths[i] << "\n";
+                shaders.Unload();
+                CloseWindow();
+                return 1;
+            }
+            if (lineupPreserveScale)
+            {
+                float cx = 0.5f * (lineupAssets[i].rawBounds.min.x + lineupAssets[i].rawBounds.max.x);
+                float cz = 0.5f * (lineupAssets[i].rawBounds.min.z + lineupAssets[i].rawBounds.max.z);
+                float minY = lineupAssets[i].rawBounds.min.y;
+                lineupAssets[i].baseTransform = MatrixTranslate(-cx, -minY, -cz);
+            }
+        }
+
+        RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
+        RenderTexture2D chrRt = LoadRenderTexture(screenW, screenH);
+        shaders.SetLighting(true);
+        shaders.SetCelShading(true);
+
+        const int n = static_cast<int>(lineupAssets.size());
+        float ortho = (lineupOrtho > 0.1f) ? lineupOrtho : std::max(3.6f, n * lineupSpacing * 0.62f + 1.8f);
+        Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.85f, 0.0f }, ortho, lineupCamYaw, lineupCamPitch);
+
+        std::string sub = subtitleArg;
+        if (sub.empty())
+        {
+            std::ostringstream oss;
+            const char* cnames[] = { "Idle", "Walk", "Attack" };
+            oss << n << " models | Clip " << lineupClip << " ("
+                << ((lineupClip >= 0 && lineupClip < 3) ? cnames[lineupClip] : "Custom")
+                << ") @ " << std::fixed << std::setprecision(0) << (lineupAnimFrac * 100.0f)
+                << "% | Cel + 2px 3D Ink Outline";
+            sub = oss.str();
+        }
+        std::string outPath = outPngArg.empty() ? (repoRoot / "outputs/renders/lineup_capture.png").string() : outPngArg;
+        fs::create_directories(fs::path(outPath).parent_path());
+
+        RenderAndCaptureOutlined(capRt, chrRt, shaders, outPath, titleArg, sub, cam,
+            std::max(7.0f, n * lineupSpacing * 0.75f), 1.0f, 2.0f, false, [&]() {
+                float startX = -0.5f * (n - 1) * lineupSpacing;
+                for (int i = 0; i < n; ++i)
+                {
+                    LoadedAsset& a = lineupAssets[i];
+                    bool useSkin = (a.boneCount > 0 && a.animCount > 0);
+                    if (useSkin)
+                    {
+                        int cIdx = std::clamp(lineupClip, 0, a.animCount - 1);
+                        int fc = std::max(1, a.anims[cIdx].frameCount);
+                        int fr = std::clamp(static_cast<int>(std::round(lineupAnimFrac * (fc - 1))), 0, fc - 1);
+                        UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                    }
+                    Matrix rot = MatrixRotateY(lineupModelYaw * DEG2RAD);
+                    Matrix pos = MatrixTranslate(startX + i * lineupSpacing, 0.0f, 0.0f);
+                    Matrix world = MatrixMultiply(MatrixMultiply(a.baseTransform, rot), pos);
+                    DrawAssetSingle(a, shaders, world, useSkin);
+                }
+            });
+
+        UnloadRenderTexture(capRt);
+        UnloadRenderTexture(chrRt);
+        for (auto& a : lineupAssets) a.Unload();
+        shaders.Unload();
+        CloseWindow();
+        return 0;
     }
 
     LoadedAsset chibiV2, chibiV2Ao, charGreedy, charAo, charRanger, charLod32, chestAtlas, customAsset;
