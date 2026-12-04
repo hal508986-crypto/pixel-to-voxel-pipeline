@@ -1,0 +1,39 @@
+# Python virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment overrides
+.env
+
+# Downloaded external binaries, SDKs, npm packages, and model caches (installed via setup.ps1)
+external/
+
+# C++ build artifacts
+viewer/build/
+*.exe
+*.dll
+*.obj
+*.pdb
+*.ilk
+
+# Generated private assets, raw references, experiment dumps, and local machine reports
+assets/
+outputs/
+experiments/
+reports/
+
+# Private project-specific generator scripts (kept locally, excluded from public repo)
+scripts/generate_tactics_terrain.py
+scripts/build_tactics_units_pack.py
+scripts/export_tactics_demo_maps.py
+
+# Binary 3D/image outputs accidentally placed in root
+*.vox
+*.glb
+*.gltf
+*.png
+*.jpg
+*.jpeg
+*.mp4

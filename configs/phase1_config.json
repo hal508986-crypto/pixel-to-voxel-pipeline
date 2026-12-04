@@ -1,0 +1,36 @@
+{
+  "phase": "Phase 1 - Minimum PoC & Ground-Truth Benchmark",
+  "froxel": {
+    "version": "0.4.0",
+    "source_commit": "10ef3dcb93ee238e841b09c87da8618141d8d105",
+    "windows_x64_zip_sha256": "0fa68f9d7d3a7421c0ddad70ee38ef9a6501ba0ea347cc6f897e353be277bab",
+    "license": "MIT"
+  },
+  "coordinate_system": {
+    "voxel_space": "right-handed Z-up, model faces -Y, ground at z=0",
+    "gltf_space": "right-handed Y-up (x, z, -y), model faces +Z, ground at y=0"
+  },
+  "assets": ["chest", "mushroom", "sword", "chair", "female_swordsman", "dragon"],
+  "resolutions": [16, 32, 64, 128],
+  "baseline_resolution": 64,
+  "view_configs": {
+    "A_no_depth": {"views": ["front"], "depth": null, "expected": "unsupported_in_froxel_carve"},
+    "A_depth": {"views": ["front"], "depth": "exact"},
+    "B": {"views": ["front", "right"], "depth": null},
+    "C": {"views": ["front", "right", "top"], "depth": null},
+    "D": {"views": ["front", "back", "left", "right"], "depth": null},
+    "E": {"views": ["front", "back", "left", "right", "top", "bottom"], "depth": null},
+    "F_diagonal": {"views": ["6-axis + diag45"], "depth": null, "expected": "unsupported_in_froxel_carve"},
+    "G_hull": {"views": ["front", "back", "left", "right", "top", "bottom"], "depth": "hull"},
+    "G_exact": {"views": ["front", "back", "left", "right", "top", "bottom"], "depth": "exact"}
+  },
+  "cameras": {
+    "diag45_eval": {"yaw": -45, "pitch": 28, "orthographic": true, "width": 512, "height": 512}
+  },
+  "reproducible_commands": {
+    "generate_gt": ".venv/Scripts/python.exe scripts/generate_ground_truth.py",
+    "run_benchmark": ".venv/Scripts/python.exe scripts/run_phase1.py",
+    "verify_glbs": ".venv/Scripts/python.exe tests/verify_all_glbs.py",
+    "verify_mcp": ".venv/Scripts/python.exe tests/test_froxel_mcp.py"
+  }
+}

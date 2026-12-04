@@ -1,0 +1,76 @@
+# AGENTS.md — pixel-to-voxel-pipeline エージェント実行プレイブック
+
+このファイルは、AI コーディングエージェントが **「4面ドット絵（または指示）を受け取り、ゲーム投入可能な検証済み 3D ボクセル GLB を作成し、C++ クォータービュー実機で検証完了する」** ための標準作業手順書です。
+
+詳細な C++ 側契約・罠一覧は [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)、各外部 OSS のライセンス制約は [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) を参照してください。
+
+---
+
+## 0. 前提環境の自動確認
+
+作業開始前に以下が存在することを確認する（未整備なら `setup.ps1` を案内または実行）：
+- Python venv: `.venv/Scripts/python.exe`
+- Froxel CLI/MCP: `external/froxel-bin/v0.4.0/froxel-0.4.0-windows-x64/froxel.exe`（環境変数 `FROXEL_EXE` で上書き可）
+- Khronos glTF-Validator: `external/gltf-validator/node_modules/gltf-validator`
+- C++ 実機ビューワー: `viewer/build/quarter_viewer.exe`（`viewer/build.ps1` で再ビルド可）
+
+---
+
+## 1. 標準ワークフロー（4面ドット絵 → 検証済み GLB）
+
+### Step 1: 4面ドット絵の準備・抽出・2D 外周輪郭ピーリング
+- **ユーザーから 2×2 の 4面図 PNG を受け取った場合**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\phase8_extract_and_analyze.py --input <path\to\4panel.png>
+  ```
+  - 論理ピクセルピッチを検出し、`40×40` 透過 RGBA（全高 32px・接地 y=38）と外周 1px 黒縁ピーリング済み PNG を生成する。
+- **サブエージェントへ 4面図生成を委譲する場合**:
+  - [docs/agent-sprite-delegation-prompt.md](docs/agent-sprite-delegation-prompt.md) と [configs/four_view_sprite_schema.json](configs/four_view_sprite_schema.json) に準拠させ、14〜16 色のクリーンな Cel パレット＋`peeled_40px_*.png` を取得する。
+- **重要原則**: 2D 外周の黒輪郭線（`#120A16`）を付けたまま 3D 投影すると側面（頬など）へ黒ノイズが焼き付くため、必ず外周黒縁のみ除去してから 3D 化する（目や内部アクセントは保持）。
+
+### Step 2: ボクセル化（用途に応じた方式選択）
+- **静的プロップ・地形タイル**:
+  - 6面または 4面の平行投影 PNG から Froxel で `.vox` を作成し、`--merge true --color-atlas true` でエクスポートする。
+- **アニメーション付き 2頭身ちびキャラクター（推奨: 32px 基準）**:
+  - 素朴な 4面 Visual Hull だけではポニーテール・マント・武器が癒着するため、**パーツ分離構造**（`Head`, `Hair`, `Ponytail`, `Torso`, `Cape`, `Pelvis`, `UpperArm/Forearm/Hand L/R`, `Thigh/Shin/Foot L/R`, `Weapon`）で Froxel MCP 経由構築する（参照実装: `scripts/phase8_build_chibi_v2.py`）。
+
+### Step 3: 共通骨格リグ＆アニメーション適用
+- 骨格定義: [configs/common_skeleton_humanoid.json](configs/common_skeleton_humanoid.json)（標準 19 ボーン＋任意で `Ponytail` / `Cape` の 21 ボーン、Rigid Binding weight = `1.0`）
+- アニメ定義: [configs/common_animations_humanoid.json](configs/common_animations_humanoid.json)（`Idle` / `Walk` / `Attack`）
+- 参照実装: `scripts/run_phase5_rig_anim.py`, `scripts/phase8_build_chibi_v2.py`
+- **関節回転符号に注意**: ボクセル空間で吊り下げ手足は `-Z` 向きのため、**膝曲げ=`+X`・肘曲げ=`-X`・腕振り上げ=`-X`**。
+
+### Step 4: ゲーム向け最適化 GLB エクスポート＆座標正規化
+- **アニメ付きキャラ（1 Draw Call 推奨）**:
+  ```powershell
+  froxel.exe run export_mesh --input <model.vox> --path <out.glb> --merge true --split-objects false
+  ```
+  - 頂点 AO 陰影を焼き込む場合は `--ao-strength 0.45 --ao-radius 2`（64px は `0.55 / 3`）を追加。
+  - ⚠️ Froxel `v0.4.0` はスケルトン付きモデルへの `--color-atlas true` を拒否するため、キャラはパレット方式、静的プロップのみ `--color-atlas true` を使う。
+- **ゲーム向け座標＆サンプラ焼き込み**:
+  - 出力 GLB は必要に応じて `POSITION`・`inverseBindMatrices`・ジョイント/アニメ平行移動を一貫スケールして **足元 `Y=0.0`・XZ 中央 `(0,0)`・目標ワールド高（例: `1.25m`）** へ揃え、glTF `samplers` に `magFilter=9728 (NEAREST)`, `minFilter=9728`, `wrapS/wrapT=33071 (CLAMP_TO_EDGE)` を焼き込む。
+  - **Accessor `min`/`max` 注意**: `round(float(v), 6)` で丸めると Khronos validator で `ACCESSOR_MIN_MISMATCH` になるため、必ず `float(v)` の厳密値（float32 そのまま）を格納すること。
+
+### Step 5: 自動品質ゲート（出荷前必須）
+すべての出力 GLB に対して以下を必ず合格させる（参照: `scripts/run_phase6_mesh_opt.py` の `inspect_glb_deep()`）：
+1. **Khronos 公式 `gltf-validator`**: `khronos_errors == 0` かつ `khronos_warnings == 0`
+2. **法線検証**: 単位長誤差 `< 1e-3`、NaN/Inf なし
+3. **ボーン境界整合性（リグ付きモデル）**: `cross_bone_merged_triangles == 0`、`non_rigid_vertices == 0`
+
+### Step 6: C++ クォータービュー実機目視検証
+- `viewer/build/quarter_viewer.exe --model <out.glb>`（または自動キャプチャモード）で実機描画し、以下を目視確認する：
+  - パレット色の滲みなし（`TEXTURE_FILTER_POINT`）
+  - Cel ライティング＋スクリーンスペース 3D インクアウトライン（`#120A16`）でのシルエット視認性
+  - `Idle` / `Walk` / `Attack` 再生時の武器保持と手足回転方向
+
+---
+
+## 2. 厳守すべき安全・ライセンス・環境ルール
+
+1. **既存ローカル資産の保護**: `.env` で参照する外部の ComfyUI や `pixel-Asset-converter` は読み取り専用とし、絶対に改変しない。
+2. **非商用モデル混入禁止**: `Voxify3D`・`Pixel Ortho`・`Depth Anything V2 Base/Large`（CC-BY-NC）は導入・流用しない。商用用途では `THIRD_PARTY_LICENSES.md` の区分に従う。
+3. **Windows 固有の既知の罠**:
+   - PowerShell 5.1 の `Set-Content -Encoding UTF8` は BOM を付けて Froxel が失敗するため、JSON は Python `encoding="utf-8"` で書く。
+   - 別 venv の Python を子プロセス起動するときは `PYTHONHOME` / `PYTHONPATH` / `VIRTUAL_ENV` を環境変数から削除する。
+   - Froxel サブプロセスの `stdout`/`stderr` は `tempfile.TemporaryFile` へ逃がし、パイプ詰まりデッドロックを防ぐ。
+   - Froxel `compare_silhouette` は `--background #ff00ff --antialias false --tolerance 10` を明示する。

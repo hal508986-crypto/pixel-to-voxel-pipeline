@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "description": "4-view 2-head chibi pixel-art turnaround contract used for delegating sprite creation to an AI agent (e.g. GPT / Codex) before 3D voxelization.",
+  "canvas_size": [40, 40],
+  "native_sprite_height_px": 32,
+  "native_ground_y": 38,
+  "ink_rgb": [18, 10, 22],
+  "preview_bg_rgb": [207, 216, 253],
+  "view_order": ["front", "side_left", "side_right", "back"],
+  "preview_order": "top-left (front), top-right (side_left), bottom-left (side_right), bottom-right (back)",
+  "side_view_convention": "side_left faces screen-left; side_right faces screen-right",
+  "method": "Original 1x pixel drawing with hand-placed silhouettes and flat 14-16 color cel clusters; nearest-neighbor upscaled 4-panel preview",
+  "outline_peel": "Remove one pass of exact ink_rgb touching 8-connected outside transparency; preserve inner ink (eyes, armor seams) and RGBA",
+  "example_class": {
+    "knight": {
+      "preview": "assets/generated/units/knight/knight_4panel.png",
+      "native_palette_count": 15,
+      "peeled_palette_count": 15,
+      "palette_rgb": [
+        [18, 10, 22],
+        [30, 44, 97],
+        [37, 51, 77],
+        [51, 79, 157],
+        [66, 87, 125],
+        [85, 122, 198],
+        [108, 135, 169],
+        [134, 167, 234],
+        [173, 191, 215],
+        [214, 160, 78],
+        [241, 241, 251],
+        [250, 210, 128]
+      ],
+      "views": {
+        "front": {
+          "native": "assets/generated/units/knight/native_40px_front.png",
+          "peeled": "assets/generated/units/knight/peeled_40px_front.png",
+          "native_bbox_xyxy_exclusive": [4, 7, 34, 39],
+          "peeled_bbox_xyxy_exclusive": [5, 8, 33, 38],
+          "peeled_pixel_count": 130
+        },
+        "side_left": {
+          "native": "assets/generated/units/knight/native_40px_side_left.png",
+          "peeled": "assets/generated/units/knight/peeled_40px_side_left.png",
+          "native_bbox_xyxy_exclusive": [7, 7, 31, 39],
+          "peeled_bbox_xyxy_exclusive": [8, 8, 30, 38],
+          "peeled_pixel_count": 120
+        },
+        "side_right": {
+          "native": "assets/generated/units/knight/native_40px_side_right.png",
+          "peeled": "assets/generated/units/knight/peeled_40px_side_right.png",
+          "native_bbox_xyxy_exclusive": [9, 7, 33, 39],
+          "peeled_bbox_xyxy_exclusive": [10, 8, 32, 38],
+          "peeled_pixel_count": 120
+        },
+        "back": {
+          "native": "assets/generated/units/knight/native_40px_back.png",
+          "peeled": "assets/generated/units/knight/peeled_40px_back.png",
+          "native_bbox_xyxy_exclusive": [6, 7, 34, 39],
+          "peeled_bbox_xyxy_exclusive": [7, 8, 33, 38],
+          "peeled_pixel_count": 132
+        }
+      }
+    }
+  }
+}

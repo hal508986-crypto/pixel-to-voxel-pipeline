@@ -1,0 +1,124 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "waiIllustriousSDXL_v170.safetensors"
+    }
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "pixelateX8VAEForSDXL_v10.safetensors"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "1",
+        1
+      ],
+      "lora_name": "8.0-sprite pixel art style by skormino.safetensors",
+      "strength_model": 0.85,
+      "strength_clip": 0.85
+    }
+  },
+  "4": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "clip": [
+        "3",
+        1
+      ],
+      "lora_name": "FlatColorILf.safetensors",
+      "strength_model": 0.4,
+      "strength_clip": 0.4
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "pixel art, 16-bit rpg sprite, sharp pixels, crisp silhouette, straight front view, facing directly forward, symmetrical standing pose, looking straight ahead, chibi, 2.5 heads tall, 3 heads tall, deformed anime game character, solo, 1girl, medieval fantasy female knight swordsman, chestnut brown hair, front bangs, high ponytail with red ribbon, clear dark blue anime eyes, light silver steel breastplate and shoulder pauldrons, navy blue tunic and pleated mini skirt, gold waist belt, red neck scarf, dark navy leather boots, standing upright in clean A-pose, arms angled slightly away from body, empty open hands, no weapon, no sword, orthographic technical reference, flat colors, cel shading, minimal shading, even unlit lighting, simple clean shapes, isolated on solid pure white background, no shadow on ground, full body",
+      "clip": [
+        "4",
+        1
+      ]
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "weapon, sword, blade, shield, holding object, text, watermark, signature, logo, label, border, frame, grid lines, background objects, scenery, floor shadow, drop shadow, cast shadow, dramatic lighting, rim light, gradient shading, photorealistic, 3d render, perspective distortion, dynamic pose, arms crossed, arms behind back, cropped, cut off, extra limbs, multiple girls, blurry, low quality, worst quality, smooth gradient, anti-aliasing, multiple views, turnaround sheet",
+      "clip": [
+        "4",
+        1
+      ]
+    }
+  },
+  "7": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 768,
+      "height": 768,
+      "batch_size": 1
+    }
+  },
+  "8": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "seed": 20260401,
+      "steps": 24,
+      "cfg": 6.5,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "positive": [
+        "5",
+        0
+      ],
+      "negative": [
+        "6",
+        0
+      ],
+      "latent_image": [
+        "7",
+        0
+      ],
+      "denoise": 1.0
+    }
+  },
+  "9": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "8",
+        0
+      ],
+      "vae": [
+        "2",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "9",
+        0
+      ],
+      "filename_prefix": "p2v_method_d1_front"
+    }
+  }
+}

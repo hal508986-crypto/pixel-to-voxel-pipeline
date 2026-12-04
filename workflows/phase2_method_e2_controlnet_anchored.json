@@ -1,0 +1,182 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "waiIllustriousSDXL_v170.safetensors"
+    }
+  },
+  "2": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "sdxl_vae_fp16_fix.safetensors"
+    }
+  },
+  "3": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "1",
+        1
+      ],
+      "lora_name": "FlatColorILf.safetensors",
+      "strength_model": 0.65,
+      "strength_clip": 0.65
+    }
+  },
+  "4": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "clip": [
+        "3",
+        1
+      ],
+      "lora_name": "flat_shading.safetensors",
+      "strength_model": 0.45,
+      "strength_clip": 0.45
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "straight front view, facing directly forward, symmetrical standing pose, looking straight ahead, chibi, 2.5 heads tall, 3 heads tall, deformed anime game character, solo, 1girl, medieval fantasy female knight swordsman, chestnut brown hair, front bangs, high ponytail with red ribbon, clear dark blue anime eyes, light silver steel breastplate and shoulder pauldrons, navy blue tunic and pleated mini skirt, gold waist belt, red neck scarf, dark navy leather boots, standing upright in clean A-pose, arms angled slightly away from body, empty open hands, no weapon, no sword, orthographic technical reference, flat colors, cel shading, minimal shading, even unlit lighting, simple clean shapes, isolated on solid pure white background, no shadow on ground, full body",
+      "clip": [
+        "4",
+        1
+      ]
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "weapon, sword, blade, shield, holding object, text, watermark, signature, logo, label, border, frame, grid lines, background objects, scenery, floor shadow, drop shadow, cast shadow, dramatic lighting, rim light, gradient shading, photorealistic, 3d render, perspective distortion, dynamic pose, arms crossed, arms behind back, cropped, cut off, extra limbs, multiple girls, blurry, low quality, worst quality, multiple views, turnaround sheet",
+      "clip": [
+        "4",
+        1
+      ]
+    }
+  },
+  "7": {
+    "class_type": "ControlNetLoader",
+    "inputs": {
+      "control_net_name": "control-lora-canny-rank128.safetensors"
+    }
+  },
+  "8": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "p2v_guide_front.png"
+    }
+  },
+  "9": {
+    "class_type": "Canny",
+    "inputs": {
+      "image": [
+        "8",
+        0
+      ],
+      "low_threshold": 0.18,
+      "high_threshold": 0.45
+    }
+  },
+  "10": {
+    "class_type": "ControlNetApplyAdvanced",
+    "inputs": {
+      "positive": [
+        "5",
+        0
+      ],
+      "negative": [
+        "6",
+        0
+      ],
+      "control_net": [
+        "7",
+        0
+      ],
+      "image": [
+        "9",
+        0
+      ],
+      "strength": 0.88,
+      "start_percent": 0.0,
+      "end_percent": 0.92
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "p2v_guide_front.png"
+    }
+  },
+  "12": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "11",
+        0
+      ],
+      "vae": [
+        "2",
+        0
+      ]
+    }
+  },
+  "13": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "4",
+        0
+      ],
+      "seed": 20260401,
+      "steps": 24,
+      "cfg": 6.5,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "normal",
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "10",
+        1
+      ],
+      "latent_image": [
+        "12",
+        0
+      ],
+      "denoise": 0.76
+    }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "2",
+        0
+      ]
+    }
+  },
+  "15": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "14",
+        0
+      ],
+      "filename_prefix": "p2v_method_e2_front"
+    }
+  }
+}
