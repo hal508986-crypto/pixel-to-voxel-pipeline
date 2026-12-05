@@ -418,7 +418,11 @@ def export_rigged_humanoid(
     profile = load_proportion_profile(proportion_profile)
     weapon_cfg = load_weapon_style(weapon_style)
     bones = auto_fit_bones(parts, profile, overrides=pivot_overrides)
-    bounce_scale = float(profile.get("pelvis_bounce_scale", 0.5))
+    # Scale pelvis bounce proportionally when voxel resolution differs from profile baseline (e.g. 64px / 128px)
+    head_b = _part_bounds(parts.get("Head"))
+    actual_h = float(head_b[1][2] + 1.0) if head_b else float(profile["standing_height_vox"])
+    res_scale = actual_h / max(1.0, float(profile["standing_height_vox"]))
+    bounce_scale = float(profile.get("pelvis_bounce_scale", 0.5)) * res_scale
 
     bindings: Dict[str, str] = {
         "Head": "Head",
@@ -471,8 +475,8 @@ def export_rigged_humanoid(
             else:
                 client.call("add_object", {"name": pname, "position": [0, 0, 0], "makeActive": True})
             cells = [[int(x), int(y), int(z), int(grid[x, y, z])] for x, y, z in zip(xs, ys, zs)]
-            for i in range(0, len(cells), 1500):
-                client.call("set_voxels", {"cells": cells[i : i + 1500], "space": "world"})
+            for i in range(0, len(cells), 5000):
+                client.call("set_voxels", {"cells": cells[i : i + 5000], "space": "world"})
             total_voxels += len(cells)
 
         for b in bones:
@@ -523,9 +527,30 @@ def export_rigged_humanoid(
         "--input", str(vox_out),
         "--path", str(glb_out),
         "--merge", "true",
+        "--split-objects", "false",
     ])
     if rc != 0:
         raise RuntimeError(f"export_mesh failed for {unit_id}: {err or out}")
+
+    # Auto-guard against 16-bit index overflow (>65,535 vertices in a single primitive breaks
+    # engines with u16 index buffers such as raylib 5.5). Fall back to --split-objects true!
+    auto_split_triggered = False
+    _check_gltf = pygltflib.GLTF2().load(str(glb_out))
+    _max_prim_verts = max(
+        (_check_gltf.accessors[prim.attributes.POSITION].count for m in _check_gltf.meshes for prim in m.primitives),
+        default=0,
+    )
+    if _max_prim_verts > 65535:
+        auto_split_triggered = True
+        rc, out, err, _ = run_froxel([
+            str(FROXEL_EXE), "run", "export_mesh",
+            "--input", str(vox_out),
+            "--path", str(glb_out),
+            "--merge", "true",
+            "--split-objects", "true",
+        ])
+        if rc != 0:
+            raise RuntimeError(f"export_mesh (--split-objects true) failed for {unit_id}: {err or out}")
 
     norm_info = normalize_rigged_glb(glb_out, target_height=target_height)
     metrics = inspect_glb_deep(glb_out)
@@ -533,6 +558,7 @@ def export_rigged_humanoid(
     metrics["proportion_profile"] = proportion_profile
     metrics["weapon_style"] = weapon_style
     metrics["total_voxels"] = total_voxels
+    metrics["u16_safe_auto_split"] = auto_split_triggered
     metrics["norm"] = norm_info
     metrics["bone_pivots"] = {b["name"]: b["pivot"] for b in bones}
     return metrics

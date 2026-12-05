@@ -1,11 +1,16 @@
 {
-  "schema_version": 2,
-  "description": "4-view pixel-art turnaround contract (2.0h / 2.5h / 3.0h proportions + weapon_style) used for delegating sprite creation to an AI agent before 3D voxelization.",
-  "proportion_profile": "2.0h",
+  "schema_version": 3,
+  "description": "4-view pixel-art turnaround contract (2.0h / 2.5h / 3.0h proportions + mandatory character/weapon separation + weapon_style) used for delegating sprite creation to an AI agent before 3D voxelization.",
+  "top_level_rules": [
+    "MANDATORY_SEPARATION: Character body 4-view (body_views) and standalone weapon sprite (weapon) MUST be generated and exported separately. Combined armed 4-view (views) is for visual inspection preview only.",
+    "ORTHO_SINGLE_AXIS_SIDE: In side_left and side_right body views, draw standing upright along a single vertical axis (do not stride legs apart or swing arms behind the back) so 3D visual hull never creates rear plates.",
+    "DISTINCT_INK_COLOR: Keep exterior outline ink (#120A16) strictly distinct from black hair / dark clothing so 1-pass outline peeling never erodes dark parts."
+  ],
+  "proportion_profile": "2.5h",
   "supported_proportion_profiles": {
     "2.0h": { "canvas_size": [40, 40], "native_sprite_height_px": 32, "native_ground_y": 38 },
-    "2.5h": { "canvas_size": [48, 48], "native_sprite_height_px": 40, "native_ground_y": 46 },
-    "3.0h": { "canvas_size": [56, 56], "native_sprite_height_px": 48, "native_ground_y": 54 }
+    "2.5h": { "canvas_size": [64, 64], "native_sprite_height_px": 48, "native_ground_y": 60, "compact_canvas_size": [48, 48] },
+    "3.0h": { "canvas_size": [64, 64], "native_sprite_height_px": 54, "native_ground_y": 60, "high_res_test_canvas_size": [128, 128] }
   },
   "weapon_style": "sword_slash",
   "supported_weapon_styles": ["sword_slash", "sword_shield", "spear_thrust", "bow_shoot", "staff_cast"],
