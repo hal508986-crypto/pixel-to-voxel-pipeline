@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "description": "Reusable interactive treasure chest skeleton (4 bones, Rigid Binding) and 4 standard SRPG animation clips (Closed / Open / Opened / Close). Froxel space: +X=left, -Y=front (clasp side), +Y=back (hinge side), +Z=up. Lid_Hinge Rx(-) swings the front lip upward and backward around the rear hinge.",
+  "skeleton": {
+    "bones": [
+      { "name": "Root",      "parent": null,   "role": "ground_origin" },
+      { "name": "Base",      "parent": "Root", "role": "chest_lower_box_bounce" },
+      { "name": "Lid_Hinge", "parent": "Base", "role": "rear_hinge_axis" },
+      { "name": "Loot_Core", "parent": "Base", "role": "interior_treasure_pop" }
+    ],
+    "part_bindings": {
+      "Chest_Base": "Base",
+      "Chest_Lid":  "Lid_Hinge",
+      "Chest_Loot": "Loot_Core"
+    }
+  },
+  "clips": {
+    "Closed": {
+      "duration": 0.8,
+      "loop": true,
+      "bones": {
+        "Base": [
+          { "time": 0.0, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.8, "euler": [0.0, 0.0, 0.0], "dz": 0.0 }
+        ],
+        "Lid_Hinge": [
+          { "time": 0.0, "euler": [0.0, 0.0, 0.0] },
+          { "time": 0.8, "euler": [0.0, 0.0, 0.0] }
+        ],
+        "Loot_Core": [
+          { "time": 0.0, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.8, "euler": [0.0, 0.0, 0.0], "dz": 0.0 }
+        ]
+      }
+    },
+    "Open": {
+      "duration": 0.8,
+      "loop": false,
+      "bones": {
+        "Base": [
+          { "time": 0.00, "euler": [0.0, 0.0, 0.0],  "dz": 0.0 },
+          { "time": 0.14, "euler": [3.5, 0.0, 0.0],  "dz": 0.0 },
+          { "time": 0.34, "euler": [-5.0, 0.0, 0.0], "dz": 1.3 },
+          { "time": 0.54, "euler": [2.0, 0.0, 0.0],  "dz": 0.0 },
+          { "time": 0.80, "euler": [0.0, 0.0, 0.0],  "dz": 0.0 }
+        ],
+        "Lid_Hinge": [
+          { "time": 0.00, "euler": [0.0, 0.0, 0.0] },
+          { "time": 0.14, "euler": [-10.0, 0.0, 0.0] },
+          { "time": 0.38, "euler": [-116.0, 0.0, 0.0] },
+          { "time": 0.56, "euler": [-96.0, 0.0, 0.0] },
+          { "time": 0.70, "euler": [-106.0, 0.0, 0.0] },
+          { "time": 0.80, "euler": [-103.0, 0.0, 0.0] }
+        ],
+        "Loot_Core": [
+          { "time": 0.00, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.18, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.44, "euler": [0.0, 0.0, 0.0], "dz": 1.8 },
+          { "time": 0.64, "euler": [0.0, 0.0, 0.0], "dz": 0.8 },
+          { "time": 0.80, "euler": [0.0, 0.0, 0.0], "dz": 1.0 }
+        ]
+      }
+    },
+    "Opened": {
+      "duration": 1.6,
+      "loop": true,
+      "bones": {
+        "Base": [
+          { "time": 0.0, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 1.6, "euler": [0.0, 0.0, 0.0], "dz": 0.0 }
+        ],
+        "Lid_Hinge": [
+          { "time": 0.0, "euler": [-103.0, 0.0, 0.0] },
+          { "time": 0.8, "euler": [-105.0, 0.0, 0.0] },
+          { "time": 1.6, "euler": [-103.0, 0.0, 0.0] }
+        ],
+        "Loot_Core": [
+          { "time": 0.0, "euler": [0.0, 0.0, 0.0], "dz": 1.0 },
+          { "time": 0.8, "euler": [0.0, 0.0, 0.0], "dz": 1.6 },
+          { "time": 1.6, "euler": [0.0, 0.0, 0.0], "dz": 1.0 }
+        ]
+      }
+    },
+    "Close": {
+      "duration": 0.56,
+      "loop": false,
+      "bones": {
+        "Base": [
+          { "time": 0.00, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.34, "euler": [4.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.44, "euler": [-2.0, 0.0, 0.0], "dz": 0.4 },
+          { "time": 0.56, "euler": [0.0, 0.0, 0.0], "dz": 0.0 }
+        ],
+        "Lid_Hinge": [
+          { "time": 0.00, "euler": [-103.0, 0.0, 0.0] },
+          { "time": 0.14, "euler": [-110.0, 0.0, 0.0] },
+          { "time": 0.36, "euler": [0.0, 0.0, 0.0] },
+          { "time": 0.44, "euler": [-6.0, 0.0, 0.0] },
+          { "time": 0.56, "euler": [0.0, 0.0, 0.0] }
+        ],
+        "Loot_Core": [
+          { "time": 0.00, "euler": [0.0, 0.0, 0.0], "dz": 1.0 },
+          { "time": 0.24, "euler": [0.0, 0.0, 0.0], "dz": 0.0 },
+          { "time": 0.56, "euler": [0.0, 0.0, 0.0], "dz": 0.0 }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "description": "SRPG modular voxel terrain, tactical cover props, auto-tile rivers, bridges, and multi-tile mountain contract.",
+  "coordinate_system": "Right-handed Y-up (glTF 2.0), tile top walking surface at Y = 0.000, XZ centered in [-0.5, +0.5]",
+  "grid_contract": {
+    "tile_size_m": 1.0,
+    "step_height_m": 0.5,
+    "default_tile_vox": 24,
+    "default_step_vox": 12,
+    "voxel_unit_m": 0.0416667,
+    "supported_resolutions": [16, 24, 32]
+  },
+  "river_edge_contract": {
+    "description": "All modular river tiles share exact cross-section on open N/E/S/W edges so any 90-deg rotation connects seamlessly.",
+    "channel_width_ratio": 0.5,
+    "water_surface_y_m": -0.125,
+    "bank_top_y_m": 0.0,
+    "bitmask_bits": {
+      "N": 1,
+      "E": 2,
+      "S": 4,
+      "W": 8
+    },
+    "canonical_shapes": {
+      "river_straight":  { "open_edges": ["N", "S"], "mask": 5,  "rotations": [0, 90] },
+      "river_corner":    { "open_edges": ["N", "E"], "mask": 3,  "rotations": [0, 90, 180, 270] },
+      "river_t_junction":{ "open_edges": ["N", "E", "W"], "mask": 11, "rotations": [0, 90, 180, 270] },
+      "river_cross":     { "open_edges": ["N", "E", "S", "W"], "mask": 15, "rotations": [0] },
+      "river_end":       { "open_edges": ["S"], "mask": 4, "rotations": [0, 90, 180, 270] },
+      "river_waterfall": { "open_edges": ["N_high", "S_low"], "step_drop": 1, "rotations": [0, 90, 180, 270] }
+    }
+  },
+  "bridge_contract": {
+    "description": "Bridges overlay directly onto river tiles (or span gaps) at the same grid cell; deck sits flush near Y = +0.04m with piers extending down to Y = -0.50m.",
+    "deck_y_m": 0.0417,
+    "pier_bottom_y_m": -0.5,
+    "pieces": ["bridge_wood_single", "bridge_wood_end", "bridge_wood_mid", "bridge_stone_arch"]
+  },
+  "cover_prop_contract": {
+    "description": "Trees and foliage cover props are separated from ground tiles (base grounded at Y = 0.000) so they can be placed freely on any elevation/biome with arbitrary 90-deg rotation.",
+    "pieces": {
+      "prop_tree_oak":        { "cover": "full", "blocks_los": true,  "walkable": false, "approx_height_m": 1.9 },
+      "prop_tree_pine":       { "cover": "full", "blocks_los": true,  "walkable": false, "approx_height_m": 2.1 },
+      "prop_tree_autumn":     { "cover": "full", "blocks_los": true,  "walkable": false, "approx_height_m": 1.85 },
+      "prop_cover_bush_rock": { "cover": "half", "blocks_los": false, "walkable": true,  "approx_height_m": 0.65 }
+    }
+  },
+  "multi_tile_mountain_contract": {
+    "description": "Multi-tile mountain ranges are sculpted in one continuous voxel volume (cols*tile_vox, rows*tile_vox, H) and sliced cleanly into 1.0x1.0m grid tiles with synchronized SRPG tactical metadata.",
+    "example_config": "configs/mountain_range_example.json",
+    "export_modes": ["per_tile_slices", "merged_landmark"]
+  }
+}

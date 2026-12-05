@@ -77,7 +77,29 @@
 
 ---
 
-## 2. 厳守すべき安全・ライセンス・環境ルール
+## 2. SRPG モジュラー地形・プロップ・複数マス山岳パイプライン
+
+SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー川/橋・複数マス山岳は以下の汎用スクリプトで一括生成＆Khronos 検証できる（仕様契約: [configs/srpg_tile_schema.json](configs/srpg_tile_schema.json)）：
+- **モジュラー地形・遮蔽樹木・自動接続川・橋（20種, 24×12×24 vox/tile）**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\srpg_terrain_builder.py --out outputs\srpg_terrain --tile-vox 24
+  ```
+- **複数マス山岳スカルプト＆シームレスタイル自動スライス**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\mountain_slicer.py --config configs\mountain_range_example.json --out outputs\srpg_mountain
+  ```
+- **開閉アニメーション付き SRPG 宝箱（3ランク, 4ボーン, `Closed`/`Open`/`Opened`/`Close`）**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_interactive_chests.py --out outputs\srpg_chests
+  ```
+- **C++ 実機ジオラマ撮影（`quarter_viewer.exe --scene`）**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_diorama_demo.py
+  ```
+
+---
+
+## 3. 厳守すべき安全・ライセンス・環境ルール
 
 1. **既存ローカル資産の保護**: `.env` で参照する外部の ComfyUI や `pixel-Asset-converter` は読み取り専用とし、絶対に改変しない。
 2. **非商用モデル混入禁止**: `Voxify3D`・`Pixel Ortho`・`Depth Anything V2 Base/Large`（CC-BY-NC）は導入・流用しない。商用用途では `THIRD_PARTY_LICENSES.md` の区分に従う。

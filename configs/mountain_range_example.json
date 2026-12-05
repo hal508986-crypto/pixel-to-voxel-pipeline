@@ -1,0 +1,66 @@
+{
+  "range_id": "alpine_ridge_4x3",
+  "description": "4x3 multi-tile SRPG mountain range with twin alpine peaks, connecting ridge, natural rock strata, snow caps, and two walkable high-ground overlook plateaus.",
+  "grid_cols": 4,
+  "grid_rows": 3,
+  "tile_vox": 24,
+  "step_vox": 12,
+  "seed": 42,
+  "strata_theme": "alpine_granite",
+  "base_skirt_steps": 1,
+  "snow_line_steps": 2.55,
+  "peaks": [
+    {
+      "gx": 1.15,
+      "gz": 0.95,
+      "height_steps": 4.2,
+      "radius_x": 1.35,
+      "radius_z": 1.15,
+      "sharpness": 1.35
+    },
+    {
+      "gx": 2.85,
+      "gz": 1.05,
+      "height_steps": 3.4,
+      "radius_x": 1.25,
+      "radius_z": 1.05,
+      "sharpness": 1.25
+    },
+    {
+      "gx": 0.65,
+      "gz": 2.10,
+      "height_steps": 2.2,
+      "radius_x": 0.95,
+      "radius_z": 0.85,
+      "sharpness": 1.15
+    }
+  ],
+  "ridges": [
+    {
+      "from": [1.15, 0.95],
+      "to": [2.85, 1.05],
+      "height_steps": 2.65,
+      "width": 0.72
+    },
+    {
+      "from": [1.15, 0.95],
+      "to": [0.65, 2.10],
+      "height_steps": 1.95,
+      "width": 0.62
+    }
+  ],
+  "walkable_plateaus": [
+    {
+      "col": 2,
+      "row": 2,
+      "elevation_steps": 1,
+      "surface": "meadow"
+    },
+    {
+      "col": 3,
+      "row": 2,
+      "elevation_steps": 1,
+      "surface": "stone"
+    }
+  ]
+}

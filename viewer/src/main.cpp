@@ -16,6 +16,7 @@
 #include <numeric>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -797,6 +798,7 @@ int main(int argc, char** argv)
     bool tacticsDemo = false;
     std::string customModelPath;
     std::string lineupPathsArg;
+    std::string sceneFileArg;
     std::string outPngArg;
     std::string titleArg = "Voxel Lineup Verification";
     std::string subtitleArg;
@@ -807,6 +809,8 @@ int main(int argc, char** argv)
     float lineupModelYaw = 0.0f;
     float lineupSpacing = 2.0f;
     float lineupOrtho = 0.0f;
+    Vector3 camTargetArg = { 0.0f, 0.85f, 0.0f };
+    bool hasCamTargetArg = false;
     bool lineupPreserveScale = false;
     fs::path repoRoot = fs::current_path();
     if (!fs::exists(repoRoot / "viewer" / "shaders") && argc > 0 && argv[0] != nullptr)
@@ -828,6 +832,7 @@ int main(int argc, char** argv)
         else if (arg == "--tactics-demo") tacticsDemo = true;
         else if (arg == "--model" && i + 1 < argc) customModelPath = argv[++i];
         else if (arg == "--lineup" && i + 1 < argc) lineupPathsArg = argv[++i];
+        else if (arg == "--scene" && i + 1 < argc) sceneFileArg = argv[++i];
         else if (arg == "--out" && i + 1 < argc) outPngArg = argv[++i];
         else if (arg == "--title" && i + 1 < argc) titleArg = argv[++i];
         else if (arg == "--subtitle" && i + 1 < argc) subtitleArg = argv[++i];
@@ -835,6 +840,13 @@ int main(int argc, char** argv)
         else if (arg == "--anim-frac" && i + 1 < argc) lineupAnimFrac = std::stof(argv[++i]);
         else if (arg == "--cam-yaw" && i + 1 < argc) lineupCamYaw = std::stof(argv[++i]);
         else if (arg == "--cam-pitch" && i + 1 < argc) lineupCamPitch = std::stof(argv[++i]);
+        else if (arg == "--cam-target" && i + 1 < argc)
+        {
+            std::string tstr = argv[++i];
+            std::replace(tstr.begin(), tstr.end(), ',', ' ');
+            std::istringstream tss(tstr);
+            if (tss >> camTargetArg.x >> camTargetArg.y >> camTargetArg.z) hasCamTargetArg = true;
+        }
         else if (arg == "--model-yaw" && i + 1 < argc) lineupModelYaw = std::stof(argv[++i]);
         else if (arg == "--spacing" && i + 1 < argc) lineupSpacing = std::stof(argv[++i]);
         else if (arg == "--ortho" && i + 1 < argc) lineupOrtho = std::stof(argv[++i]);
@@ -843,13 +855,14 @@ int main(int argc, char** argv)
     }
 
     const bool lineupMode = !lineupPathsArg.empty();
+    const bool sceneMode = !sceneFileArg.empty();
     const int screenW = 1280;
     const int screenH = 720;
 
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenW, screenH, "pixel-to-voxel-pipeline C++ Quarter-View Viewer (raylib 5.5 / OpenGL 3.3)");
-    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode) ? 0 : 60);
+    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || sceneMode) ? 0 : 60);
 
     ShaderBundle shaders;
     if (!shaders.Load(repoRoot / "viewer" / "shaders"))
@@ -857,6 +870,141 @@ int main(int argc, char** argv)
         std::cerr << "[ERROR] Failed to load shaders.\n";
         CloseWindow();
         return 1;
+    }
+
+    if (sceneMode)
+    {
+        struct SceneInst
+        {
+            std::string path;
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            float rotY = 0.0f;
+            float scale = 1.0f;
+            int outline = 0;
+            int clip = 0;
+            float animFrac = 0.0f;
+        };
+
+        std::ifstream sf(sceneFileArg);
+        if (!sf)
+        {
+            std::cerr << "[ERROR] Failed to open scene file: " << sceneFileArg << "\n";
+            shaders.Unload();
+            CloseWindow();
+            return 1;
+        }
+
+        std::vector<SceneInst> insts;
+        std::string line;
+        while (std::getline(sf, line))
+        {
+            auto hashPos = line.find('#');
+            if (hashPos != std::string::npos) line = line.substr(0, hashPos);
+            std::istringstream iss(line);
+            SceneInst si;
+            if (iss >> si.path >> si.x >> si.y >> si.z)
+            {
+                iss >> si.rotY >> si.scale >> si.outline >> si.clip >> si.animFrac;
+                if (si.scale <= 0.0f) si.scale = 1.0f;
+                insts.push_back(si);
+            }
+        }
+
+        std::unordered_map<std::string, LoadedAsset> cache;
+        Vector3 minPt{ 1e9f, 1e9f, 1e9f };
+        Vector3 maxPt{ -1e9f, -1e9f, -1e9f };
+        for (const auto& si : insts)
+        {
+            minPt.x = std::min(minPt.x, si.x);
+            minPt.y = std::min(minPt.y, si.y);
+            minPt.z = std::min(minPt.z, si.z);
+            maxPt.x = std::max(maxPt.x, si.x);
+            maxPt.y = std::max(maxPt.y, si.y);
+            maxPt.z = std::max(maxPt.z, si.z);
+
+            if (cache.find(si.path) == cache.end())
+            {
+                fs::path p(si.path);
+                if (!p.is_absolute()) p = repoRoot / p;
+                LoadedAsset la;
+                if (!la.Load(p.stem().string(), p.stem().string(), p.string(), 1.0f))
+                {
+                    std::cerr << "[ERROR] Failed to load scene GLB: " << p.string() << "\n";
+                    for (auto& kv : cache) kv.second.Unload();
+                    shaders.Unload();
+                    CloseWindow();
+                    return 1;
+                }
+                // Scene GLBs are already world-normalized (1.0m tiles, grounded characters)
+                la.baseTransform = MatrixIdentity();
+                cache.emplace(si.path, std::move(la));
+            }
+        }
+
+        Vector3 target = hasCamTargetArg
+            ? camTargetArg
+            : Vector3{ 0.5f * (minPt.x + maxPt.x), 0.5f * (minPt.y + maxPt.y) + 0.35f, 0.5f * (minPt.z + maxPt.z) };
+        float span = std::max({ 4.0f, maxPt.x - minPt.x + 2.0f, maxPt.z - minPt.z + 2.0f });
+        float ortho = (lineupOrtho > 0.1f) ? lineupOrtho : (span * 0.72f);
+        Camera3D cam = MakeQuarterViewCamera(target, ortho, lineupCamYaw, lineupCamPitch);
+
+        RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
+        shaders.SetLighting(true);
+        shaders.SetCelShading(true);
+
+        long long totalTris = 0;
+        for (const auto& si : insts) totalTris += cache[si.path].totalTriangles;
+
+        std::string sub = subtitleArg;
+        if (sub.empty())
+        {
+            std::ostringstream oss;
+            oss << insts.size() << " instances (" << cache.size() << " unique GLBs) | "
+                << totalTris << " tris | Cel Quarter-View Diorama";
+            sub = oss.str();
+        }
+        std::string outPath = outPngArg.empty() ? (repoRoot / "outputs/renders/scene_capture.png").string() : outPngArg;
+        fs::create_directories(fs::path(outPath).parent_path());
+
+        BeginTextureMode(capRt);
+        ClearBackground({ 30, 38, 52, 255 });
+        BeginMode3D(cam);
+        for (const auto& si : insts)
+        {
+            LoadedAsset& a = cache[si.path];
+            bool useSkin = (a.boneCount > 0 && a.animCount > 0);
+            if (useSkin)
+            {
+                int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
+                int fc = std::max(1, a.anims[cIdx].frameCount);
+                int fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+            }
+            Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+            Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+            Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+            // raymath MatrixMultiply(A, B) applies A then B (row-vector convention): scale -> rotate -> translate!
+            Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+            DrawAssetSingle(a, shaders, world, useSkin);
+        }
+        EndMode3D();
+
+        DrawRectangle(14, 14, 860, 62, { 14, 18, 26, 210 });
+        DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
+        DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
+        EndTextureMode();
+
+        Image img = LoadImageFromTexture(capRt.texture);
+        ImageFlipVertical(&img);
+        ExportImage(img, outPath.c_str());
+        UnloadImage(img);
+        std::cout << "[CAPTURE] Saved " << outPath << "\n";
+
+        UnloadRenderTexture(capRt);
+        for (auto& kv : cache) kv.second.Unload();
+        shaders.Unload();
+        CloseWindow();
+        return 0;
     }
 
     if (lineupMode)
