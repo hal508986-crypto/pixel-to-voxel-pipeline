@@ -33,7 +33,9 @@
 ### Step 2: ボクセル化（用途・頭身に応じた方式選択）
 - **静的プロップ・地形タイル**:
   - 6面または 4面の平行投影 PNG から Froxel で `.vox` を作成し、`--merge true --color-atlas true` でエクスポートする。
-- **アニメーション付きキャラクター（2.0頭身 / 2.5頭身 / 3.0頭身 対応）**:
+- **高精細 3 頭身キャラクター（プレイアブル／主要人物・正式標準）**:
+  - 2-vox 面取りブロック＋3D 局所 AO＋緩急イージングリグの **汎用 3 頭身素体**（`scripts/humanoid_base3h.py`, `scripts/humanoid_rig3h.py`, `configs/humanoid_base3h_{skeleton,animations}.json`）を土台に、髪・衣装・武装・固有スキルだけを差し替えて横展開する（仕様詳細: [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) §8、検証ビルド: `scripts/build_humanoid_base3h.py`、ジョブ実例: `scripts/build_swordswoman.py`）。
+- **量産キャラクター（2.0頭身 / 2.5頭身 / 3.0頭身・旧 4 面図フロー）**:
   - 頭身プロファイル: [configs/proportion_profiles.json](configs/proportion_profiles.json)（`2.0h` / `2.5h` / `3.0h`）から解像度・部位比率・Pelvis バウンス係数を取得する。
   - 素朴な 4面 Visual Hull だけでは髪・マント・武器が癒着するため、**パーツ分離構造**（`Head`, `Hair`, `Ponytail`, `Torso`, `Cape`, `Pelvis`, `UpperArm/Forearm/Hand L/R`, `Thigh/Shin/Foot L/R`, `Weapon`, 任意で `Shield` / `Arrow` / `Quiver`）で Froxel MCP 経由構築する（共通ビルダー: `scripts/rig_builder.py`、マルチ頭身＆5武器デモ: `scripts/build_showcase_v2.py`）。
 
@@ -79,6 +81,8 @@
 
 ## 2. SRPG モジュラー地形・プロップ・複数マス山岳パイプライン
 
+> **新規アセットは 24 vox/tile（1マス=1.0m）を既定**とし、建物・地形・小物・樹木は**数式で3Dを直接積む**。8 vox/tile の手打ち 4面図は旧版。解像度・方式の選び方・品質ルーブリック・実装規約・30×30 広大マップ／非尖鋭山岳設計・リアルタイム DoF／シャドウ設計は [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md)（§1〜§10）を正とする（キャラクターは約 24 vox/m で既に同粒度）。根拠と再現テスト手順は [docs/voxel-quality-findings.md](docs/voxel-quality-findings.md)。
+
 SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー川/橋・複数マス山岳は以下の汎用スクリプトで一括生成＆Khronos 検証できる（仕様契約: [configs/srpg_tile_schema.json](configs/srpg_tile_schema.json)）：
 - **モジュラー地形・遮蔽樹木・自動接続川・橋（20種, 24×12×24 vox/tile）**:
   ```powershell
@@ -91,6 +95,27 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
 - **開閉アニメーション付き SRPG 宝箱（3ランク, 4ボーン, `Closed`/`Open`/`Opened`/`Close`）**:
   ```powershell
   .\.venv\Scripts\python.exe scripts\build_interactive_chests.py --out outputs\srpg_chests
+  ```
+- **魔王城の玉座の間（参考画像ベースの紫×緋×溶岩タイル21種, 24vox/tile）**:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_demon_castle.py
+  ```
+  - **v2（現行・数式 24vox）**: 床・壁・柱・燭台・水晶・旗・松明・欄干を `scripts/procedural_castle.py` で数式化。ガーゴイル・玉座・髑髏は `scripts/procedural_statues.py` で **48vox/tile**（GLB の実寸は 1.0m のまま）、絨毯階段のみ旧版。ブラウザ用ビューワーは `scripts/export_scene_viewer.py --scene-dir outputs/srpg_demon_castle_v2`（港町とは別データ）。`.\.venv\Scripts\python.exe scripts\build_srpg_demon_castle_v2.py`
+  - 部分フットプリントのプロップ（旗・壁飾り等）は `scripts/glb_pivot.py` でタイル中心基準の位置へ戻してから Khronos 検証する（共有の `normalize_grid_glb_in_place` は bbox 中心へ寄せるため）。
+- **港町 v3（現行・数式, 23×18マス, 24vox/tile）**: v2 と同じ配置で全アセットを数式から生成（地形 `procedural_terrain.py`・建物 `procedural_building.py`・小物 `procedural_props.py`・木 `procedural_tree.py`）。ブラウザ用ビューワー `viewer.html` は `scripts/export_scene_viewer.py --scene-dir outputs/srpg_harbor_town_v3`。
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_harbor_town_v3.py
+  ```
+- **（旧版）港町 v1（GPT生成の参考画像 → Claude手打ち4面図 → ボクセル化, 8vox/tile）**:
+  1. 参考画像: GPT サブエージェント（`delegate_task` → codex）に等角ボクセルアートを出させ `outputs/harbor_town/reference/` に保存。指示は [docs/agent-voxel-art-reference-prompt.md](docs/agent-voxel-art-reference-prompt.md) の共通ブロック（SRPG用途のため建物・小物は疎に、色数は不問）を使う。
+  2. Claude が画像を読み、プロップごとに正面・側面・（必要なら）上面を `configs/harbor_town_pixel_art/*.txt` へ手打ち（行末の ` *N` で N 行繰り返し）。
+  3. ビルド（4面図→PNG正本→Visual Hull→GLB→Khronos検証→実機撮影まで一括）:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_harbor_town.py
+  ```
+- **（旧版）港町 v2（疎な SRPG 向け構成, 8vox/tile）**: 参考画像 `outputs/harbor_town_v2/reference/`、v1 のプロップ＋新規5種（`cottage_l/s`・`chapel`・`warehouse_wide`・`well`）。
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_harbor_town_v2.py
   ```
 - **C++ 実機ジオラマ撮影（`quarter_viewer.exe --scene`）**:
   ```powershell
