@@ -140,3 +140,22 @@ Gemini（オーケストレーター：仕様設計・統合・品質検品・C+
    - **対策**: 目標位置を `sample_track` で緩急イージングしてから毎フレーム解析的 2 ボーン IK を解き、Froxel 出力前に **①足の沈み込み／浮き、②武器最低 Z（`>= 0`）、③武器×体・髪×胴の重なりボクセル数、④隣接キー間のクォータニオン符号反転 0 件** を自動チェックするゲートを組み込むことで、一発で実戦品質のリグが安定出力できる。
 4. **ノーリスクな既存キャラ刷新フロー**:
    - 既存正本（`ibuki.glb`）を上書きせず別出力（`ibuki_v2.glb`）とし、`--lineup v1,v2 --preserve-scale` で正面・斜め・背面・攻撃ピークを横並び比較してからゲーム側へ昇格させる。
+
+---
+
+## 7. コンテキストゼロの外部 AI による再現性実証（ブラウザ版 Gemini × 黒炎竜 96vox）
+
+### 検証内容
+会話履歴・ローカル環境（Froxel / C++ ビューワー）を一切持たない **ブラウザ版 Gemini** に対し、本リポジトリのドキュメント一式と参考画像（玉座の要塞に立つ黒炎竜）のみを渡して、3D ボクセルボス GLB＋VFX パッケージをゼロから生成できるか検証した。
+
+### 検証結果（C++ 実機 `quarter_viewer.exe` 無改造・一発描画に成功）
+- **生成物（全 4 GLB＋C++ プリセット＋Web ビューワー）**:
+  - `blackflame_dragon.glb`: 96 vox/m、全幅 3.39m × 全高 2.48m × 奥行 2.52m（2×2 接地・3×3 翼開長、`Y = 0.0` 厳密接地、+Z 正面）、17 ボーン、19 プリミティブ（全 `uint16`・最大 60,000 頂点）、4 クリップ（`Idle / Roar / Breath / Attack`、`extras.loop` 焼込み済み）、`NEAREST + CLAMP_TO_EDGE` サンプラー、**Khronos 0 errors / 0 warnings**、跨ぎ三角形 0・非剛体 0・法線正常。
+  - VFX 3 種（`vfx_crimson_magic_circle.glb` / `vfx_obsidian_flame_pillar.glb` / `vfx_blackflame_breath.glb`）: **すべて Khronos 0/0**、剛体リグ＆ループ／噴出アニメ付き。
+  - `blackflame_vfx_preset.h` / `blackflame_dragon_vfx.json` / `viewer.html`: Playbook §2 の「5 Unlit + 3 Lit = 8 固定 Draw Call」および「2 灯動的ポイントライト」規格に完全準拠。
+- **C++ 実機目視検品**:
+  - Cel シェーダー＋2px 3D インクアウトライン下でパレット滲みゼロ。金角・紅瞳・胸ルビー・翼下タペストリー・翼膜の溶岩脈を忠実に再現し、`Roar` の独立顎開口＆口内発光や `Breath` 構えも破綻なく再生。
+
+### この実証から得てドキュメントへ還元した 2 つの教訓
+1. **スタンドアロン生成時の Greedy Meshing 必須化**: 隣接面カリングのみでは `blackflame_dragon.glb` が `185,616 tris / 20.5 MB` まで膨らんだ。2D スライス Greedy Meshing（`bone_id` 境界厳守）を入れれば同造形のまま `4〜8 万 tris / 2〜5 MB` へ約 1/5 圧縮できるため、[procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.2 H に必須レシピを明記。
+2. **四足ボスの近接攻撃リグ要件**: 前脚が 1 ボーン（`Leg_FR` のみ）かつ `Root` 重心移動・尻尾連動が無いと前脚攻撃が棒振りに見えて迫力が落ちる。**攻撃に使う四肢は最低 2〜3 関節へ分割し、`Root` 後傾立ち上がり＋体幹捻り＋翼／尾フォロースルーを必須化**（同 §1.3 (5) および既存 GLB の Blender 要否ガイド §1.4 へ反映）。
