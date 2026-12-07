@@ -26,6 +26,8 @@
   - 論理ピクセルピッチを検出し、`40×40` 透過 RGBA（全高 32px・接地 y=38）と外周 1px 黒縁ピーリング済み PNG を生成する。
 - **サブエージェントへ 4面図生成を委譲する場合**:
   - [docs/agent-sprite-delegation-prompt.md](docs/agent-sprite-delegation-prompt.md) と [configs/four_view_sprite_schema.json](configs/four_view_sprite_schema.json) に準拠させ、14〜16 色のクリーンな Cel パレット＋`peeled_40px_*.png` を取得する。
+- **外部 AI（Web 版 Gemini / Gemini Task 等）へ参考画像から GLB＋VFX 一式を直接委譲する場合**:
+  - 固定ブリーフ集 [docs/agent-gemini-voxel-task-brief.md](docs/agent-gemini-voxel-task-brief.md)（人型 3 頭身 `70 vox/m` / モンスター・ボス `70・60・96 vox/m` / 静的プロップ `24 vox/m`）を使用する。
 - **重要原則（上位ルール）**:
   1. **キャラクター素体と武器は必ず分離する**: 3D ボクセル化用の 4面図は **武器を外した素体（A-Pose、側面は直立1軸）** として作成し、武器・盾は **単体スプライト（垂直配置＋グリップ座標）** で別出力する。武装込みの 4面図は検品プレビュー用途のみとし、3D 化入力には使わない（武器と胴体・腕の癒着を構造的に防ぐ）。
   2. **2D 外周黒縁は 3D 化前にピーリングする**: 外周 1px の黒輪郭線（`#120A16`）を付けたまま 3D 投影すると側面（頬など）へ黒ノイズが焼き付くため、必ず外周黒縁のみ除去してから 3D 化する（目や内部アクセントは保持。黒髪・黒衣装には `#120A16` と別色のダークチャコールを使う）。

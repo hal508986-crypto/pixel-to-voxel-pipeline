@@ -85,9 +85,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
 ## エージェントでの使い方
 
-コーディングエージェント（または本リポジトリを参照できる外部 AI）へ以下のように依頼します：
-
-> 「[AGENTS.md](AGENTS.md)、[docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md)、[docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) の規約に従って、添付の参考画像からリグ＆アニメーション付き 3D ボクセル GLB（Khronos 0 errors / 0 warnings）と VFX 定義を生成してください。」
+コーディングエージェント（または本リポジトリを参照できる Web 版 Gemini / Gemini Task）へ依頼する際は、検証済みのコピペ用プロンプト集 **[docs/agent-gemini-voxel-task-brief.md](docs/agent-gemini-voxel-task-brief.md)**（人型 3 頭身 / モンスター・大型ボス / 静的プロップの 3 テンプレート）をそのまま使えます。
 
 ---
 
@@ -96,6 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 | ファイル | 内容 |
 | :--- | :--- |
 | [AGENTS.md](AGENTS.md) | AI コーディングエージェント向け標準実行プレイブック |
+| [docs/agent-gemini-voxel-task-brief.md](docs/agent-gemini-voxel-task-brief.md) | **Gemini Task / 外部 AI 移譲用の固定ブリーフ集（コピペ用 3 テンプレート＋受領後検品手順）** |
 | [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) | 解像度・造形方式・3 頭身素体・広大マップ・DoF・リグ品質の正式規約 |
 | [docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) | **コード駆動 GLB 生成（密度ティア・Greedy Meshing・バイナリ正規化・IK/FK ゲート・アニメ編集）＆ 永続 GPU インスタンス VFX の実装レシピ集** |
 | [docs/realtime-engine-and-action-findings.md](docs/realtime-engine-and-action-findings.md) | C++ 描画最適化・9×9 VFX ベンチマーク・モジュラーキャラクリ・アクション手触り・マルチエージェント＆外部 AI 再現性検証レポート |
