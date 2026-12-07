@@ -2,7 +2,7 @@
 
 目的: C++ 実機ビューワー（`quarter_viewer`）の品質無劣化最適化から、広大マップ探索、大規模ボクセル VFX ストレステスト、リアルタイム 3D キャラクリエイター、アクション戦闘の手触り検証（ヒットストップ・間・カットイン秘奥義）、および **Gemini オーケストレーター × Claude Opus 5.5 サブエージェント並列委譲** によるアセット量産・ブラッシュアップまでの一連の検証結果・実測データ・技術的な落とし穴をまとめる。
 
-基準ルール自体は [voxel-asset-guideline.md](voxel-asset-guideline.md)、過去フェーズの経緯は [voxel-quality-findings.md](voxel-quality-findings.md) を参照。
+基準ルール自体は [voxel-asset-guideline.md](voxel-asset-guideline.md)、コード駆動 GLB 生成・バイナリ正規化・IK/FK ゲート・永続インスタンス VFX の具体的実装レシピは [procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md)、過去フェーズの経緯は [voxel-quality-findings.md](voxel-quality-findings.md) を参照。
 
 ---
 

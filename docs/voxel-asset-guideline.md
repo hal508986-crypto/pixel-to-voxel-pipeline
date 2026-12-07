@@ -145,7 +145,7 @@ HD-2D 調のミニチュア奥行き表現を WebGL／実機シェーダーで�
    - クリック自動移動は、**最高標高面から降順（`3.0 → 2.5 → ... → 0.0`）に水平面レイキャスト**して歩行可能タイルへヒットさせ、BFS 最短経路で階段や高所橋を自動横断させる。
 
 ## 11. C++ 実機最適化・動的モジュラー着せ替え・モンスター固有リグ規約
-根拠・実測ベンチマーク・サブエージェント委譲の詳細は [realtime-engine-and-action-findings.md](realtime-engine-and-action-findings.md) を参照。
+根拠・実測ベンチマーク・サブエージェント委譲の詳細は [realtime-engine-and-action-findings.md](realtime-engine-and-action-findings.md)、コード駆動 GLB 生成・バイナリ正規化・IK/FK ゲート・永続インスタンス VFX の具体レシピは [procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) を参照。
 
 1. **C++ 実機描画（品質無劣化の必須規約）**:
    - 静的シーン・地面・大規模ボクセル VFX は **永続 GPU VBO インスタンシング** とスキニング無し静的シェーダーを用い、全インスタンス系頂点シェーダーで **`layout(location = 10) in mat4 instanceTransform;`** を固定する（VAO の UV/Normal 上書き防止）。
