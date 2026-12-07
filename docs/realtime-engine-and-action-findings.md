@@ -160,3 +160,6 @@ Gemini（オーケストレーター：仕様設計・統合・品質検品・C+
 1. **スタンドアロン生成時の Greedy Meshing 必須化**: 隣接面カリングのみでは `blackflame_dragon.glb` が `185,616 tris / 20.5 MB` まで膨らんだ。2D スライス Greedy Meshing（`bone_id` 境界厳守）を [procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.2 H へ追記した直後の第 2 検証（**氷狼の守護者 `ice_wolf_guardian.glb`**）では、**`31,024 tris / 2.75 MB`（約 1/6・1/7.5）** へ劇的軽量化された。
 2. **四足ボスの近接攻撃リグ要件**: 前脚が 1 ボーン（`Leg_FR` のみ）かつ `Root` 重心移動・尻尾連動が無いと前脚攻撃が棒振りに見えて迫力が落ちる。**攻撃に使う四肢は最低 2〜3 関節へ分割し、`Root` 後傾立ち上がり＋体幹捻り＋翼／尾フォロースルーを必須化**（同 §1.3 (5)）。第 2 検証の氷狼では全 4 脚が 3 関節（`UpperLeg→ForeLeg→Paw` / 22 ボーン）＆ `ClawSlash` 21 チャンネル（後脚リアリング溜め→叩きつけ）へ一発で進化した。
 3. **共有 `WEIGHTS_0` の `byteStride: 16` ＆ スキンノードのルート配置**: 氷狼検証で判明した glTF 2.0 バイナリ規約 2 点（共有 `bufferView.byteStride = 16` と `scenes[0].nodes` 直下配置）を同 §1.2 E へ追記（適用後 Khronos 0/0 確認済み）。
+4. **第 3 検証（教会の聖職者少女：4 頭身参考図 → 3 頭身化テスト）**:
+   - 4 頭身寄りの参考 4 面図を与えたところ、**全 4 GLB（本体 `11,380 tris / 1.03 MB`・素体分離版・クロススタッフ単体・聖域 VFX）が初回から Khronos 0 errors / 0 warnings に一発合格**し、頭身も約 3.2 頭身へ自動補正された。
+   - 一方、密度・基準高の厳密表が未記載だったため `55 vox/m`（`85 vox = 1.545 m`）が選ばれ、`ibuki_v2` / `hilde`（`70 vox/m`, `99 vox = 1.41 m`）と並べると +13 cm 高く粒が粗く見えた。これを受け、[procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.0 へ **密度ティア（`24 / 60 / 70 / 96 vox/m`）と人型 3 頭身厳密プロポーション表** を明記した。
