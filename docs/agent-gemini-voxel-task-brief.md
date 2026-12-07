@@ -14,8 +14,8 @@
 > 参考イラストが 4 頭身以上であっても、ゲーム内統一感（ミクセル防止）のため **`70 vox/m`・3 頭身基準** へ自動変換させるテンプレート。
 
 ```text
-リポジトリ `pixel-to-voxel-pipeline` の規約
-（`README.md` / `AGENTS.md` / `docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）に完全準拠し、
+リポジトリ `pixel-to-voxel-pipeline`（https://github.com/hal508986-crypto/pixel-to-voxel-pipeline）の規約
+（`README.md` / `AGENTS.md` / `docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）を必ず確認し完全準拠したうえで、
 添付の参考画像をもとに **ゲーム投入可能な 3D ボクセル GLB＋VFX パック** を Python コード駆動で生成し、1 つの ZIP にまとめてください。
 
 ■ 対象キャラクター
@@ -59,8 +59,8 @@
 > ドラゴン・神獣狼・ゴーレム・中ボス〜大ボス向け。黒炎竜＆氷狼の検証から確立した **Greedy Meshing・多関節四肢・`Root` リアリング・口内造形** を最初から強制するテンプレート。
 
 ```text
-リポジトリ `pixel-to-voxel-pipeline` の規約
-（`README.md` / `AGENTS.md` / `docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）に完全準拠し、
+リポジトリ `pixel-to-voxel-pipeline`（https://github.com/hal508986-crypto/pixel-to-voxel-pipeline）の規約
+（`README.md` / `AGENTS.md` / `docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）を必ず確認し完全準拠したうえで、
 添付の参考画像をもとに **ゲーム投入可能な 3D ボクセルモンスター／ボス GLB＋VFX パック** を Python コード駆動で生成し、1 つの ZIP にまとめてください。
 
 ■ 対象モンスター／ボス
@@ -100,8 +100,8 @@
 ## テンプレート C：静的プロップ・地形・建築タイル（`24 vox/m` 基準）
 
 ```text
-リポジトリ `pixel-to-voxel-pipeline` の規約
-（`docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）に完全準拠し、
+リポジトリ `pixel-to-voxel-pipeline`（https://github.com/hal508986-crypto/pixel-to-voxel-pipeline）の規約
+（`docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）を必ず確認し完全準拠したうえで、
 添付の参考画像をもとに **SRPG 戦場マップ用の静的ボクセル GLB セット** を Python コード駆動で生成し、1 つの ZIP にまとめてください。
 
 ■ 対象アセット
