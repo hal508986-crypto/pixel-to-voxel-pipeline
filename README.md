@@ -1,110 +1,121 @@
 # pixel-to-voxel-pipeline
 
-**4面ドット絵（ピクセルアート）から、リグ＆アニメーション付き・Khronos 検証済みのゲーム用 3D ボクセル GLB を生成し、C++ クォータービュー実機で検証するオープンソース・パイプライン＆検証ハーネス** です。
+**コード駆動プロシージャル造形や参考画像（4面図・イラスト）から、Khronos glTF 2.0 検証済み（`0 errors / 0 warnings`）の 3D ボクセル GLB（キャラクター・モンスター・大型ボス・SRPG 地形／建築）とリアルタイムボクセル VFX を生成し、C++ クォータービュー実機で検証するパイプライン＆ガイドライン集** です。
 
-> **AI コーディングエージェントでの運用を前提に設計** しています。このリポジトリをエージェントに読み込ませ、4面ドット絵 PNG を渡すだけで「グリッド抽出 → 外周黒縁ピーリング → パーツ分離ボクセル化 → 共通骨格リグ＆モーション適用 → Khronos glTF 2.0 検証 → C++ 実機描画＆FPS 確認」まで一気通貫で完走できます（エージェント向け手順書: [AGENTS.md](AGENTS.md)）。
+> **AI コーディングエージェント（ローカル／ブラウザ版）での運用を前提に設計** しています。本リポジトリと参考画像をエージェントへ渡すだけで、密度規約・Greedy Meshing・剛体リグ・緩急アニメ・Khronos 0/0 検証・VFX 設計まで一貫して再現できます（実行手順書: [AGENTS.md](AGENTS.md)）。
 
 ---
 
-## 既存 OSS との位置づけ（なぜ車輪の再開発ではないのか）
+## 主な機能と特徴
 
-本リポジトリは [Froxel](https://github.com/theromis/Froxel)（MIT）等の優れた OSS を車輪の再開発せず **土台として活用し、「既存ツール群がまだ繋いでいない実ゲーム投入までのミッシングリンク」を自動化・検証するワークフロー層** です。
+1. **コード駆動プロシージャル GLB パイプライン**
+   - `2-vox` 面取りブロック＋`1-vox` 細部造形＋**3D 局所 AO パレット焼込み**による立体的なボクセル表現
+   - ボーン境界を厳守した **2D スライス Greedy Meshing**（非マージ比 1/5〜1/6 へ軽量化）と、ボーン別 `uint16` プリミティブ分割（65,535 頂点上限対策・共有 `WEIGHTS_0` `byteStride=16`）
+   - **解析的 2 ボーン IK ＋ Froxel 前 FK 数値ゲート**（足沈み込み・武器床抜け・体幹貫通・クォータニオン反転 0 件）
+   - `NEAREST + CLAMP_TO_EDGE` サンプラー焼込み・`extras.loop` 付与・**Khronos 公式 `gltf-validator` 0 errors / 0 warnings** を出荷ゲートとして標準化
+2. **用途別ボクセル密度ティア（ミクセル防止）**
+   - 画面上のドット粒度を統一するため `vox/m` をカテゴリ別に固定し、体格差・身長差は vox 数の増減で表現します（詳細: [docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) §1.0）。
+3. **モジュラー地形・30×30〜60×60 広大マップ生成**
+   - 1 マス = `1.0 m`（`24 vox/tile`）基準で、モジュラー地形・川・橋・複数マス山岳・開閉アニメ付き宝箱・港町・魔王城・湖畔・60×60 壁なし洞窟ダンジョンを一括生成。
+4. **C++17 + raylib 5.5 実機ビューワー（`quarter_viewer`）**
+   - **品質無劣化 3.52× 高速化**: 永続 GPU VBO インスタンシング＋6 方向ボクセル面バケットカリング＋6 平面フラスタムカリング＋スキニング無し静的シェーダー
+   - 2048px テクセルスナップ追従シャドウ、操作キャラ追従 DoF、3 視点切替（Quarter-View / TPS / FPS）、スクリーンスペース 3D インクアウトライン
+   - **色バケット永続 GPU インスタンシング VFX（最大 8 Draw Calls 固定）**: 1×3〜9×9（最大 81 マス・同時 1,512 ボクセル）の広域スキルを内蔵 GPU でも 60fps 超で描画
+   - 動的 `256×1` パレットスワップ＆ボーンピボット追従によるリアルタイム 3 頭身着せ替え、ヒットストップ／残像／カットイン秘奥義の手触り検証に対応
 
-| 既存ツール / 手法 | できること | 実ゲーム投入までのギャップ（本リポジトリが埋める領域） |
-|---|---|---|
-| `pixel-ortho` / `2d-to-3d-voxelizer` / `voxelify` / `pixvox` | 2D スプライト → 静的ボクセルメッシュ | リグ・骨格・アニメーション非対応。2D 輪郭線（黒縁）が側面に焼き付く。 |
-| `sprite-stacking` ツール群 | 4面図 → 疑似 3D スライス積層 | 2D スライス描画前提で、標準 3D glTF スキニング・関節アニメ非対応。 |
-| `Voxify3D` (CVPR) | 3D メッシュ → ボクセル化（逆方向） | **非商用ライセンス限定**。 |
-| **Froxel** (`theromis/Froxel`, MIT) | ボクセル編集・MCP・リグ・glTF 出力（中核基盤） | 汎用プリミティブ提供。**2D 輪郭線ピーリング・18 パーツ分離・共通人型骨格 JSON 流用・Khronos 検証ゲート・C++ 3D アウトライン実機検証** は利用者側で組む必要がある。 |
-| **pixel-to-voxel-pipeline（本リポジトリ）** | **Froxel + raylib + Khronos Validator 上の一貫パイプライン** | **4面ドット絵 → 輪郭ピーリング → パーツ分離 3D 化 → 共通 19/21 ボーン＆アニメ流用 → 1 DrawCall 最適化（Khronos 0 err）→ C++ Cel + 3D インクアウトライン実機検証** までを標準化。 |
+---
+
+## ボクセル密度ティア（`vox/m` 基準）
+
+| アセット種別 | 密度 (`vox/m`) | 1 vox 実寸 | 基準サイズ・用途 |
+| :--- | :---: | :---: | :--- |
+| **背景地形・建築・プロップ** | **`24`**（彫像のみ `48`） | `4.17 cm` | SRPG タイル（1 マス = 1.0 m）・樹木・宝箱・城塞 |
+| **人型キャラ＆通常〜中型敵（既定）** | **`70`（固定）** | `1.43 cm` | 標準 3 頭身 `99 vox = 1.41 m`（身長差は `92〜110 vox` で表現）、スライム・人型敵・ワイバーン等 |
+| **塊感重視の大型巨兵（選択制）** | **`60`** | `1.67 cm` | ストーンゴーレム等の 2×2 巨体（塊感とポリゴン抑制の両立） |
+| **細密装飾の看板ボス（選択制）** | **`96`** | `1.04 cm` | 黒炎竜・氷狼の守護者など 2×2〜3×3 級ボス（Greedy Meshing 必須・`3〜8 万 tris / 2〜5 MB` 目安） |
 
 ---
 
 ## 動作要件
 
-* **OS**: Windows 10 / 11 (x64)
-* **GPU / VRAM**:
-  * **最小推奨: VRAM 8 GB**（ローカル ComfyUI / 深度推定 / パストレーシング系検証を含む全機能利用時。検証実機: NVIDIA GeForce RTX 3070 8GB）
-  * ※ 既存の 4面ドット絵 PNG からのボクセル化・リグ・GLB 出力・C++ ビューワー検証のみであれば、OpenGL 3.3 対応 GPU＋通常メモリで高速に動作します。
-* **ツール**:
-  * Python `3.12+`
-  * Node.js / npm（公式 Khronos `gltf-validator` 用）
-  * Visual Studio 2022（MSVC `cl.exe` x64 — C++ 検証ビューワーのビルド用）
+- **OS**: Windows 10 / 11 (x64)
+- **GPU**: OpenGL 3.3 対応 GPU（Intel 内蔵 GPU でもフルエフェクト 60fps 超で動作確認済み。ローカル画像生成等を併用する場合のみ VRAM 8 GB 以上推奨）
+- **ツール**:
+  - Python `3.12+`
+  - Node.js / npm（公式 Khronos `gltf-validator` 用）
+  - Visual Studio 2022（MSVC `cl.exe` x64 — C++ ビューワービルド用）
 
 ---
 
 ## クイックスタート
 
 ```powershell
-# 1. リポジトリ取得後、依存ツールを一括セットアップ
-#    (.venv / Froxel v0.4.0 [MIT] / raylib 5.5 [zlib] / Khronos gltf-validator [Apache-2.0] / C++ビューワー)
+# 1. 依存ツール一括セットアップ
+#    (.venv / Froxel v0.4.0 [MIT] / raylib 5.5 [zlib] / Khronos gltf-validator [Apache-2.0] / C++ ビューワー)
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
-# 2. (任意) ローカルの ComfyUI や pixel-Asset-converter と連携する場合のみ .env を作成
-Copy-Item .env.example .env
-# .env 内に COMFYUI_ROOT / PAC_ROOT を設定（.env は .gitignore 済み）
+# 2. SRPG モジュラー地形（20種, 24 vox/tile）を生成＆Khronos 検証
+.\.venv\Scripts\python.exe scripts\srpg_terrain_builder.py --out outputs\srpg_terrain --tile-vox 24
 
-# 3. 付属のマルチ頭身 (2.0h / 2.5h / 3.0h) & 5武器種デモを一括生成・検証（外部アセット不要）
-.\.venv\Scripts\python.exe scripts\build_showcase_v2.py
+# 3. 開閉アニメーション付き宝箱（3ランク, 4ボーン）を生成＆Khronos 検証
+.\.venv\Scripts\python.exe scripts\build_interactive_chests.py --out outputs\srpg_chests
 
-# 4. 任意の GLB を C++ クォータービュービューワーで実機確認
-#    [1-3]: Idle/Walk/Attack | [O]: 3Dインク輪郭 ON/OFF | [T]: Cel切替 | [C]: 1/10/100/1000体 | [G]: GPU/CPU Skin切替
-.\viewer\build\quarter_viewer.exe --model path\to\your_model.glb
+# 4. C++ ビューワーで単体確認（対話モード）
+.\viewer\build\quarter_viewer.exe --model path\to\model.glb
 
-# 5. 複数モデルのモーション比較キャプチャ（--lineup モード）
-.\viewer\build\quarter_viewer.exe --lineup a.glb,b.glb,c.glb --clip 2 --anim-frac 0.50 --preserve-scale --out lineup.png
+# 5. 複数モデルの原寸横並び＆攻撃ピーク自動キャプチャ（非対話モード）
+.\viewer\build\quarter_viewer.exe --lineup a.glb,b.glb,c.glb --preserve-scale --clip 2 --anim-frac 0.50 --out lineup.png
+
+# 6. シーン（.scene）をクォータービュー撮影
+.\viewer\build\quarter_viewer.exe --scene path\to\map.scene --out scene.png
 ```
 
 ---
 
-## 対応プロポーション & 武器アーキタイプ
+## 実測パフォーマンス目安（C++ `quarter_viewer` / 1280×720）
 
-| 種別 | 定義ファイル | 対応バリエーション |
-|---|---|---|
-| **頭身プロファイル** | [configs/proportion_profiles.json](configs/proportion_profiles.json) | `2.0h` (32px / 2頭身) ・ `2.5h` (40px / 2.5頭身) ・ `3.0h` (48px / 3頭身) — パーツ実測 BBox から関節ピボットとバウンス量を自動フィット |
-| **武器モーション** | [configs/weapon_animations.json](configs/weapon_animations.json) | `sword_slash` (剣斬撃) ・ `sword_shield` (盾構え＋打撃) ・ `spear_thrust` (槍水平突き) ・ `bow_shoot` (左手弓構え＋半身＋右手引き絞り射撃) ・ `staff_cast` (杖詠唱) |
-
----
-
-## エージェントに任せる使い方
-
-1. まず **4面ドット絵（正面・左向き・右向き・背面）** を用意します。
-   * サブエージェント（GPT 等）に 4面図を描かせる場合は [docs/agent-sprite-delegation-prompt.md](docs/agent-sprite-delegation-prompt.md) とスキーマ [configs/four_view_sprite_schema.json](configs/four_view_sprite_schema.json) をそのまま使えます。
-2. コーディングエージェントに以下のように指示してください：
-   > 「`AGENTS.md` と `INTEGRATION_GUIDE.md` を読んで、`<4面図PNG>` を 32px 2頭身ちびボクセル GLB（共通リグ・アニメ付き・Khronos 0 err）に変換し、`quarter_viewer.exe` で実機検証まで行ってください。」
+| シナリオ | 環境 | 平均 FPS（フレーム時間） | 備考 |
+| :--- | :--- | :---: | :--- |
+| **30×30 山岳バイオーム**（最適化前 → 後） | Intel 内蔵 GPU | `45.5 → 160.2 FPS`（**3.52×**） | 品質・vox 数 100% 無劣化 |
+| **30×30 山岳フルエフェクト**（2048px 影 + DoF + Haze + VFX） | Intel 内蔵 GPU | **76.7 FPS** | iGPU 単体で 60fps 安定超え |
+| **60×60 洞窟ダンジョン + 9×9 大規模 VFX**（81 マス / 1,512 vox） | Intel 内蔵 GPU | **81.4 FPS** (`12.29 ms`) | VFX は 8 Draw Calls 固定 |
+| **60×60 洞窟ダンジョン + 9×9 大規模 VFX**（81 マス / 1,512 vox） | ポータブル dGPU | **380.9 FPS** (`2.63 ms`) | 1×3 → 9×9 の増加は `+0.01〜0.10 ms` |
 
 ---
 
-## パイプライン実測パフォーマンス目安（RTX 3070 8GB / 1280×720 / MSAA 4x）
+## エージェントでの使い方
 
-| アセット種別 | 最適化方式 | 三角形数（1体） | DrawCall | Khronos 検証 | C++ 実機 FPS（GPU Skin / Instanced） |
-|---|---|---:|---:|---|---|
-| **2頭身ちびキャラ (32px HQ)** | `greedy_single` (21ボーン・3クリップ) | 3,058〜6,134 | **1** | 0 err / 0 warn | 100体アニメ: **93.4〜105.8 FPS** |
-| **デフォルメキャラ (64px)** | `greedy_single` (19ボーン・3クリップ) | 16,084 | **1** | 0 err / 0 warn | 100体アニメ: **69.7〜80.9 FPS** |
-| **遠景群衆 LOD (32px Static)** | `lod_32px` | 3,182 | **1** | 0 err / 0 warn | 1,000体: **51.1 FPS** |
-| **静的プロップ / 地形タイル** | `greedy_color_atlas` | 12〜208 | **1** | 0 err / 0 warn | 1,000個: **277.9 FPS** |
+コーディングエージェント（または本リポジトリを参照できる外部 AI）へ以下のように依頼します：
+
+> 「[AGENTS.md](AGENTS.md)、[docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md)、[docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) の規約に従って、添付の参考画像からリグ＆アニメーション付き 3D ボクセル GLB（Khronos 0 errors / 0 warnings）と VFX 定義を生成してください。」
+
+---
+
+## ドキュメント案内
+
+| ファイル | 内容 |
+| :--- | :--- |
+| [AGENTS.md](AGENTS.md) | AI コーディングエージェント向け標準実行プレイブック |
+| [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) | 解像度・造形方式・3 頭身素体・広大マップ・DoF・リグ品質の正式規約 |
+| [docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) | **コード駆動 GLB 生成（密度ティア・Greedy Meshing・バイナリ正規化・IK/FK ゲート・アニメ編集）＆ 永続 GPU インスタンス VFX の実装レシピ集** |
+| [docs/realtime-engine-and-action-findings.md](docs/realtime-engine-and-action-findings.md) | C++ 描画最適化・9×9 VFX ベンチマーク・モジュラーキャラクリ・アクション手触り・マルチエージェント＆外部 AI 再現性検証レポート |
+| [docs/voxel-quality-findings.md](docs/voxel-quality-findings.md) | 過去フェーズからの品質比較・ルック開発の検証ログ |
+| [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | C++ ゲームエンジン組み込み向け契約・座標／シェーダーの注意点 |
+| [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | 使用 OSS・任意連携モデルのライセンス一覧と商用利用区分 |
 
 ---
 
 ## ディレクトリ構成
 
-* [AGENTS.md](AGENTS.md) — AI コーディングエージェント向けエンドツーエンド実行手順書
-* [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) — ゲームエンジン（C++）組み込み向け 1 枚仕様書・罠一覧
-* `configs/` — 共通人型骨格・頭身プロファイル・武器別アニメーション JSON・4面スプライトスキーマ JSON
-  * [common_skeleton_humanoid.json](configs/common_skeleton_humanoid.json)
-  * [proportion_profiles.json](configs/proportion_profiles.json)
-  * [weapon_animations.json](configs/weapon_animations.json)
-  * [common_animations_humanoid.json](configs/common_animations_humanoid.json)
-  * [four_view_sprite_schema.json](configs/four_view_sprite_schema.json)
-* `scripts/` — 共通リグ＆正規化ビルダー（`rig_builder.py`）、マルチ頭身＆5武器デモ（`build_showcase_v2.py`）、スプライト抽出・輪郭ピーリング・Froxel 再構成・Khronos 検証スクリプト群
-* `viewer/` — C++17 + raylib 5.5 クォータービュー実機ビューワー＆マルチインスタンス FPS ベンチマーク（GLSL 330 GPU スキニング / Cel / スクリーンスペース 3D インクアウトライン）
-* `workflows/` — （任意）ローカル ComfyUI 連携用 API ワークフロー JSON
-* `docs/` — Phase 0〜8 の技術検証レポート・ライセンス監査・委譲プロンプトテンプレート
+- `configs/` — 共通人型骨格・頭身プロファイル・武器別アニメーション・SRPG タイル／宝箱／山岳スキーマ JSON
+- `scripts/` — ボクセル造形・リグ構築・座標正規化・地形／山岳／宝箱ビルダー・Khronos 検証スクリプト群
+- `viewer/` — C++17 + raylib 5.5 実機ビューワー（永続 GPU インスタンシング / 6 方向面カリング / 影・DoF / ボクセル VFX / Cel + 3D インクアウトライン）
+- `docs/` — 設計ガイドライン・実装プレイブック・検証レポート・委譲プロンプトテンプレート
+- `workflows/` — （任意）ローカル ComfyUI 連携用ワークフロー JSON
 
 ---
 
 ## ライセンス
 
-* 本リポジトリのソースコード・設定・ドキュメント: **MIT License**（[LICENSE](LICENSE)）
-* 各外部 OSS・任意連携モデルの個別ライセンスと商用利用条件: **[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)** を必ず参照してください。
-  * 中核実行スタック（Froxel `MIT` / raylib `zlib` / Khronos glTF-Validator `Apache-2.0` / Python ライブラリ `MIT・BSD-3`）はすべて商用利用可能なパーミッシブ OSS で構成されています。
+- 本リポジトリのソースコード・設定・ドキュメント: **MIT License**（[LICENSE](LICENSE)）
+- 外部 OSS（Froxel `MIT` / raylib `zlib` / Khronos glTF-Validator `Apache-2.0` 等）および任意連携モデルの利用条件は [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) を参照してください。
