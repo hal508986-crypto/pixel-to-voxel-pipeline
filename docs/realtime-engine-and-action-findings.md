@@ -156,6 +156,7 @@ Gemini（オーケストレーター：仕様設計・統合・品質検品・C+
 - **C++ 実機目視検品**:
   - Cel シェーダー＋2px 3D インクアウトライン下でパレット滲みゼロ。金角・紅瞳・胸ルビー・翼下タペストリー・翼膜の溶岩脈を忠実に再現し、`Roar` の独立顎開口＆口内発光や `Breath` 構えも破綻なく再生。
 
-### この実証から得てドキュメントへ還元した 2 つの教訓
-1. **スタンドアロン生成時の Greedy Meshing 必須化**: 隣接面カリングのみでは `blackflame_dragon.glb` が `185,616 tris / 20.5 MB` まで膨らんだ。2D スライス Greedy Meshing（`bone_id` 境界厳守）を入れれば同造形のまま `4〜8 万 tris / 2〜5 MB` へ約 1/5 圧縮できるため、[procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.2 H に必須レシピを明記。
-2. **四足ボスの近接攻撃リグ要件**: 前脚が 1 ボーン（`Leg_FR` のみ）かつ `Root` 重心移動・尻尾連動が無いと前脚攻撃が棒振りに見えて迫力が落ちる。**攻撃に使う四肢は最低 2〜3 関節へ分割し、`Root` 後傾立ち上がり＋体幹捻り＋翼／尾フォロースルーを必須化**（同 §1.3 (5) および既存 GLB の Blender 要否ガイド §1.4 へ反映）。
+### この実証から得てドキュメントへ還元した教訓と第 2 検証（氷狼の守護者）
+1. **スタンドアロン生成時の Greedy Meshing 必須化**: 隣接面カリングのみでは `blackflame_dragon.glb` が `185,616 tris / 20.5 MB` まで膨らんだ。2D スライス Greedy Meshing（`bone_id` 境界厳守）を [procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.2 H へ追記した直後の第 2 検証（**氷狼の守護者 `ice_wolf_guardian.glb`**）では、**`31,024 tris / 2.75 MB`（約 1/6・1/7.5）** へ劇的軽量化された。
+2. **四足ボスの近接攻撃リグ要件**: 前脚が 1 ボーン（`Leg_FR` のみ）かつ `Root` 重心移動・尻尾連動が無いと前脚攻撃が棒振りに見えて迫力が落ちる。**攻撃に使う四肢は最低 2〜3 関節へ分割し、`Root` 後傾立ち上がり＋体幹捻り＋翼／尾フォロースルーを必須化**（同 §1.3 (5)）。第 2 検証の氷狼では全 4 脚が 3 関節（`UpperLeg→ForeLeg→Paw` / 22 ボーン）＆ `ClawSlash` 21 チャンネル（後脚リアリング溜め→叩きつけ）へ一発で進化した。
+3. **共有 `WEIGHTS_0` の `byteStride: 16` ＆ スキンノードのルート配置**: 氷狼検証で判明した glTF 2.0 バイナリ規約 2 点（共有 `bufferView.byteStride = 16` と `scenes[0].nodes` 直下配置）を同 §1.2 E へ追記（適用後 Khronos 0/0 確認済み）。
