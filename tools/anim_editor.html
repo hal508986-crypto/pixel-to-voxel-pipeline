@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ボクセルリグ・アニメーションエディタ</title>
+<style>
+  :root {
+    --bg: #11131d;
+    --panel: #191d2b;
+    --panel2: #212638;
+    --border: #313852;
+    --text: #eef1f8;
+    --muted: #98a2bd;
+    --accent: #e04664;
+    --accent2: #4aa8ff;
+    --gold: #f5c451;
+    --ok: #38c985;
+    --warn: #f09a3e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+    font-size: 12px; user-select: none;
+  }
+  #app {
+    display: grid;
+    grid-template-columns: 270px 1fr 290px;
+    grid-template-rows: 42px 1fr 164px;
+    width: 100%; height: 100%;
+  }
+
+  /* トップバー */
+  #topbar {
+    grid-column: 1 / 4; grid-row: 1;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; background: #141724;
+    border-bottom: 1px solid var(--border);
+  }
+  #topbar .brand {
+    font-weight: 700; font-size: 13px; color: var(--gold);
+    margin-right: 6px; white-space: nowrap;
+  }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+  .spacer { flex: 1; }
+
+  button, select, input[type="text"], input[type="number"] {
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 5px;
+    padding: 4px 8px; font-size: 12px; font-family: inherit;
+  }
+  button { cursor: pointer; transition: background 0.12s, border-color 0.12s; white-space: nowrap; }
+  button:hover { background: #2c334a; border-color: #4f5b82; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: #ff6985; color: #fff; font-weight: 600; }
+  button.primary:hover { background: #f25573; }
+  button.blue { background: #22548c; border-color: var(--accent2); color: #fff; }
+  button.blue:hover { background: #2b68ad; }
+  button.ok { background: #1c6b48; border-color: var(--ok); color: #fff; font-weight: 600; }
+  button.ok:hover { background: #238459; }
+  button.active { background: #364572; border-color: var(--accent2); color: #fff; }
+  button.mini { padding: 2px 6px; font-size: 11px; }
+
+  /* 左右パネル */
+  #left, #right {
+    background: var(--panel); overflow-y: auto; padding: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #left { grid-column: 1; grid-row: 2; border-right: 1px solid var(--border); }
+  #right { grid-column: 3; grid-row: 2; border-left: 1px solid var(--border); }
+
+  .sec {
+    background: #141824; border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .sec-title {
+    font-weight: 700; font-size: 11px; color: var(--gold);
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #262c42; padding-bottom: 4px;
+  }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-nowrap { display: flex; align-items: center; gap: 5px; }
+  .row-nowrap > * { min-width: 0; }
+
+  /* ボーンツリー */
+  #boneTree {
+    max-height: 360px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .bone-item {
+    display: flex; align-items: center; gap: 4px;
+    padding: 4px 6px; border-radius: 4px; cursor: pointer;
+    border: 1px solid transparent; font-size: 12px;
+  }
+  .bone-item:hover { background: #23293d; }
+  .bone-item.selected { background: #2d3c63; border-color: var(--accent2); color: #fff; font-weight: 600; }
+  .bone-key-badge {
+    margin-left: auto; font-size: 10px; color: var(--gold);
+    opacity: 0.9;
+  }
+  .bone-key-here { color: #ff6985; font-weight: 700; }
+
+  /* スライダー行 */
+  .slider-row {
+    display: grid; grid-template-columns: 20px 1fr 56px;
+    align-items: center; gap: 6px;
+  }
+  .axis-x { color: #ff6b6b; font-weight: 700; }
+  .axis-y { color: #5ce08a; font-weight: 700; }
+  .axis-z { color: #5ca8ff; font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--accent2); cursor: pointer; }
+  .num-in { width: 56px; text-align: right; padding: 2px 4px; font-size: 11px; }
+
+  /* 中央 3D ビューポート */
+  #viewportWrap {
+    grid-column: 2; grid-row: 2; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #1d2236 0%, #0e1019 100%);
+  }
+  #viewport { width: 100%; height: 100%; display: block; }
+  #vpOverlayTop {
+    position: absolute; top: 8px; left: 8px; right: 8px;
+    display: flex; align-items: center; gap: 6px; pointer-events: none;
+  }
+  #vpOverlayTop > * { pointer-events: auto; }
+  .vp-pill {
+    background: rgba(16, 19, 31, 0.84); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; display: flex; align-items: center; gap: 5px;
+    backdrop-filter: blur(4px);
+  }
+  #vpHelp {
+    position: absolute; bottom: 8px; left: 8px;
+    background: rgba(16, 19, 31, 0.78); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; font-size: 11px; color: var(--muted);
+    pointer-events: none; line-height: 1.5;
+  }
+  #vpHelp b { color: var(--text); }
+  #dropOverlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(14, 17, 28, 0.86); z-index: 20;
+    border: 2px dashed var(--accent2); margin: 14px; border-radius: 12px;
+    transition: opacity 0.15s;
+  }
+  #dropOverlay.hidden { opacity: 0; pointer-events: none; }
+  .drop-box { text-align: center; max-width: 440px; padding: 20px; }
+  .drop-box h2 { margin: 0 0 8px 0; color: var(--gold); font-size: 18px; }
+  .drop-box p { margin: 4px 0; color: var(--muted); line-height: 1.6; }
+
+  /* タイムライン下部ドック */
+  #timelineDock {
+    grid-column: 1 / 4; grid-row: 3;
+    background: #141724; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 8px 12px; gap: 6px;
+  }
+  #tlControls {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  #tlTrackWrap {
+    position: relative; flex: 1; background: #0e111b;
+    border: 1px solid var(--border); border-radius: 6px;
+    overflow: hidden; cursor: pointer; min-height: 76px;
+  }
+  #tlCanvas { width: 100%; height: 100%; display: block; }
+  #toast {
+    position: fixed; bottom: 176px; right: 18px; z-index: 50;
+    background: #1c2438; border: 1px solid var(--accent2); color: #fff;
+    padding: 8px 14px; border-radius: 7px; font-size: 12px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.45);
+    opacity: 0; transform: translateY(8px); transition: all 0.18s;
+    pointer-events: none; max-width: 420px; line-height: 1.5;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.err { border-color: #ff5c72; background: #361822; }
+  #toast.ok { border-color: var(--ok); background: #143025; }
+  label.chk { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; color: var(--text); }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <!-- トップバー -->
+  <div id="topbar">
+    <div class="brand">ボクセルリグ・アニメエディタ</div>
+    <button id="btnOpenGlb" class="blue">GLB を開く</button>
+    <input id="fileGlb" type="file" accept=".glb" style="display:none" />
+    <select id="selRepoModel" style="display:none; max-width: 240px;"></select>
+    <button id="btnLoadRepo" style="display:none;">読込</button>
+    <div class="sep"></div>
+    <button id="btnUndo" title="元に戻す (Ctrl+Z)" disabled>↶ 戻す</button>
+    <button id="btnRedo" title="やり直し (Ctrl+Y)" disabled>↷ やり直し</button>
+    <div class="sep"></div>
+    <button id="btnModeRot" class="active" title="回転ギズモ (R)">⟳ 回転 (R)</button>
+    <button id="btnModePos" title="移動ギズモ (T)">✥ 移動 (T)</button>
+    <button id="btnSpaceToggle" title="操作軸の切替 (ローカル / ワールド)">軸: ローカル</button>
+    <div class="spacer"></div>
+    <button id="btnImportJson">JSON 読込</button>
+    <input id="fileJson" type="file" accept=".json" style="display:none" />
+    <button id="btnExportJson">JSON 保存</button>
+    <button id="btnExportGlb" class="primary" disabled>GLB 書き出し (無劣化)</button>
+    <button id="btnSaveServer" class="ok" style="display:none;" disabled>保存＆Khronos 検証</button>
+  </div>
+
+  <!-- 左パネル：クリップ＆ボーン階層 -->
+  <div id="left">
+    <div class="sec">
+      <div class="sec-title">
+        <span>アニメーションクリップ</span>
+        <span id="lblModelInfo" style="color:var(--muted); font-weight:400;">未読込</span>
+      </div>
+      <div class="row-nowrap">
+        <select id="selClip" style="flex:1;"></select>
+      </div>
+      <div class="row">
+        <button id="btnNewClip" class="mini">＋ 新規</button>
+        <button id="btnDupClip" class="mini">複製</button>
+        <button id="btnDelClip" class="mini">削除</button>
+      </div>
+      <div class="row-nowrap">
+        <span style="color:var(--muted);">名前</span>
+        <input id="inpClipName" type="text" style="flex:1;" />
+      </div>
+      <div class="row-nowrap">
+        <span style="color:var(--muted);">総フレーム</span>
+        <input id="inpClipFrames" type="number" min="4" max="300" value="24" style="width:62px;" />
+        <label class="chk" style="margin-left:auto;"><input id="chkLoop" type="checkbox" checked /> ループ</label>
+      </div>
+    </div>
+
+    <div class="sec" style="flex:1; min-height: 0;">
+      <div class="sec-title">
+        <span>ボーン階層（クリックで選択）</span>
+        <span id="lblBoneCount" style="color:var(--muted); font-weight:400;">0 本</span>
+      </div>
+      <div id="boneTree"></div>
+      <div class="hint">
+        <span style="color:var(--gold);">◆</span> キーあり / <span style="color:#ff6985;">◆</span> 現在フレームにキーあり
+      </div>
+    </div>
+  </div>
+
+  <!-- 中央：3D ビューポート -->
+  <div id="viewportWrap">
+    <canvas id="viewport"></canvas>
+    <div id="vpOverlayTop">
+      <div class="vp-pill">
+        <button class="mini" data-cam="quarter">斜め俯瞰</button>
+        <button class="mini" data-cam="front">正面</button>
+        <button class="mini" data-cam="right">右側面</button>
+        <button class="mini" data-cam="back">背面</button>
+        <button class="mini" data-cam="low">あおり</button>
+      </div>
+      <div class="vp-pill">
+        <label class="chk"><input id="chkShowRig" type="checkbox" checked /> 関節ピン表示</label>
+        <label class="chk"><input id="chkOnion" type="checkbox" /> ゴースト比較</label>
+        <label class="chk"><input id="chkGrid" type="checkbox" checked /> 1mマス</label>
+      </div>
+    </div>
+    <div id="vpHelp">
+      <b>関節ピンをクリック</b>→ギズモで直接回転/移動 ／ <b>右ドラッグ</b>: 平行移動 ／ <b>左ドラッグ</b>: 視点回転 ／ <b>Space</b>: 再生・停止 ／ <b>←/→</b>: 1コマ送り ／ <b>K</b>: キー打刻
+    </div>
+    <div id="dropOverlay">
+      <div class="drop-box">
+        <h2>リグ付き GLB をここへドロップ</h2>
+        <p>黒炎竜・イブキ v2・スライム v2・ゴーレムなど、任意のリグ付き <b>.glb</b> を直接読み込めます。</p>
+        <p>メッシュ・パレット・16-bit 分割を壊さずにアニメーションだけを直感的に編集できます。</p>
+        <div style="margin-top:14px;">
+          <button id="btnDropOpen" class="primary" style="padding:8px 18px; font-size:13px;">GLB ファイルを選択</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右パネル：選択ボーン詳細＆ポーズ操作 -->
+  <div id="right">
+    <div class="sec">
+      <div class="sec-title">
+        <span>選択ボーン</span>
+        <span id="lblSelectedBone" style="color:var(--accent2);">未選択</span>
+      </div>
+      <div id="lblParentBone" class="hint">3D 画面の関節ピンか左のツリーをクリックしてください</div>
+
+      <div style="font-weight:600; font-size:11px; color:var(--muted); margin-top:2px;">回転（度・ローカル）</div>
+      <div class="slider-row">
+        <span class="axis-x">X</span>
+        <input id="slRotX" type="range" min="-180" max="180" step="0.5" value="0" />
+        <input id="numRotX" class="num-in" type="number" step="0.5" value="0" />
+      </div>
+      <div class="slider-row">
+        <span class="axis-y">Y</span>
+        <input id="slRotY" type="range" min="-180" max="180" step="0.5" value="0" />
+        <input id="numRotY" class="num-in" type="number" step="0.5" value="0" />
+      </div>
+      <div class="slider-row">
+        <span class="axis-z">Z</span>
+        <input id="slRotZ" type="range" min="-180" max="180" step="0.5" value="0" />
+        <input id="numRotZ" class="num-in" type="number" step="0.5" value="0" />
+      </div>
+
+      <div style="font-weight:600; font-size:11px; color:var(--muted); margin-top:4px;">移動オフセット（m・重心/立ち上がり用）</div>
+      <div class="slider-row">
+        <span class="axis-x">X</span>
+        <input id="slPosX" type="range" min="-1.5" max="1.5" step="0.01" value="0" />
+        <input id="numPosX" class="num-in" type="number" step="0.01" value="0" />
+      </div>
+      <div class="slider-row">
+        <span class="axis-y">Y</span>
+        <input id="slPosY" type="range" min="-1.5" max="1.5" step="0.01" value="0" />
+        <input id="numPosY" class="num-in" type="number" step="0.01" value="0" />
+      </div>
+      <div class="slider-row">
+        <span class="axis-z">Z</span>
+        <input id="slPosZ" type="range" min="-1.5" max="1.5" step="0.01" value="0" />
+        <input id="numPosZ" class="num-in" type="number" step="0.01" value="0" />
+      </div>
+
+      <div class="row" style="margin-top:4px;">
+        <button id="btnResetBone" class="mini" style="flex:1;">このボーンを初期化</button>
+        <button id="btnResetAll" class="mini" style="flex:1;">全身を初期化</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title"><span>ポーズ補助・効率化ツール</span></div>
+      <div class="row">
+        <button id="btnCopyPose" class="mini" style="flex:1;">ポーズコピー</button>
+        <button id="btnPastePose" class="mini" style="flex:1;" disabled>貼り付け</button>
+      </div>
+      <div class="row">
+        <button id="btnMirrorPaste" class="mini" style="flex:1;" disabled>左右反転ペースト (L⇄R)</button>
+      </div>
+      <div class="row">
+        <button id="btnSetOnion" class="mini" style="flex:1;">現在フレームをゴースト固定</button>
+      </div>
+      <div class="row">
+        <button id="btnSimplifyClip" class="mini blue" style="flex:1;" title="AI 生成の全フレーム密キーを、編集しやすい主要キーへ自動整理します">密キーを主要ポーズへ整理</button>
+      </div>
+      <div class="hint">
+        ※AI 生成の 24fps 全フレーム密キーは、上の「主要ポーズへ整理」を押すと数個のキーにまとまり、手編集しやすくなります。
+      </div>
+    </div>
+
+    <div class="sec" id="secServerSave" style="display:none;">
+      <div class="sec-title"><span>ローカル保存先（Khronos 自動検証）</span></div>
+      <input id="inpServerOut" type="text" placeholder="outputs/.../_edited.glb" />
+      <div class="hint">元 GLB を上書きせず別名保存し、自動で Khronos 0/0 を検証します。</div>
+    </div>
+  </div>
+
+  <!-- 下部：タイムライン -->
+  <div id="timelineDock">
+    <div id="tlControls">
+      <button id="btnPlay" class="primary" style="min-width:74px;">▶ 再生</button>
+      <button id="btnPrevFrame" class="mini" title="1コマ戻る (←)">◀</button>
+      <button id="btnNextFrame" class="mini" title="1コマ進む (→)">▶</button>
+      <button id="btnPrevKey" class="mini" title="前のキーへ">⏮ 前キー</button>
+      <button id="btnNextKey" class="mini" title="次のキーへ">次キー ⏭</button>
+      <span id="lblFrame" style="font-weight:700; min-width:86px; text-align:center; color:var(--gold);">0 / 24 f</span>
+      <select id="selSpeed" title="再生速度">
+        <option value="0.25">速度 0.25x (超スロー)</option>
+        <option value="0.5">速度 0.5x (スロー)</option>
+        <option value="1" selected>速度 1.0x (標準 24fps)</option>
+      </select>
+      <div class="sep"></div>
+      <button id="btnKeyBone" class="blue" title="選択ボーンにキー打刻 (K)">◆ 選択ボーンにキー (K)</button>
+      <button id="btnKeyAll" title="全ボーンの現在ポーズをキー打刻">◆◆ 全身キー打刻</button>
+      <button id="btnDelKey" title="現在フレームのキー削除 (Del)">✕ キー削除</button>
+      <div class="sep"></div>
+      <span style="color:var(--muted);">このキーへの緩急:</span>
+      <select id="selEase">
+        <option value="smooth">なめらか (smooth)</option>
+        <option value="ease_in">加速 (ease_in)</option>
+        <option value="ease_out">減速 (ease_out)</option>
+        <option value="snap">キレ・一閃 (snap)</option>
+        <option value="linear">直線 (linear)</option>
+        <option value="step">瞬間切替 (step)</option>
+      </select>
+      <label class="chk" style="margin-left:auto;">
+        <input id="chkAutoKey" type="checkbox" checked /> 自動キー打刻
+      </label>
+    </div>
+    <div id="tlTrackWrap">
+      <canvas id="tlCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ============================================================================
+// グローバル状態
+// ============================================================================
+const FPS = 24;
+const state = {
+  fileName: '',
+  repoPath: '',
+  isServerMode: false,
+  rawGlbBuffer: null,     // 元 GLB の完全な ArrayBuffer（無劣化再パック用）
+  rawGlbJson: null,       // 元 GLB の JSON チャンク
+  rootGroup: null,
+  onionGroup: null,
+  onionBones: new Map(),
+  onionFrame: 0,
+  bones: [],              // [{ name, nodeIdx, obj: THREE.Bone, parentName, depth, restT, restQ, restS }]
+  boneMap: new Map(),     // name -> boneEntry
+  jointHandles: [],       // 3D クリック用関節ピンメッシュ
+  skeletonLines: null,
+  clips: [],              // [{ name, frames, loop, tracks: { boneName: [{ frame, ease, t, q, s }] } }]
+  clipIdx: 0,
+  currentFrame: 0,
+  selectedBone: null,
+  playing: false,
+  playTime: 0,
+  speed: 1.0,
+  copiedPose: null,
+  undoStack: [],
+  redoStack: [],
+  suppressSliders: false,
+  gizmoSpace: 'local',
+};
+
+// ============================================================================
+// UI 要素
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+const toastEl = $('toast');
+let toastTimer = null;
+function showToast(msg, kind = '') {
+  toastEl.textContent = msg;
+  toastEl.className = 'show ' + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.className = ''; }, 3600);
+}
+
+// ============================================================================
+// Three.js シーン初期化
+// ============================================================================
+const vpWrap = $('viewportWrap');
+const canvas = $('viewport');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x131624);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.02, 120);
+camera.position.set(2.8, 2.2, 3.2);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+orbit.dampingFactor = 0.08;
+orbit.target.set(0, 0.9, 0);
+
+const transform = new TransformControls(camera, renderer.domElement);
+transform.setMode('rotate');
+transform.setSpace('local');
+transform.setSize(0.75);
+scene.add(transform);
+
+let gizmoUndoPushed = false;
+transform.addEventListener('dragging-changed', (ev) => {
+  orbit.enabled = !ev.value;
+  if (ev.value) {
+    pushUndoSnapshot();
+    gizmoUndoPushed = true;
+  } else {
+    if (gizmoUndoPushed && state.selectedBone) {
+      commitBoneTransformFromObject(state.selectedBone, true);
+    }
+    gizmoUndoPushed = false;
+  }
+});
+transform.addEventListener('objectChange', () => {
+  if (!state.selectedBone) return;
+  syncRightPanelFromBone(state.selectedBone);
+  if ($('chkAutoKey').checked) {
+    commitBoneTransformFromObject(state.selectedBone, false);
+  }
+  updateRigHelpers();
+});
+
+// ライティング＆床グリッド
+scene.add(new THREE.HemisphereLight(0xb8c6ff, 0x262038, 1.05));
+const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.55);
+keyLight.position.set(4, 7, 5);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x70a8ff, 0.65);
+rimLight.position.set(-4, 3, -5);
+scene.add(rimLight);
+
+const gridHelper = new THREE.GridHelper(8, 8, 0x5c6d99, 0x272e45);
+gridHelper.position.y = 0.001;
+scene.add(gridHelper);
+
+const floorPlate = new THREE.Mesh(
+  new THREE.CircleGeometry(6, 48),
+  new THREE.MeshStandardMaterial({ color: 0x161a2b, roughness: 0.95, metalness: 0.05 })
+);
+floorPlate.rotation.x = -Math.PI / 2;
+scene.add(floorPlate);
+
+// リグ可視化グループ（X-Ray 関節ピン＋ボーン線）
+const rigOverlayGroup = new THREE.Group();
+scene.add(rigOverlayGroup);
+
+const pinGeo = new THREE.SphereGeometry(1, 12, 10);
+const pinMatNormal = new THREE.MeshBasicMaterial({ color: 0x4aa8ff, depthTest: false, transparent: true, opacity: 0.85 });
+const pinMatSelected = new THREE.MeshBasicMaterial({ color: 0xffd15c, depthTest: false, transparent: true, opacity: 1.0 });
+const pinMatKeyed = new THREE.MeshBasicMaterial({ color: 0xff5c7a, depthTest: false, transparent: true, opacity: 0.95 });
+const hitGeo = new THREE.SphereGeometry(1.9, 8, 6);
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+// ============================================================================
+// GLB バイナリ読み取り & 無劣化アニメーション再パック（Khronos 0/0 準拠）
+// ============================================================================
+function parseGlbBinary(arrayBuffer) {
+  const dv = new DataView(arrayBuffer);
+  if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('GLB ファイル形式ではありません');
+  const totalLen = dv.getUint32(8, true);
+  let off = 12;
+  let json = null;
+  let bin = new Uint8Array(0);
+  while (off < totalLen) {
+    const chunkLen = dv.getUint32(off, true);
+    const chunkType = dv.getUint32(off + 4, true);
+    const bodyStart = off + 8;
+    if (chunkType === 0x4E4F534A) {
+      const txt = new TextDecoder('utf-8').decode(new Uint8Array(arrayBuffer, bodyStart, chunkLen));
+      json = JSON.parse(txt);
+    } else if (chunkType === 0x004E4942) {
+      bin = new Uint8Array(arrayBuffer, bodyStart, chunkLen);
+    }
+    off = bodyStart + chunkLen;
+  }
+  if (!json) throw new Error('GLB 内に JSON チャンクがありません');
+  return { json, bin };
+}
+
+function readAccessorArray(gltf, bin, accIdx) {
+  const acc = gltf.accessors[accIdx];
+  const bv = gltf.bufferViews[acc.bufferView];
+  const comps = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[acc.type];
+  const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+  const stride = bv.byteStride || (comps * 4);
+  const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+  const out = [];
+  for (let i = 0; i < acc.count; i++) {
+    const p = byteOffset + i * stride;
+    if (comps === 1) {
+      out.push(dv.getFloat32(p, true));
+    } else {
+      const v = [];
+      for (let c = 0; c < comps; c++) v.push(dv.getFloat32(p + c * 4, true));
+      out.push(v);
+    }
+  }
+  return out;
+}
+
+function easeScalar(u, mode) {
+  u = Math.max(0, Math.min(1, u));
+  switch (mode) {
+    case 'linear': return u;
+    case 'smooth': return u * u * (3 - 2 * u);
+    case 'ease_in': return u * u * u;
+    case 'ease_out': { const iv = 1 - u; return 1 - iv * iv * iv; }
+    case 'snap': { const iv = 1 - u; return 1 - iv * iv * iv * iv; }
+    case 'step': return u >= 1 ? 1 : 0;
+    default: return u * u * (3 - 2 * u);
+  }
+}
+
+function normalizeQuatArr(q) {
+  const n = Math.hypot(q[0], q[1], q[2], q[3]);
+  if (n < 1e-9) return [0, 0, 0, 1];
+  return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+}
+
+function slerpQuatArr(aIn, bIn, w) {
+  const a = normalizeQuatArr(aIn);
+  let b = normalizeQuatArr(bIn);
+  let dot = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+  if (dot < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; dot = -dot; }
+  if (dot > 0.9995) {
+    return normalizeQuatArr([
+      a[0] + w*(b[0]-a[0]), a[1] + w*(b[1]-a[1]),
+      a[2] + w*(b[2]-a[2]), a[3] + w*(b[3]-a[3]),
+    ]);
+  }
+  const th0 = Math.acos(Math.max(-1, Math.min(1, dot)));
+  const s0 = Math.sin(th0);
+  const th = th0 * w;
+  const k0 = Math.cos(th) - dot * Math.sin(th) / s0;
+  const k1 = Math.sin(th) / s0;
+  return normalizeQuatArr([
+    k0*a[0] + k1*b[0], k0*a[1] + k1*b[1],
+    k0*a[2] + k1*b[2], k0*a[3] + k1*b[3],
+  ]);
+}
+
+function sampleBoneTrackAtFrame(keys, frame, restT, restQ, restS) {
+  if (!keys || keys.length === 0) {
+    return { t: [...restT], q: [...restQ], s: [...restS] };
+  }
+  const sorted = keys;
+  const get = (k) => ({
+    t: k.t ? [...k.t] : [...restT],
+    q: k.q ? normalizeQuatArr(k.q) : [...restQ],
+    s: k.s ? [...k.s] : [...restS],
+  });
+  if (frame <= sorted[0].frame) return get(sorted[0]);
+  if (frame >= sorted[sorted.length - 1].frame) return get(sorted[sorted.length - 1]);
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const k0 = sorted[i], k1 = sorted[i + 1];
+    if (frame >= k0.frame && frame <= k1.frame) {
+      if (k1.frame <= k0.frame) return get(k1);
+      const u = (frame - k0.frame) / (k1.frame - k0.frame);
+      const a = get(k0), b = get(k1);
+      const w = easeScalar(u, k1.ease || 'smooth');
+      const sDiff = Math.max(Math.abs(b.s[0]-a.s[0]), Math.abs(b.s[1]-a.s[1]), Math.abs(b.s[2]-a.s[2]));
+      const ws = easeScalar(u, k1.scale_ease || (k1.ease ? k1.ease : (sDiff > 0.5 ? 'step' : 'linear')));
+      return {
+        t: [a.t[0] + (b.t[0]-a.t[0])*w, a.t[1] + (b.t[1]-a.t[1])*w, a.t[2] + (b.t[2]-a.t[2])*w],
+        q: slerpQuatArr(a.q, b.q, w),
+        s: [a.s[0] + (b.s[0]-a.s[0])*ws, a.s[1] + (b.s[1]-a.s[1])*ws, a.s[2] + (b.s[2]-a.s[2])*ws],
+      };
+    }
+  }
+  return get(sorted[sorted.length - 1]);
+}
+
+function buildAnimEditJson() {
+  return {
+    schema: 'pixel-to-voxel-pipeline/anim-edit-v1',
+    fps: FPS,
+    clips: state.clips.map((c) => ({
+      name: c.name,
+      frames: c.frames,
+      loop: !!c.loop,
+      tracks: Object.fromEntries(
+        Object.entries(c.tracks)
+          .filter(([, arr]) => arr && arr.length > 0)
+          .map(([bn, arr]) => [
+            bn,
+            [...arr].sort((a, b) => a.frame - b.frame).map((k) => {
+              const out = { frame: k.frame, ease: k.ease || 'smooth' };
+              if (k.t) out.t = k.t.map((v) => Math.round(v * 1e6) / 1e6);
+              if (k.q) out.q = normalizeQuatArr(k.q).map((v) => Math.round(v * 1e6) / 1e6);
+              if (k.s) out.s = k.s.map((v) => Math.round(v * 1e6) / 1e6);
+              return out;
+            }),
+          ])
+      ),
+    })),
+  };
+}
+
+// ブラウザ単体での無劣化 GLB バイナリ再パック（Khronos 0/0 互換）
+function buildPatchedGlbBuffer(rawBuffer, animDoc) {
+  const { json: origJson, bin: origBin } = parseGlbBinary(rawBuffer);
+  const gltf = JSON.parse(JSON.stringify(origJson));
+
+  // 非アニメーション参照の accessor / bufferView を収集
+  const usedAcc = new Set();
+  for (const mesh of (gltf.meshes || [])) {
+    for (const prim of (mesh.primitives || [])) {
+      if (prim.indices !== undefined) usedAcc.add(prim.indices);
+      for (const v of Object.values(prim.attributes || {})) usedAcc.add(v);
+      for (const tg of (prim.targets || [])) {
+        for (const v of Object.values(tg)) usedAcc.add(v);
+      }
+    }
+  }
+  for (const skin of (gltf.skins || [])) {
+    if (skin.inverseBindMatrices !== undefined) usedAcc.add(skin.inverseBindMatrices);
+  }
+  const usedBv = new Set();
+  for (const ai of usedAcc) {
+    const a = gltf.accessors[ai];
+    if (a.bufferView !== undefined) usedBv.add(a.bufferView);
+    if (a.sparse) {
+      usedBv.add(a.sparse.indices.bufferView);
+      usedBv.add(a.sparse.values.bufferView);
+    }
+  }
+  for (const img of (gltf.images || [])) {
+    if (img.bufferView !== undefined) usedBv.add(img.bufferView);
+  }
+
+  const oldBvs = gltf.bufferViews || [];
+  const oldAccs = gltf.accessors || [];
+  gltf.bufferViews = [];
+  gltf.accessors = [];
+  const chunks = [];
+  let byteCursor = 0;
+
+  function pushBin(u8, target, byteStride) {
+    const pad = (4 - (byteCursor % 4)) % 4;
+    if (pad) { chunks.push(new Uint8Array(pad)); byteCursor += pad; }
+    const bv = { buffer: 0, byteOffset: byteCursor, byteLength: u8.byteLength };
+    if (target !== undefined) bv.target = target;
+    if (byteStride !== undefined) bv.byteStride = byteStride;
+    chunks.push(u8);
+    byteCursor += u8.byteLength;
+    gltf.bufferViews.push(bv);
+    return gltf.bufferViews.length - 1;
+  }
+
+  const bvMap = new Map();
+  for (const vi of [...usedBv].sort((a, b) => a - b)) {
+    const bv = oldBvs[vi];
+    const off = bv.byteOffset || 0;
+    const slice = origBin.subarray(off, off + bv.byteLength);
+    bvMap.set(vi, pushBin(slice, bv.target, bv.byteStride));
+  }
+  const accMap = new Map();
+  for (const ai of [...usedAcc].sort((a, b) => a - b)) {
+    const a = JSON.parse(JSON.stringify(oldAccs[ai]));
+    if (a.bufferView !== undefined) a.bufferView = bvMap.get(a.bufferView);
+    if (a.sparse) {
+      a.sparse.indices.bufferView = bvMap.get(a.sparse.indices.bufferView);
+      a.sparse.values.bufferView = bvMap.get(a.sparse.values.bufferView);
+    }
+    accMap.set(ai, gltf.accessors.length);
+    gltf.accessors.push(a);
+  }
+
+  for (const mesh of (gltf.meshes || [])) {
+    for (const prim of (mesh.primitives || [])) {
+      if (prim.indices !== undefined) prim.indices = accMap.get(prim.indices);
+      for (const [k, v] of Object.entries(prim.attributes || {})) prim.attributes[k] = accMap.get(v);
+      for (const tg of (prim.targets || [])) {
+        for (const [k, v] of Object.entries(tg)) tg[k] = accMap.get(v);
+      }
+    }
+  }
+  for (const skin of (gltf.skins || [])) {
+    if (skin.inverseBindMatrices !== undefined) skin.inverseBindMatrices = accMap.get(skin.inverseBindMatrices);
+  }
+  for (const img of (gltf.images || [])) {
+    if (img.bufferView !== undefined) img.bufferView = bvMap.get(img.bufferView);
+  }
+
+  // 新規アニメーションを 24fps 展開してパック
+  const nameToNode = new Map();
+  const jointIndices = (gltf.skins && gltf.skins[0]) ? gltf.skins[0].joints : gltf.nodes.map((_, i) => i);
+  for (const ni of jointIndices) {
+    const nm = gltf.nodes[ni].name;
+    if (nm && !nameToNode.has(nm)) nameToNode.set(nm, ni);
+  }
+  gltf.nodes.forEach((n, i) => { if (n.name && !nameToNode.has(n.name)) nameToNode.set(n.name, i); });
+
+  const timeAccCache = new Map();
+  function getTimeAcc(frames) {
+    if (timeAccCache.has(frames)) return timeAccCache.get(frames);
+    const f32 = new Float32Array(frames + 1);
+    for (let f = 0; f <= frames; f++) f32[f] = f / animDoc.fps;
+    const bv = pushBin(new Uint8Array(f32.buffer));
+    const idx = gltf.accessors.length;
+    gltf.accessors.push({
+      bufferView: bv, componentType: 5126, count: frames + 1, type: 'SCALAR',
+      min: [f32[0]], max: [f32[frames]],
+    });
+    timeAccCache.set(frames, idx);
+    return idx;
+  }
+
+  gltf.animations = [];
+  for (const clip of animDoc.clips) {
+    const frames = Math.max(1, clip.frames | 0);
+    const timeAcc = getTimeAcc(frames);
+    const samplers = [];
+    const channels = [];
+
+    for (const [bn, keys] of Object.entries(clip.tracks || {})) {
+      if (!keys || keys.length === 0 || !nameToNode.has(bn)) continue;
+      const ni = nameToNode.get(bn);
+      const node = gltf.nodes[ni];
+      const restT = node.translation ? [...node.translation] : [0, 0, 0];
+      const restQ = node.rotation ? normalizeQuatArr(node.rotation) : [0, 0, 0, 1];
+      const restS = node.scale ? [...node.scale] : [1, 1, 1];
+      const sorted = [...keys].sort((a, b) => a.frame - b.frame);
+
+      const arrT = new Float32Array((frames + 1) * 3);
+      const arrQ = new Float32Array((frames + 1) * 4);
+      const arrS = new Float32Array((frames + 1) * 3);
+      let maxDT = 0, maxDQ = 0, maxDS = 0;
+      let prevQ = null;
+
+      for (let f = 0; f <= frames; f++) {
+        const smp = sampleBoneTrackAtFrame(sorted, f, restT, restQ, restS);
+        let q = smp.q;
+        if (prevQ && (prevQ[0]*q[0] + prevQ[1]*q[1] + prevQ[2]*q[2] + prevQ[3]*q[3]) < 0) {
+          q = [-q[0], -q[1], -q[2], -q[3]];
+        }
+        prevQ = q;
+        arrT[f*3] = smp.t[0]; arrT[f*3+1] = smp.t[1]; arrT[f*3+2] = smp.t[2];
+        arrQ[f*4] = q[0];     arrQ[f*4+1] = q[1];     arrQ[f*4+2] = q[2]; arrQ[f*4+3] = q[3];
+        arrS[f*3] = smp.s[0]; arrS[f*3+1] = smp.s[1]; arrS[f*3+2] = smp.s[2];
+        for (let k = 0; k < 3; k++) {
+          maxDT = Math.max(maxDT, Math.abs(smp.t[k] - restT[k]));
+          maxDS = Math.max(maxDS, Math.abs(smp.s[k] - restS[k]));
+        }
+        for (let k = 0; k < 4; k++) maxDQ = Math.max(maxDQ, Math.abs(q[k] - restQ[k]));
+      }
+
+      if (maxDT > 1e-5 && sorted.some((k) => k.t)) {
+        const bv = pushBin(new Uint8Array(arrT.buffer));
+        const acc = gltf.accessors.length;
+        gltf.accessors.push({ bufferView: bv, componentType: 5126, count: frames + 1, type: 'VEC3' });
+        const si = samplers.length;
+        samplers.push({ input: timeAcc, output: acc, interpolation: 'LINEAR' });
+        channels.push({ sampler: si, target: { node: ni, path: 'translation' } });
+      }
+      if (maxDQ > 1e-5 || sorted.some((k) => k.q)) {
+        const bv = pushBin(new Uint8Array(arrQ.buffer));
+        const acc = gltf.accessors.length;
+        gltf.accessors.push({ bufferView: bv, componentType: 5126, count: frames + 1, type: 'VEC4' });
+        const si = samplers.length;
+        samplers.push({ input: timeAcc, output: acc, interpolation: 'LINEAR' });
+        channels.push({ sampler: si, target: { node: ni, path: 'rotation' } });
+      }
+      if (maxDS > 1e-5 && sorted.some((k) => k.s)) {
+        const bv = pushBin(new Uint8Array(arrS.buffer));
+        const acc = gltf.accessors.length;
+        gltf.accessors.push({ bufferView: bv, componentType: 5126, count: frames + 1, type: 'VEC3' });
+        const si = samplers.length;
+        samplers.push({ input: timeAcc, output: acc, interpolation: 'LINEAR' });
+        channels.push({ sampler: si, target: { node: ni, path: 'scale' } });
+      }
+    }
+
+    if (channels.length === 0 && jointIndices.length > 0) {
+      const ni = jointIndices[0];
+      const rq = gltf.nodes[ni].rotation ? normalizeQuatArr(gltf.nodes[ni].rotation) : [0, 0, 0, 1];
+      const arrQ = new Float32Array((frames + 1) * 4);
+      for (let f = 0; f <= frames; f++) { arrQ[f*4]=rq[0]; arrQ[f*4+1]=rq[1]; arrQ[f*4+2]=rq[2]; arrQ[f*4+3]=rq[3]; }
+      const bv = pushBin(new Uint8Array(arrQ.buffer));
+      const acc = gltf.accessors.length;
+      gltf.accessors.push({ bufferView: bv, componentType: 5126, count: frames + 1, type: 'VEC4' });
+      samplers.push({ input: timeAcc, output: acc, interpolation: 'LINEAR' });
+      channels.push({ sampler: 0, target: { node: ni, path: 'rotation' } });
+    }
+
+    gltf.animations.push({ name: clip.name, samplers, channels, extras: { loop: !!clip.loop } });
+  }
+
+  for (const smp of (gltf.samplers || [])) {
+    smp.magFilter = 9728; smp.minFilter = 9728; smp.wrapS = 33071; smp.wrapT = 33071;
+  }
+
+  const binPad = (4 - (byteCursor % 4)) % 4;
+  if (binPad) { chunks.push(new Uint8Array(binPad)); byteCursor += binPad; }
+  gltf.buffers[0].byteLength = byteCursor;
+
+  const jsonBytesRaw = new TextEncoder().encode(JSON.stringify(gltf));
+  const jsonPad = (4 - (jsonBytesRaw.byteLength % 4)) % 4;
+  const jsonLen = jsonBytesRaw.byteLength + jsonPad;
+  const totalLen = 12 + 8 + jsonLen + 8 + byteCursor;
+
+  const outBuf = new ArrayBuffer(totalLen);
+  const dv = new DataView(outBuf);
+  const outU8 = new Uint8Array(outBuf);
+  dv.setUint32(0, 0x46546C67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, totalLen, true);
+  dv.setUint32(12, jsonLen, true);
+  dv.setUint32(16, 0x4E4F534A, true);
+  outU8.set(jsonBytesRaw, 20);
+  for (let i = 0; i < jsonPad; i++) outU8[20 + jsonBytesRaw.byteLength + i] = 0x20;
+  const binHeaderOff = 20 + jsonLen;
+  dv.setUint32(binHeaderOff, byteCursor, true);
+  dv.setUint32(binHeaderOff + 4, 0x004E4942, true);
+  let wOff = binHeaderOff + 8;
+  for (const c of chunks) { outU8.set(c, wOff); wOff += c.byteLength; }
+  return outBuf;
+}
+
+// ============================================================================
+// GLB 読込 & リグ初期化
+// ============================================================================
+const loader = new GLTFLoader();
+
+function loadGlbFromBuffer(arrayBuffer, displayName, repoPath = '') {
+  try {
+    const parsed = parseGlbBinary(arrayBuffer);
+    state.rawGlbBuffer = arrayBuffer;
+    state.rawGlbJson = parsed.json;
+    state.fileName = displayName;
+    state.repoPath = repoPath;
+
+    loader.parse(arrayBuffer, '', (gltfObj) => {
+      setupLoadedModel(gltfObj, parsed.json, parsed.bin);
+      $('dropOverlay').classList.add('hidden');
+      $('btnExportGlb').disabled = false;
+      if (state.isServerMode && repoPath) {
+        $('btnSaveServer').disabled = false;
+        $('secServerSave').style.display = '';
+        $('inpServerOut').value = repoPath.replace(/\.glb$/i, '_edited.glb');
+      } else {
+        $('secServerSave').style.display = 'none';
+      }
+      showToast(`読込完了: ${displayName}（${state.bones.length} ボーン / ${state.clips.length} クリップ）`, 'ok');
+    }, (err) => {
+      showToast(`GLB 解析エラー: ${err.message || err}`, 'err');
+    });
+  } catch (err) {
+    showToast(`読込エラー: ${err.message || err}`, 'err');
+  }
+}
+
+function setupLoadedModel(gltfObj, rawJson, rawBin) {
+  transform.detach();
+  if (state.rootGroup) scene.remove(state.rootGroup);
+  if (state.onionGroup) scene.remove(state.onionGroup);
+  clearRigHelpers();
+
+  state.rootGroup = gltfObj.scene;
+  scene.add(state.rootGroup);
+
+  // パレット滲み防止（NEAREST 強制）
+  state.rootGroup.traverse((o) => {
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.minFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
+        if (m.emissiveMap) { m.emissiveMap.magFilter = THREE.NearestFilter; m.emissiveMap.minFilter = THREE.NearestFilter; m.emissiveMap.needsUpdate = true; }
+      }
+    }
+  });
+
+  // ゴースト比較（オニオンスキン）用に独立クローンを別パースで用意
+  state.onionGroup = null;
+  state.onionBones.clear();
+  loader.parse(state.rawGlbBuffer, '', (cloneObj) => {
+    const g = cloneObj.scene;
+    const ghostMat = new THREE.MeshBasicMaterial({
+      color: 0x4aa8ff, transparent: true, opacity: 0.22, depthWrite: false, wireframe: false,
+    });
+    g.traverse((o) => {
+      if (o.isMesh) o.material = ghostMat;
+      if (o.isBone && o.name) state.onionBones.set(o.name, o);
+    });
+    g.visible = $('chkOnion').checked;
+    state.onionGroup = g;
+    scene.add(g);
+    applyPoseToOnion(state.onionFrame);
+  });
+
+  // スケルトンボーン抽出（glTF 元の親子関係・初期姿勢をそのまま取得）
+  const boneObjsByName = new Map();
+  state.rootGroup.traverse((o) => {
+    if (o.isBone && o.name && !boneObjsByName.has(o.name)) boneObjsByName.set(o.name, o);
+  });
+  // ボーンノードが Object3D として読み込まれている場合も拾う
+  const jointIndices = (rawJson.skins && rawJson.skins[0]) ? rawJson.skins[0].joints : [];
+  const parentMap = new Map();
+  (rawJson.nodes || []).forEach((n, idx) => {
+    (n.children || []).forEach((ch) => parentMap.set(ch, idx));
+  });
+
+  state.bones = [];
+  state.boneMap.clear();
+
+  function calcDepth(ni) {
+    let d = 0, cur = ni;
+    while (parentMap.has(cur) && d < 20) {
+      cur = parentMap.get(cur);
+      if (jointIndices.includes(cur)) d++;
+    }
+    return d;
+  }
+
+  for (const ni of jointIndices) {
+    const n = rawJson.nodes[ni];
+    const name = n.name || `Bone_${ni}`;
+    let obj = boneObjsByName.get(name) || state.rootGroup.getObjectByName(name);
+    if (!obj) continue;
+    const pIdx = parentMap.get(ni);
+    const parentName = (pIdx !== undefined && jointIndices.includes(pIdx)) ? (rawJson.nodes[pIdx].name || `Bone_${pIdx}`) : null;
+    const entry = {
+      name, nodeIdx: ni, obj, parentName, depth: calcDepth(ni),
+      restT: n.translation ? [...n.translation] : [obj.position.x, obj.position.y, obj.position.z],
+      restQ: n.rotation ? normalizeQuatArr(n.rotation) : [obj.quaternion.x, obj.quaternion.y, obj.quaternion.z, obj.quaternion.w],
+      restS: n.scale ? [...n.scale] : [obj.scale.x, obj.scale.y, obj.scale.z],
+    };
+    state.bones.push(entry);
+    state.boneMap.set(name, entry);
+  }
+
+  // 既存アニメーションを raw GLB から無劣化読込
+  state.clips = [];
+  for (const anim of (rawJson.animations || [])) {
+    let maxT = 0;
+    for (const ch of (anim.channels || [])) {
+      const times = readAccessorArray(rawJson, rawBin, anim.samplers[ch.sampler].input);
+      if (times.length) maxT = Math.max(maxT, times[times.length - 1]);
+    }
+    const frames = Math.max(1, Math.round(maxT * FPS));
+    const loop = (anim.extras && typeof anim.extras.loop === 'boolean')
+      ? anim.extras.loop
+      : /^(Idle|Walk|Fly|Loop)/i.test(anim.name || '');
+    const perBone = {};
+    for (const ch of (anim.channels || [])) {
+      const ni = ch.target.node;
+      if (ni === undefined) continue;
+      const bn = (rawJson.nodes[ni] && rawJson.nodes[ni].name) || `Bone_${ni}`;
+      const samp = anim.samplers[ch.sampler];
+      const times = readAccessorArray(rawJson, rawBin, samp.input);
+      const vals = readAccessorArray(rawJson, rawBin, samp.output);
+      if (!perBone[bn]) perBone[bn] = new Map();
+      const bm = perBone[bn];
+      for (let i = 0; i < times.length; i++) {
+        const fr = Math.max(0, Math.min(frames, Math.round(times[i] * FPS)));
+        if (!bm.has(fr)) bm.set(fr, { frame: fr, ease: 'linear' });
+        const k = bm.get(fr);
+        if (ch.target.path === 'translation') k.t = vals[i];
+        else if (ch.target.path === 'rotation') k.q = normalizeQuatArr(vals[i]);
+        else if (ch.target.path === 'scale') k.s = vals[i];
+      }
+    }
+    const tracks = {};
+    for (const [bn, bm] of Object.entries(perBone)) {
+      tracks[bn] = [...bm.values()].sort((a, b) => a.frame - b.frame);
+    }
+    state.clips.push({ name: anim.name || `Clip_${state.clips.length}`, frames, loop, tracks });
+  }
+  if (state.clips.length === 0) {
+    state.clips.push({ name: 'NewClip', frames: 24, loop: true, tracks: {} });
+  }
+
+  state.clipIdx = 0;
+  state.currentFrame = 0;
+  state.playing = false;
+  state.undoStack = [];
+  state.redoStack = [];
+  state.selectedBone = null;
+
+  buildRigHelpers();
+  fitCameraToModel('quarter');
+  refreshClipSelector();
+  refreshBoneTree();
+  applyCurrentFramePose();
+  updateUndoButtons();
+  $('lblModelInfo').textContent = `${state.bones.length} ボーン`;
+  $('lblBoneCount').textContent = `${state.bones.length} 本`;
+  if (state.bones.length > 0) selectBone(state.bones[0].name);
+}
+
+// ============================================================================
+// 3D 関節ピン＆ボーン線（クリック可能）
+// ============================================================================
+function clearRigHelpers() {
+  while (rigOverlayGroup.children.length > 0) rigOverlayGroup.remove(rigOverlayGroup.children[0]);
+  state.jointHandles = [];
+  state.skeletonLines = null;
+}
+
+function getModelScaleMetric() {
+  if (!state.rootGroup) return 1.5;
+  const box = new THREE.Box3().setFromObject(state.rootGroup);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  return Math.max(0.6, Math.max(size.x, size.y, size.z));
+}
+
+function buildRigHelpers() {
+  clearRigHelpers();
+  const metric = getModelScaleMetric();
+  const pinRadius = Math.max(0.022, metric * 0.017);
+
+  for (const b of state.bones) {
+    const visual = new THREE.Mesh(pinGeo, pinMatNormal);
+    visual.scale.setScalar(pinRadius);
+    visual.renderOrder = 999;
+    visual.userData = { boneName: b.name };
+
+    const hit = new THREE.Mesh(hitGeo, hitMat);
+    hit.scale.setScalar(pinRadius);
+    hit.userData = { boneName: b.name };
+    visual.add(hit);
+
+    rigOverlayGroup.add(visual);
+    state.jointHandles.push({ bone: b, visual, hit });
+  }
+
+  // 親→子のスケルトンライン
+  const pairs = state.bones.filter((b) => b.parentName && state.boneMap.has(b.parentName));
+  const posArr = new Float32Array(pairs.length * 2 * 3);
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x82b8ff, depthTest: false, transparent: true, opacity: 0.72 });
+  state.skeletonLines = new THREE.LineSegments(lineGeo, lineMat);
+  state.skeletonLines.renderOrder = 998;
+  state.skeletonLines.userData.pairs = pairs;
+  rigOverlayGroup.add(state.skeletonLines);
+
+  updateRigHelpers();
+}
+
+const _tmpV0 = new THREE.Vector3();
+const _tmpV1 = new THREE.Vector3();
+function updateRigHelpers() {
+  if (!state.rootGroup) return;
+  rigOverlayGroup.visible = $('chkShowRig').checked;
+  state.rootGroup.updateMatrixWorld(true);
+
+  const clip = currentClip();
+  for (const h of state.jointHandles) {
+    h.bone.obj.getWorldPosition(_tmpV0);
+    h.visual.position.copy(_tmpV0);
+    const isSel = state.selectedBone && state.selectedBone.name === h.bone.name;
+    const hasKeyHere = clip && hasKeyAtFrame(clip, h.bone.name, state.currentFrame);
+    h.visual.material = isSel ? pinMatSelected : (hasKeyHere ? pinMatKeyed : pinMatNormal);
+  }
+  if (state.skeletonLines) {
+    const pairs = state.skeletonLines.userData.pairs;
+    const attr = state.skeletonLines.geometry.attributes.position;
+    for (let i = 0; i < pairs.length; i++) {
+      const child = pairs[i];
+      const par = state.boneMap.get(child.parentName);
+      par.obj.getWorldPosition(_tmpV0);
+      child.obj.getWorldPosition(_tmpV1);
+      attr.setXYZ(i * 2, _tmpV0.x, _tmpV0.y, _tmpV0.z);
+      attr.setXYZ(i * 2 + 1, _tmpV1.x, _tmpV1.y, _tmpV1.z);
+    }
+    attr.needsUpdate = true;
+  }
+}
+
+function fitCameraToModel(preset = 'quarter') {
+  if (!state.rootGroup) return;
+  const box = new THREE.Box3().setFromObject(state.rootGroup);
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+  const dist = Math.max(1.8, Math.max(size.x, size.y, size.z) * 1.65);
+  orbit.target.copy(center);
+  if (preset === 'front') camera.position.set(center.x, center.y + size.y * 0.08, center.z + dist);
+  else if (preset === 'right') camera.position.set(center.x + dist, center.y + size.y * 0.08, center.z);
+  else if (preset === 'back') camera.position.set(center.x, center.y + size.y * 0.10, center.z - dist);
+  else if (preset === 'low') camera.position.set(center.x + dist * 0.55, Math.max(0.25, center.y - size.y * 0.25), center.z + dist * 0.85);
+  else camera.position.set(center.x + dist * 0.68, center.y + dist * 0.45, center.z + dist * 0.78);
+  orbit.update();
+}
+
+// ============================================================================
+// クリップ＆キーフレーム操作
+// ============================================================================
+function currentClip() { return state.clips[state.clipIdx] || null; }
+
+function hasKeyAtFrame(clip, boneName, frame) {
+  const arr = clip.tracks[boneName];
+  return !!(arr && arr.some((k) => k.frame === frame));
+}
+
+function getKeyAtFrame(clip, boneName, frame) {
+  const arr = clip.tracks[boneName];
+  return arr ? arr.find((k) => k.frame === frame) : null;
+}
+
+function setBoneKey(clip, boneEntry, frame, t, q, s, easeOverride = null) {
+  if (!clip.tracks[boneEntry.name]) clip.tracks[boneEntry.name] = [];
+  const arr = clip.tracks[boneEntry.name];
+  const existing = arr.find((k) => k.frame === frame);
+  const ease = easeOverride || (existing ? existing.ease : $('selEase').value || 'smooth');
+  const qNorm = normalizeQuatArr(q);
+  if (existing) {
+    existing.t = [...t]; existing.q = qNorm; existing.s = [...s]; existing.ease = ease;
+  } else {
+    arr.push({ frame, ease, t: [...t], q: qNorm, s: [...s] });
+    arr.sort((a, b) => a.frame - b.frame);
+  }
+}
+
+function commitBoneTransformFromObject(boneEntry, refreshUi = true) {
+  const clip = currentClip();
+  if (!clip) return;
+  const o = boneEntry.obj;
+  setBoneKey(
+    clip, boneEntry, state.currentFrame,
+    [o.position.x, o.position.y, o.position.z],
+    [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w],
+    [o.scale.x, o.scale.y, o.scale.z]
+  );
+  if (refreshUi) {
+    refreshBoneTree();
+    drawTimeline();
+    syncEaseSelector();
+  }
+}
+
+function applyPoseAtFrame(frameFloat) {
+  const clip = currentClip();
+  if (!clip) return;
+  for (const b of state.bones) {
+    const keys = clip.tracks[b.name];
+    const smp = sampleBoneTrackAtFrame(keys, frameFloat, b.restT, b.restQ, b.restS);
+    b.obj.position.set(smp.t[0], smp.t[1], smp.t[2]);
+    b.obj.quaternion.set(smp.q[0], smp.q[1], smp.q[2], smp.q[3]);
+    b.obj.scale.set(smp.s[0], smp.s[1], smp.s[2]);
+  }
+  updateRigHelpers();
+  if (state.selectedBone) syncRightPanelFromBone(state.selectedBone);
+}
+
+function applyPoseToOnion(frame) {
+  const clip = currentClip();
+  if (!clip || !state.onionGroup) return;
+  for (const b of state.bones) {
+    const ob = state.onionBones.get(b.name);
+    if (!ob) continue;
+    const smp = sampleBoneTrackAtFrame(clip.tracks[b.name], frame, b.restT, b.restQ, b.restS);
+    ob.position.set(smp.t[0], smp.t[1], smp.t[2]);
+    ob.quaternion.set(smp.q[0], smp.q[1], smp.q[2], smp.q[3]);
+    ob.scale.set(smp.s[0], smp.s[1], smp.s[2]);
+  }
+}
+
+function applyCurrentFramePose() {
+  const clip = currentClip();
+  if (!clip) return;
+  state.currentFrame = Math.max(0, Math.min(clip.frames, state.currentFrame));
+  applyPoseAtFrame(state.currentFrame);
+  $('lblFrame').textContent = `${state.currentFrame} / ${clip.frames} f`;
+  syncEaseSelector();
+  refreshBoneTree();
+  drawTimeline();
+}
+
+// Undo / Redo
+function pushUndoSnapshot() {
+  const snap = JSON.stringify({ clips: state.clips, clipIdx: state.clipIdx, currentFrame: state.currentFrame });
+  state.undoStack.push(snap);
+  if (state.undoStack.length > 60) state.undoStack.shift();
+  state.redoStack = [];
+  updateUndoButtons();
+}
+function doUndo() {
+  if (state.undoStack.length === 0) return;
+  state.redoStack.push(JSON.stringify({ clips: state.clips, clipIdx: state.clipIdx, currentFrame: state.currentFrame }));
+  const prev = JSON.parse(state.undoStack.pop());
+  state.clips = prev.clips; state.clipIdx = prev.clipIdx; state.currentFrame = prev.currentFrame;
+  refreshClipSelector(); applyCurrentFramePose(); updateUndoButtons();
+  showToast('元に戻しました');
+}
+function doRedo() {
+  if (state.redoStack.length === 0) return;
+  state.undoStack.push(JSON.stringify({ clips: state.clips, clipIdx: state.clipIdx, currentFrame: state.currentFrame }));
+  const next = JSON.parse(state.redoStack.pop());
+  state.clips = next.clips; state.clipIdx = next.clipIdx; state.currentFrame = next.currentFrame;
+  refreshClipSelector(); applyCurrentFramePose(); updateUndoButtons();
+  showToast('やり直しました');
+}
+function updateUndoButtons() {
+  $('btnUndo').disabled = state.undoStack.length === 0;
+  $('btnRedo').disabled = state.redoStack.length === 0;
+}
+
+// ============================================================================
+// ボーン選択・右パネル同期
+// ============================================================================
+function selectBone(name) {
+  const entry = state.boneMap.get(name);
+  if (!entry) return;
+  state.selectedBone = entry;
+  transform.attach(entry.obj);
+  $('lblSelectedBone').textContent = entry.name;
+  $('lblParentBone').textContent = entry.parentName ? `親ボーン: ${entry.parentName}` : 'ルートボーン（最上位）';
+  syncRightPanelFromBone(entry);
+  syncEaseSelector();
+  refreshBoneTree();
+  updateRigHelpers();
+  drawTimeline();
+}
+
+const _tmpEuler = new THREE.Euler();
+function syncRightPanelFromBone(entry) {
+  state.suppressSliders = true;
+  _tmpEuler.setFromQuaternion(entry.obj.quaternion, 'XYZ');
+  const rx = THREE.MathUtils.radToDeg(_tmpEuler.x);
+  const ry = THREE.MathUtils.radToDeg(_tmpEuler.y);
+  const rz = THREE.MathUtils.radToDeg(_tmpEuler.z);
+  const setPair = (slId, numId, val, digits = 1) => {
+    const r = Number(val.toFixed(digits));
+    $(slId).value = r; $(numId).value = r;
+  };
+  setPair('slRotX', 'numRotX', rx, 1);
+  setPair('slRotY', 'numRotY', ry, 1);
+  setPair('slRotZ', 'numRotZ', rz, 1);
+  setPair('slPosX', 'numPosX', entry.obj.position.x - entry.restT[0], 3);
+  setPair('slPosY', 'numPosY', entry.obj.position.y - entry.restT[1], 3);
+  setPair('slPosZ', 'numPosZ', entry.obj.position.z - entry.restT[2], 3);
+  state.suppressSliders = false;
+}
+
+function syncEaseSelector() {
+  const clip = currentClip();
+  if (!clip || !state.selectedBone) return;
+  const k = getKeyAtFrame(clip, state.selectedBone.name, state.currentFrame);
+  if (k && k.ease) $('selEase').value = k.ease;
+}
+
+function applySlidersToSelectedBone(recordUndo) {
+  if (state.suppressSliders || !state.selectedBone) return;
+  if (recordUndo) pushUndoSnapshot();
+  const b = state.selectedBone;
+  const rx = THREE.MathUtils.degToRad(parseFloat($('numRotX').value) || 0);
+  const ry = THREE.MathUtils.degToRad(parseFloat($('numRotY').value) || 0);
+  const rz = THREE.MathUtils.degToRad(parseFloat($('numRotZ').value) || 0);
+  b.obj.quaternion.setFromEuler(new THREE.Euler(rx, ry, rz, 'XYZ'));
+  b.obj.position.set(
+    b.restT[0] + (parseFloat($('numPosX').value) || 0),
+    b.restT[1] + (parseFloat($('numPosY').value) || 0),
+    b.restT[2] + (parseFloat($('numPosZ').value) || 0)
+  );
+  if ($('chkAutoKey').checked) {
+    commitBoneTransformFromObject(b, true);
+  }
+  updateRigHelpers();
+}
+
+// ============================================================================
+// UI 描画：クリップ選択・ボーンツリー・タイムライン
+// ============================================================================
+function refreshClipSelector() {
+  const sel = $('selClip');
+  sel.innerHTML = '';
+  state.clips.forEach((c, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${i}: ${c.name} (${c.frames}f${c.loop ? ', ループ' : ''})`;
+    sel.appendChild(opt);
+  });
+  sel.value = state.clipIdx;
+  const clip = currentClip();
+  if (clip) {
+    $('inpClipName').value = clip.name;
+    $('inpClipFrames').value = clip.frames;
+    $('chkLoop').checked = !!clip.loop;
+  }
+}
+
+function refreshBoneTree() {
+  const box = $('boneTree');
+  const clip = currentClip();
+  box.innerHTML = '';
+  for (const b of state.bones) {
+    const div = document.createElement('div');
+    div.className = 'bone-item' + (state.selectedBone && state.selectedBone.name === b.name ? ' selected' : '');
+    div.style.paddingLeft = `${6 + b.depth * 13}px`;
+    const prefix = b.depth > 0 ? '└ ' : '';
+    const hasAny = clip && clip.tracks[b.name] && clip.tracks[b.name].length > 0;
+    const hasHere = clip && hasKeyAtFrame(clip, b.name, state.currentFrame);
+    div.innerHTML = `<span>${prefix}${b.name}</span>${
+      hasHere ? '<span class="bone-key-badge bone-key-here">◆</span>' :
+      (hasAny ? '<span class="bone-key-badge">◆</span>' : '')
+    }`;
+    div.onclick = () => selectBone(b.name);
+    box.appendChild(div);
+  }
+}
+
+// タイムライン描画
+const tlWrap = $('tlTrackWrap');
+const tlCanvas = $('tlCanvas');
+const tlCtx = tlCanvas.getContext('2d');
+
+function drawTimeline() {
+  const w = tlWrap.clientWidth;
+  const h = tlWrap.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (tlCanvas.width !== Math.floor(w * dpr) || tlCanvas.height !== Math.floor(h * dpr)) {
+    tlCanvas.width = Math.floor(w * dpr);
+    tlCanvas.height = Math.floor(h * dpr);
+  }
+  tlCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  tlCtx.fillStyle = '#0e111b';
+  tlCtx.fillRect(0, 0, w, h);
+
+  const clip = currentClip();
+  if (!clip) return;
+  const padL = 16, padR = 16;
+  const usable = Math.max(10, w - padL - padR);
+  const xOf = (f) => padL + (f / Math.max(1, clip.frames)) * usable;
+
+  // 目盛り
+  const step = clip.frames <= 32 ? 2 : (clip.frames <= 80 ? 4 : 8);
+  tlCtx.font = '10px system-ui, sans-serif';
+  tlCtx.textAlign = 'center';
+  for (let f = 0; f <= clip.frames; f++) {
+    const x = xOf(f);
+    const major = (f % step === 0) || f === clip.frames;
+    tlCtx.strokeStyle = major ? '#2f3754' : '#1b2033';
+    tlCtx.beginPath();
+    tlCtx.moveTo(x, major ? 16 : 22);
+    tlCtx.lineTo(x, h);
+    tlCtx.stroke();
+    if (major) {
+      tlCtx.fillStyle = '#8b95b3';
+      tlCtx.fillText(String(f), x, 12);
+    }
+  }
+
+  // 全ボーンのキー（下段：水色ドット）
+  const anyFrames = new Set();
+  for (const arr of Object.values(clip.tracks)) {
+    for (const k of arr) anyFrames.add(k.frame);
+  }
+  tlCtx.fillStyle = '#4aa8ff';
+  for (const f of anyFrames) {
+    const x = xOf(f);
+    tlCtx.beginPath();
+    tlCtx.arc(x, h - 16, 3.5, 0, Math.PI * 2);
+    tlCtx.fill();
+  }
+
+  // 選択ボーンのキー（上段：金色ひし形）
+  if (state.selectedBone && clip.tracks[state.selectedBone.name]) {
+    const arr = clip.tracks[state.selectedBone.name];
+    for (const k of arr) {
+      const x = xOf(k.frame);
+      const y = 36;
+      const isCur = k.frame === state.currentFrame;
+      tlCtx.fillStyle = isCur ? '#ff5c7a' : '#f5c451';
+      tlCtx.beginPath();
+      tlCtx.moveTo(x, y - 7); tlCtx.lineTo(x + 7, y);
+      tlCtx.lineTo(x, y + 7); tlCtx.lineTo(x - 7, y);
+      tlCtx.closePath();
+      tlCtx.fill();
+    }
+  }
+
+  // 再生ヘッド
+  const px = xOf(state.currentFrame);
+  tlCtx.strokeStyle = '#ff4d6d';
+  tlCtx.lineWidth = 2;
+  tlCtx.beginPath();
+  tlCtx.moveTo(px, 0);
+  tlCtx.lineTo(px, h);
+  tlCtx.stroke();
+  tlCtx.lineWidth = 1;
+}
+
+let tlDragging = false;
+function scrubTimeline(clientX) {
+  const clip = currentClip();
+  if (!clip) return;
+  const rect = tlWrap.getBoundingClientRect();
+  const padL = 16, padR = 16;
+  const u = Math.max(0, Math.min(1, (clientX - rect.left - padL) / Math.max(10, rect.width - padL - padR)));
+  state.currentFrame = Math.round(u * clip.frames);
+  state.playing = false;
+  $('btnPlay').textContent = '▶ 再生';
+  applyCurrentFramePose();
+}
+tlWrap.addEventListener('pointerdown', (e) => { tlDragging = true; scrubTimeline(e.clientX); });
+window.addEventListener('pointermove', (e) => { if (tlDragging) scrubTimeline(e.clientX); });
+window.addEventListener('pointerup', () => { tlDragging = false; });
+
+// ============================================================================
+// 3D ビューポートクリックによる関節ピン選択
+// ============================================================================
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+canvas.addEventListener('pointerdown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+  if (transform.dragging) return;
+  if (!$('chkShowRig').checked || state.jointHandles.length === 0) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNdc, camera);
+  const targets = state.jointHandles.map((h) => h.hit);
+  const hits = raycaster.intersectObjects(targets, false);
+  if (hits.length > 0) {
+    const bn = hits[0].object.userData.boneName;
+    if (bn) selectBone(bn);
+  }
+});
+
+// ============================================================================
+// 便利機能：左右反転・密キー間引き（主要ポーズ整理）
+// ============================================================================
+function mirrorBoneName(name) {
+  if (/_L\b/.test(name)) return name.replace(/_L\b/, '_R');
+  if (/_R\b/.test(name)) return name.replace(/_R\b/, '_L');
+  if (/_FL\b/.test(name)) return name.replace(/_FL\b/, '_FR');
+  if (/_FR\b/.test(name)) return name.replace(/_FR\b/, '_FL');
+  if (/_BL\b/.test(name)) return name.replace(/_BL\b/, '_BR');
+  if (/_BR\b/.test(name)) return name.replace(/_BR\b/, '_BL');
+  if (/Left/i.test(name)) return name.replace(/Left/i, 'Right');
+  if (/Right/i.test(name)) return name.replace(/Right/i, 'Left');
+  return name;
+}
+
+function mirrorQuatX(q) {
+  // X=0 平面に対する鏡映（Y, Z 成分を反転）
+  return normalizeQuatArr([q[0], -q[1], -q[2], q[3]]);
+}
+
+function simplifyCurrentClip() {
+  const clip = currentClip();
+  if (!clip) return;
+  pushUndoSnapshot();
+  // 各ボーンの密なキー列から、角度差・位置差が閾値（約 5° / 0.015m）以上の主要キーを RDP 的に抽出
+  let beforeTotal = 0, afterTotal = 0;
+  for (const b of state.bones) {
+    const arr = clip.tracks[b.name];
+    if (!arr || arr.length <= 4) {
+      beforeTotal += arr ? arr.length : 0;
+      afterTotal += arr ? arr.length : 0;
+      continue;
+    }
+    beforeTotal += arr.length;
+    const sorted = [...arr].sort((a, b2) => a.frame - b2.frame);
+    const keepIdx = new Set([0, sorted.length - 1]);
+
+    function rdp(i0, i1) {
+      if (i1 <= i0 + 1) return;
+      const k0 = sorted[i0], k1 = sorted[i1];
+      const q0 = k0.q || b.restQ, q1 = k1.q || b.restQ;
+      const t0 = k0.t || b.restT, t1 = k1.t || b.restT;
+      let maxErr = 0, best = -1;
+      for (let i = i0 + 1; i < i1; i++) {
+        const ki = sorted[i];
+        const u = (ki.frame - k0.frame) / Math.max(1, k1.frame - k0.frame);
+        const qEst = slerpQuatArr(q0, q1, u);
+        const qi = ki.q || b.restQ;
+        const dot = Math.abs(qEst[0]*qi[0] + qEst[1]*qi[1] + qEst[2]*qi[2] + qEst[3]*qi[3]);
+        const angDeg = 2 * Math.acos(Math.min(1, dot)) * (180 / Math.PI);
+        const ti = ki.t || b.restT;
+        const posErr = Math.hypot(
+          (t0[0] + (t1[0]-t0[0])*u) - ti[0],
+          (t0[1] + (t1[1]-t0[1])*u) - ti[1],
+          (t0[2] + (t1[2]-t0[2])*u) - ti[2]
+        );
+        const err = Math.max(angDeg / 4.5, posErr / 0.018);
+        if (err > maxErr) { maxErr = err; best = i; }
+      }
+      if (maxErr > 1.0 && best !== -1) {
+        keepIdx.add(best);
+        rdp(i0, best);
+        rdp(best, i1);
+      }
+    }
+    rdp(0, sorted.length - 1);
+    const simplified = [...keepIdx].sort((a, b2) => a - b2).map((idx) => ({ ...sorted[idx], ease: 'smooth' }));
+    clip.tracks[b.name] = simplified;
+    afterTotal += simplified.length;
+  }
+  applyCurrentFramePose();
+  showToast(`主要ポーズへ整理完了: ${beforeTotal} キー → ${afterTotal} キー`, 'ok');
+}
+
+// ============================================================================
+// イベント結線
+// ============================================================================
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+$('btnOpenGlb').onclick = () => $('fileGlb').click();
+$('btnDropOpen').onclick = () => $('fileGlb').click();
+$('fileGlb').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadGlbFromBuffer(await f.arrayBuffer(), f.name, '');
+  e.target.value = '';
+};
+
+window.addEventListener('dragover', (e) => { e.preventDefault(); });
+window.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  if (/\.glb$/i.test(f.name)) {
+    loadGlbFromBuffer(await f.arrayBuffer(), f.name, '');
+  } else if (/\.json$/i.test(f.name)) {
+    importAnimJsonText(await f.text());
+  }
+});
+
+$('btnUndo').onclick = doUndo;
+$('btnRedo').onclick = doRedo;
+
+function setGizmoMode(mode) {
+  transform.setMode(mode);
+  $('btnModeRot').classList.toggle('active', mode === 'rotate');
+  $('btnModePos').classList.toggle('active', mode === 'translate');
+}
+$('btnModeRot').onclick = () => setGizmoMode('rotate');
+$('btnModePos').onclick = () => setGizmoMode('translate');
+$('btnSpaceToggle').onclick = () => {
+  state.gizmoSpace = (state.gizmoSpace === 'local') ? 'world' : 'local';
+  transform.setSpace(state.gizmoSpace);
+  $('btnSpaceToggle').textContent = state.gizmoSpace === 'local' ? '軸: ローカル' : '軸: ワールド';
+};
+
+// 視点プリセット
+document.querySelectorAll('[data-cam]').forEach((btn) => {
+  btn.onclick = () => fitCameraToModel(btn.dataset.cam);
+});
+$('chkShowRig').onchange = () => updateRigHelpers();
+$('chkGrid').onchange = () => { gridHelper.visible = $('chkGrid').checked; };
+$('chkOnion').onchange = () => {
+  if (state.onionGroup) state.onionGroup.visible = $('chkOnion').checked;
+  applyPoseToOnion(state.onionFrame);
+};
+$('btnSetOnion').onclick = () => {
+  state.onionFrame = state.currentFrame;
+  $('chkOnion').checked = true;
+  if (state.onionGroup) state.onionGroup.visible = true;
+  applyPoseToOnion(state.onionFrame);
+  showToast(`フレーム ${state.onionFrame} をゴースト基準に固定しました`);
+};
+
+// クリップ管理
+$('selClip').onchange = () => {
+  state.clipIdx = parseInt($('selClip').value, 10) || 0;
+  state.currentFrame = 0;
+  state.playing = false;
+  $('btnPlay').textContent = '▶ 再生';
+  refreshClipSelector();
+  applyCurrentFramePose();
+};
+$('inpClipName').onchange = () => {
+  const c = currentClip();
+  if (!c) return;
+  pushUndoSnapshot();
+  c.name = $('inpClipName').value.trim() || c.name;
+  refreshClipSelector();
+};
+$('inpClipFrames').onchange = () => {
+  const c = currentClip();
+  if (!c) return;
+  pushUndoSnapshot();
+  c.frames = Math.max(4, Math.min(300, parseInt($('inpClipFrames').value, 10) || 24));
+  state.currentFrame = Math.min(state.currentFrame, c.frames);
+  refreshClipSelector();
+  applyCurrentFramePose();
+};
+$('chkLoop').onchange = () => {
+  const c = currentClip();
+  if (!c) return;
+  pushUndoSnapshot();
+  c.loop = $('chkLoop').checked;
+  refreshClipSelector();
+};
+$('btnNewClip').onclick = () => {
+  pushUndoSnapshot();
+  state.clips.push({ name: `Custom_${state.clips.length + 1}`, frames: 32, loop: false, tracks: {} });
+  state.clipIdx = state.clips.length - 1;
+  state.currentFrame = 0;
+  refreshClipSelector();
+  applyCurrentFramePose();
+  showToast('新規クリップを作成しました');
+};
+$('btnDupClip').onclick = () => {
+  const c = currentClip();
+  if (!c) return;
+  pushUndoSnapshot();
+  const copy = JSON.parse(JSON.stringify(c));
+  copy.name = `${c.name}_v2`;
+  state.clips.push(copy);
+  state.clipIdx = state.clips.length - 1;
+  state.currentFrame = 0;
+  refreshClipSelector();
+  applyCurrentFramePose();
+  showToast(`クリップを複製しました: ${copy.name}`);
+};
+$('btnDelClip').onclick = () => {
+  if (state.clips.length <= 1) { showToast('最後のクリップは削除できません', 'err'); return; }
+  pushUndoSnapshot();
+  state.clips.splice(state.clipIdx, 1);
+  state.clipIdx = Math.max(0, state.clipIdx - 1);
+  state.currentFrame = 0;
+  refreshClipSelector();
+  applyCurrentFramePose();
+};
+
+// スライダー＆数値入力
+for (const [slId, numId] of [
+  ['slRotX', 'numRotX'], ['slRotY', 'numRotY'], ['slRotZ', 'numRotZ'],
+  ['slPosX', 'numPosX'], ['slPosY', 'numPosY'], ['slPosZ', 'numPosZ'],
+]) {
+  let sliderUndoDone = false;
+  $(slId).onpointerdown = () => { sliderUndoDone = false; };
+  $(slId).oninput = () => {
+    $(numId).value = $(slId).value;
+    applySlidersToSelectedBone(!sliderUndoDone);
+    sliderUndoDone = true;
+  };
+  $(numId).onchange = () => {
+    $(slId).value = $(numId).value;
+    applySlidersToSelectedBone(true);
+  };
+}
+
+$('btnResetBone').onclick = () => {
+  if (!state.selectedBone) return;
+  pushUndoSnapshot();
+  const b = state.selectedBone;
+  b.obj.position.set(...b.restT);
+  b.obj.quaternion.set(...b.restQ);
+  b.obj.scale.set(...b.restS);
+  syncRightPanelFromBone(b);
+  if ($('chkAutoKey').checked) commitBoneTransformFromObject(b, true);
+  updateRigHelpers();
+};
+$('btnResetAll').onclick = () => {
+  const clip = currentClip();
+  if (!clip) return;
+  pushUndoSnapshot();
+  for (const b of state.bones) {
+    b.obj.position.set(...b.restT);
+    b.obj.quaternion.set(...b.restQ);
+    b.obj.scale.set(...b.restS);
+    if ($('chkAutoKey').checked) commitBoneTransformFromObject(b, false);
+  }
+  if (state.selectedBone) syncRightPanelFromBone(state.selectedBone);
+  refreshBoneTree(); drawTimeline(); updateRigHelpers();
+  showToast('現在フレームの全身を初期姿勢に戻しました');
+};
+
+$('btnCopyPose').onclick = () => {
+  const pose = {};
+  for (const b of state.bones) {
+    pose[b.name] = {
+      dt: [b.obj.position.x - b.restT[0], b.obj.position.y - b.restT[1], b.obj.position.z - b.restT[2]],
+      q: [b.obj.quaternion.x, b.obj.quaternion.y, b.obj.quaternion.z, b.obj.quaternion.w],
+      s: [b.obj.scale.x, b.obj.scale.y, b.obj.scale.z],
+    };
+  }
+  state.copiedPose = pose;
+  $('btnPastePose').disabled = false;
+  $('btnMirrorPaste').disabled = false;
+  showToast(`フレーム ${state.currentFrame} のポーズをコピーしました`);
+};
+$('btnPastePose').onclick = () => {
+  if (!state.copiedPose) return;
+  pushUndoSnapshot();
+  for (const b of state.bones) {
+    const p = state.copiedPose[b.name];
+    if (!p) continue;
+    b.obj.position.set(b.restT[0] + p.dt[0], b.restT[1] + p.dt[1], b.restT[2] + p.dt[2]);
+    b.obj.quaternion.set(...p.q);
+    b.obj.scale.set(...p.s);
+    commitBoneTransformFromObject(b, false);
+  }
+  applyCurrentFramePose();
+  showToast('ポーズを貼り付けました');
+};
+$('btnMirrorPaste').onclick = () => {
+  if (!state.copiedPose) return;
+  pushUndoSnapshot();
+  for (const b of state.bones) {
+    const srcName = mirrorBoneName(b.name);
+    const p = state.copiedPose[srcName];
+    if (!p) continue;
+    b.obj.position.set(b.restT[0] - p.dt[0], b.restT[1] + p.dt[1], b.restT[2] + p.dt[2]);
+    b.obj.quaternion.set(...mirrorQuatX(p.q));
+    b.obj.scale.set(...p.s);
+    commitBoneTransformFromObject(b, false);
+  }
+  applyCurrentFramePose();
+  showToast('左右反転ポーズを貼り付けました');
+};
+$('btnSimplifyClip').onclick = simplifyCurrentClip;
+
+// タイムラインボタン
+function togglePlay() {
+  const c = currentClip();
+  if (!c) return;
+  state.playing = !state.playing;
+  $('btnPlay').textContent = state.playing ? '⏸ 停止' : '▶ 再生';
+  state.playTime = state.currentFrame / FPS;
+  if (state.playing && state.currentFrame >= c.frames) {
+    state.currentFrame = 0; state.playTime = 0;
+  }
+}
+$('btnPlay').onclick = togglePlay;
+$('btnPrevFrame').onclick = () => {
+  const c = currentClip(); if (!c) return;
+  state.playing = false; $('btnPlay').textContent = '▶ 再生';
+  state.currentFrame = (state.currentFrame - 1 + c.frames + 1) % (c.frames + 1);
+  applyCurrentFramePose();
+};
+$('btnNextFrame').onclick = () => {
+  const c = currentClip(); if (!c) return;
+  state.playing = false; $('btnPlay').textContent = '▶ 再生';
+  state.currentFrame = (state.currentFrame + 1) % (c.frames + 1);
+  applyCurrentFramePose();
+};
+$('btnPrevKey').onclick = () => {
+  const c = currentClip(); if (!c || !state.selectedBone) return;
+  const arr = c.tracks[state.selectedBone.name] || [];
+  const prev = [...arr].reverse().find((k) => k.frame < state.currentFrame);
+  if (prev) { state.currentFrame = prev.frame; applyCurrentFramePose(); }
+};
+$('btnNextKey').onclick = () => {
+  const c = currentClip(); if (!c || !state.selectedBone) return;
+  const arr = c.tracks[state.selectedBone.name] || [];
+  const next = arr.find((k) => k.frame > state.currentFrame);
+  if (next) { state.currentFrame = next.frame; applyCurrentFramePose(); }
+};
+$('selSpeed').onchange = () => { state.speed = parseFloat($('selSpeed').value) || 1.0; };
+
+$('btnKeyBone').onclick = () => {
+  if (!state.selectedBone) return;
+  pushUndoSnapshot();
+  commitBoneTransformFromObject(state.selectedBone, true);
+  showToast(`${state.selectedBone.name} にフレーム ${state.currentFrame} のキーを打刻しました`);
+};
+$('btnKeyAll').onclick = () => {
+  pushUndoSnapshot();
+  for (const b of state.bones) commitBoneTransformFromObject(b, false);
+  refreshBoneTree(); drawTimeline();
+  showToast(`全ボーンにフレーム ${state.currentFrame} のキーを打刻しました`, 'ok');
+};
+$('btnDelKey').onclick = () => {
+  const c = currentClip();
+  if (!c || !state.selectedBone) return;
+  const arr = c.tracks[state.selectedBone.name];
+  if (!arr) return;
+  const idx = arr.findIndex((k) => k.frame === state.currentFrame);
+  if (idx === -1) { showToast('このフレームに選択ボーンのキーはありません'); return; }
+  pushUndoSnapshot();
+  arr.splice(idx, 1);
+  applyCurrentFramePose();
+  showToast(`${state.selectedBone.name} のフレーム ${state.currentFrame} キーを削除しました`);
+};
+$('selEase').onchange = () => {
+  const c = currentClip();
+  if (!c || !state.selectedBone) return;
+  const k = getKeyAtFrame(c, state.selectedBone.name, state.currentFrame);
+  if (k) {
+    pushUndoSnapshot();
+    k.ease = $('selEase').value;
+    showToast(`フレーム ${state.currentFrame} の緩急を「${$('selEase').selectedOptions[0].text}」へ変更`);
+  }
+};
+
+// JSON 入出力 & 無劣化 GLB 書き出し
+function importAnimJsonText(txt) {
+  try {
+    const doc = JSON.parse(txt);
+    if (!doc.clips || !Array.isArray(doc.clips)) throw new Error('clips 配列が見つかりません');
+    // sampleBoneTrackAtFrame はキーがフレーム昇順である前提のため、読込時に昇順へ揃える（Python 側と同一挙動）
+    for (const c of doc.clips) {
+      if (!c || !c.tracks || typeof c.tracks !== 'object') continue;
+      for (const bn of Object.keys(c.tracks)) {
+        const arr = c.tracks[bn];
+        if (Array.isArray(arr)) arr.sort((a, b) => (Number(a.frame) || 0) - (Number(b.frame) || 0));
+      }
+    }
+    pushUndoSnapshot();
+    state.clips = doc.clips;
+    state.clipIdx = 0;
+    state.currentFrame = 0;
+    refreshClipSelector();
+    applyCurrentFramePose();
+    showToast(`アニメーション JSON を読み込みました（${doc.clips.length} クリップ）`, 'ok');
+  } catch (err) {
+    showToast(`JSON 読込エラー: ${err.message}`, 'err');
+  }
+}
+
+$('btnImportJson').onclick = () => $('fileJson').click();
+$('fileJson').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  importAnimJsonText(await f.text());
+  e.target.value = '';
+};
+
+$('btnExportJson').onclick = () => {
+  if (!state.rawGlbBuffer) { showToast('先に GLB を読み込んでください', 'err'); return; }
+  const doc = buildAnimEditJson();
+  const base = (state.fileName || 'model').replace(/\.glb$/i, '');
+  downloadBlob(new Blob([JSON.stringify(doc, null, 2) + '\n'], { type: 'application/json' }), `${base}_anim.json`);
+  showToast('アニメーション JSON を保存しました', 'ok');
+};
+
+$('btnExportGlb').onclick = () => {
+  if (!state.rawGlbBuffer) return;
+  try {
+    const doc = buildAnimEditJson();
+    const outBuf = buildPatchedGlbBuffer(state.rawGlbBuffer, doc);
+    const base = (state.fileName || 'model').replace(/\.glb$/i, '');
+    downloadBlob(new Blob([outBuf], { type: 'model/gltf-binary' }), `${base}_edited.glb`);
+    showToast(`無劣化 GLB を書き出しました（${(outBuf.byteLength / 1048576).toFixed(2)} MB）`, 'ok');
+  } catch (err) {
+    showToast(`GLB 書き出しエラー: ${err.message || err}`, 'err');
+  }
+};
+
+// ローカルサーバー連携（起動している場合のみ有効化）
+async function probeLocalServer() {
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  try {
+    const res = await fetch('/api/models');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.models || !Array.isArray(data.models)) return;
+    state.isServerMode = true;
+    const sel = $('selRepoModel');
+    sel.innerHTML = '';
+    for (const m of data.models) {
+      const opt = document.createElement('option');
+      opt.value = m.path;
+      opt.textContent = m.label;
+      sel.appendChild(opt);
+    }
+    sel.style.display = '';
+    $('btnLoadRepo').style.display = '';
+    $('btnSaveServer').style.display = '';
+    if (data.models.length > 0) {
+      loadRepoModel(data.models[0].path, data.models[0].label);
+    }
+  } catch (_) {}
+}
+
+async function loadRepoModel(relPath, label) {
+  try {
+    const res = await fetch(`/api/file?path=${encodeURIComponent(relPath)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    loadGlbFromBuffer(buf, label || relPath.split('/').pop(), relPath);
+  } catch (err) {
+    showToast(`サーバー読込失敗: ${err.message}`, 'err');
+  }
+}
+$('btnLoadRepo').onclick = () => {
+  const sel = $('selRepoModel');
+  if (!sel.value) return;
+  loadRepoModel(sel.value, sel.selectedOptions[0].textContent);
+};
+$('btnSaveServer').onclick = async () => {
+  if (!state.repoPath) { showToast('ローカルサーバーから読み込んだモデルのみ直接保存できます', 'err'); return; }
+  const outPath = $('inpServerOut').value.trim();
+  if (!outPath) return;
+  $('btnSaveServer').disabled = true;
+  showToast('無劣化パッチ＆Khronos 検証を実行中...');
+  try {
+    const res = await fetch('/api/patch_glb', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source_path: state.repoPath, output_path: outPath, anim_doc: buildAnimEditJson() }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const m = data.metrics;
+    const khOk = (m.khronos_errors === 0 && m.khronos_warnings === 0);
+    showToast(
+      `保存完了: ${data.output_path} | Khronos ${m.khronos_errors} err / ${m.khronos_warnings} warn | ${m.triangles} tris`,
+      khOk ? 'ok' : 'err'
+    );
+  } catch (err) {
+    showToast(`保存エラー: ${err.message}`, 'err');
+  } finally {
+    $('btnSaveServer').disabled = false;
+  }
+};
+
+// キーボードショートカット
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); return; }
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); $('btnPrevFrame').click(); return; }
+  if (e.key === 'ArrowRight') { e.preventDefault(); $('btnNextFrame').click(); return; }
+  if (e.key.toLowerCase() === 'r') { setGizmoMode('rotate'); return; }
+  if (e.key.toLowerCase() === 't') { setGizmoMode('translate'); return; }
+  if (e.key.toLowerCase() === 'k') { $('btnKeyBone').click(); return; }
+  if (e.key === 'Delete') { $('btnDelKey').click(); return; }
+});
+
+// ============================================================================
+// リサイズ & メインループ
+// ============================================================================
+function onResize() {
+  const w = vpWrap.clientWidth;
+  const h = vpWrap.clientHeight;
+  camera.aspect = Math.max(0.1, w / Math.max(1, h));
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  drawTimeline();
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+let lastTs = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  if (state.playing) {
+    const clip = currentClip();
+    if (clip) {
+      state.playTime += dt * state.speed;
+      const dur = clip.frames / FPS;
+      if (state.playTime >= dur) {
+        if (clip.loop) state.playTime = state.playTime % Math.max(0.001, dur);
+        else { state.playTime = dur; state.playing = false; $('btnPlay').textContent = '▶ 再生'; }
+      }
+      const frameFloat = state.playTime * FPS;
+      const fInt = Math.min(clip.frames, Math.round(frameFloat));
+      if (fInt !== state.currentFrame) {
+        state.currentFrame = fInt;
+        $('lblFrame').textContent = `${state.currentFrame} / ${clip.frames} f`;
+        drawTimeline();
+      }
+      applyPoseAtFrame(frameFloat);
+    }
+  }
+
+  orbit.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+probeLocalServer();
+</script>
+</body>
+</html>
