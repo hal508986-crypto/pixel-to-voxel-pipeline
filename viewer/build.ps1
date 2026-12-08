@@ -19,7 +19,7 @@ $srcSys = Join-Path $viewerDir "src\sysinfo.cpp"
 $incDir = Join-Path $raylibDir "include"
 $libDir = Join-Path $raylibDir "lib"
 
-$cmd = "`"$vcvars`" >nul && cl /nologo /std:c++17 /O2 /EHsc /MD /I`"$incDir`" `"$srcMain`" `"$srcSys`" /Fo`"$buildDir\\`" /Fe`"$exePath`" /link /LIBPATH:`"$libDir`" raylibdll.lib psapi.lib opengl32.lib"
+$cmd = "`"$vcvars`" >nul && cl /nologo /std:c++17 /O2 /Oi /Ot /GL /fp:fast /EHsc /MD /I`"$incDir`" `"$srcMain`" `"$srcSys`" /Fo`"$buildDir\\`" /Fe`"$exePath`" /link /LTCG /LIBPATH:`"$libDir`" raylibdll.lib psapi.lib opengl32.lib"
 Write-Host "Building quarter_viewer.exe with MSVC x64..."
 cmd /c $cmd
 if ($LASTEXITCODE -ne 0) {

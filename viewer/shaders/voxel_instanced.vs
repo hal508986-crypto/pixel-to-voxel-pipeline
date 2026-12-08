@@ -8,7 +8,7 @@ in vec3 vertexNormal;
 in vec4 vertexColor;
 in vec4 vertexBoneIds;
 in vec4 vertexBoneWeights;
-in mat4 instanceTransform;
+layout(location = 10) in mat4 instanceTransform;
 
 uniform mat4 mvp;
 uniform int useSkinning;

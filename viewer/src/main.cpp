@@ -2,6 +2,11 @@
 #include "raymath.h"
 #include "rlgl.h"
 #include "sysinfo.h"
+#include "voxel_vfx.h"
+#include "voxel_instancing.h"
+#include "voxel_postfx.h"
+#include "char_creator.h"
+#include "action_lab.h"
 
 #include <algorithm>
 #include <chrono>
@@ -32,12 +37,15 @@ struct LoadedAsset
     bool loaded = false;
 
     BoundingBox rawBounds{};
+    Vector3 localCenter{ 0.0f, 0.0f, 0.0f };
+    float boundingRadius = 1.0f;
     Matrix baseTransform = MatrixIdentity();
     float targetHeight = 1.8f;
     int totalTriangles = 0;
     int totalVertices = 0;
     int totalMeshes = 0;
     int boneCount = 0;
+    std::vector<VoxelFaceBuckets> faceBuckets;
 
     bool Load(const std::string& assetId, const std::string& assetLabel, const std::string& filePath, float desiredHeight)
     {
@@ -59,8 +67,28 @@ struct LoadedAsset
             return false;
         }
 
-        anims = LoadModelAnimations(filePath.c_str(), &animCount);
+        // Skip redundant second GLB disk parse on static (unrigged) meshes
+        if (model.boneCount > 0)
+        {
+            anims = LoadModelAnimations(filePath.c_str(), &animCount);
+        }
+        else
+        {
+            anims = nullptr;
+            animCount = 0;
+        }
         rawBounds = GetModelBoundingBox(model);
+        localCenter = {
+            0.5f * (rawBounds.min.x + rawBounds.max.x),
+            0.5f * (rawBounds.min.y + rawBounds.max.y),
+            0.5f * (rawBounds.min.z + rawBounds.max.z)
+        };
+        Vector3 halfExt = {
+            0.5f * (rawBounds.max.x - rawBounds.min.x),
+            0.5f * (rawBounds.max.y - rawBounds.min.y),
+            0.5f * (rawBounds.max.z - rawBounds.min.z)
+        };
+        boundingRadius = std::max(0.05f, Vector3Length(halfExt));
 
         float cx = 0.5f * (rawBounds.min.x + rawBounds.max.x);
         float cz = 0.5f * (rawBounds.min.z + rawBounds.max.z);
@@ -81,6 +109,17 @@ struct LoadedAsset
         {
             totalTriangles += model.meshes[i].triangleCount;
             totalVertices += model.meshes[i].vertexCount;
+        }
+
+        // Lossless 6-direction axis-aligned voxel face bucketing for static meshes
+        faceBuckets.clear();
+        if (boneCount == 0 && model.meshCount > 0)
+        {
+            faceBuckets.resize(static_cast<size_t>(model.meshCount));
+            for (int i = 0; i < model.meshCount; ++i)
+            {
+                VoxelFaceBuckets::BuildInPlace(model.meshes[i], faceBuckets[static_cast<size_t>(i)]);
+            }
         }
 
         // Enforce nearest-neighbor sampling for crisp voxel palette / color-atlas textures
@@ -119,24 +158,74 @@ struct ShaderBundle
     int litEnableLightingLoc = -1;
     int litCelShadingLoc = -1;
     int litLightDirLoc = -1;
+    int litPtPos0Loc = -1, litPtCol0Loc = -1, litPtPow0Loc = -1;
+    int litPtPos1Loc = -1, litPtCol1Loc = -1, litPtPow1Loc = -1;
+    int litEnableShadowLoc = -1, litLightVPLoc = -1, litShadowMapLoc = -1, litShadowTexelLoc = -1, litCaveMoodLoc = -1;
 
     Shader instanced{};
     int instUseSkinningLoc = -1;
     int instEnableLightingLoc = -1;
     int instCelShadingLoc = -1;
     int instLightDirLoc = -1;
+    int instPtPos0Loc = -1, instPtCol0Loc = -1, instPtPow0Loc = -1;
+    int instPtPos1Loc = -1, instPtCol1Loc = -1, instPtPow1Loc = -1;
+    int instEnableShadowLoc = -1, instLightVPLoc = -1, instShadowMapLoc = -1, instShadowTexelLoc = -1, instCaveMoodLoc = -1;
+
+    // Ultra-lean skinning-free static instanced shader (no boneMatrices[64], no skinning branch)
+    Shader instancedStatic{};
+    int instStatEnableLightingLoc = -1;
+    int instStatCelShadingLoc = -1;
+    int instStatLightDirLoc = -1;
+    int instStatPtPos0Loc = -1, instStatPtCol0Loc = -1, instStatPtPow0Loc = -1;
+    int instStatPtPos1Loc = -1, instStatPtCol1Loc = -1, instStatPtPow1Loc = -1;
+    int instStatEnableShadowLoc = -1, instStatLightVPLoc = -1, instStatShadowMapLoc = -1, instStatShadowTexelLoc = -1, instStatCaveMoodLoc = -1;
+
+    // Dedicated depth-only shadow-map shaders
+    Shader shadowDepthStatic{};
+    Shader shadowDepthSkin{};
+    int shadowSkinUseLoc = -1;
+
+    // Unit-focused Tilt-Shift DoF + Atmospheric Haze post-process shader
+    Shader dofPost{};
+    int dofDepthTexLoc = -1;
+    int dofTexelLoc = -1;
+    int dofLevelLoc = -1;
+    int dofIsPerspLoc = -1;
+    int dofZNearLoc = -1;
+    int dofZFarLoc = -1;
+    int dofFocusDistLoc = -1;
+    int dofFocusBandLoc = -1;
+    int dofFocusRangeLoc = -1;
+    int dofMaxBlurLoc = -1;
+    int dofEnableHazeLoc = -1;
+    int dofHazeColorLoc = -1;
 
     Shader outline{};
     int outlineTexelLoc = -1;
     int outlineRadiusLoc = -1;
     int outlineColorLoc = -1;
 
+    Vector3 lightDirUnit{ 0.43f, 0.76f, 0.49f };
+
+    // Uniform state caches to eliminate redundant glUniform calls
+    int cachedLitSkin = -1;
+    int cachedInstSkin = -1;
+    int cachedLitEnable = -1;
+    int cachedInstEnable = -1;
+    int cachedCel = -1;
+    int cachedShadow = -1;
+
     bool Load(const fs::path& shaderDir)
     {
         std::string litVs = (shaderDir / "voxel_lit.vs").string();
         std::string instVs = (shaderDir / "voxel_instanced.vs").string();
+        std::string instStaticVs = (shaderDir / "voxel_instanced_static.vs").string();
         std::string litFs = (shaderDir / "voxel_lit.fs").string();
         std::string outlineFs = (shaderDir / "outline_post.fs").string();
+        std::string shadowStatVs = (shaderDir / "shadow_depth_static.vs").string();
+        std::string shadowSkinVs = (shaderDir / "shadow_depth.vs").string();
+        std::string shadowFs = (shaderDir / "shadow_depth.fs").string();
+        std::string dofFs = (shaderDir / "dof_post.fs").string();
 
         lit = LoadShader(litVs.c_str(), litFs.c_str());
         lit.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(lit, "mvp");
@@ -148,6 +237,17 @@ struct ShaderBundle
         litEnableLightingLoc = GetShaderLocation(lit, "enableLighting");
         litCelShadingLoc = GetShaderLocation(lit, "celShading");
         litLightDirLoc = GetShaderLocation(lit, "lightDir");
+        litPtPos0Loc = GetShaderLocation(lit, "pointLightPos0");
+        litPtCol0Loc = GetShaderLocation(lit, "pointLightColor0");
+        litPtPow0Loc = GetShaderLocation(lit, "pointLightPower0");
+        litPtPos1Loc = GetShaderLocation(lit, "pointLightPos1");
+        litPtCol1Loc = GetShaderLocation(lit, "pointLightColor1");
+        litPtPow1Loc = GetShaderLocation(lit, "pointLightPower1");
+        litEnableShadowLoc = GetShaderLocation(lit, "enableShadow");
+        litLightVPLoc = GetShaderLocation(lit, "lightVP");
+        litShadowMapLoc = GetShaderLocation(lit, "shadowMap");
+        litShadowTexelLoc = GetShaderLocation(lit, "shadowTexelSize");
+        litCaveMoodLoc = GetShaderLocation(lit, "caveMood");
 
         instanced = LoadShader(instVs.c_str(), litFs.c_str());
         instanced.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(instanced, "mvp");
@@ -159,51 +259,240 @@ struct ShaderBundle
         instEnableLightingLoc = GetShaderLocation(instanced, "enableLighting");
         instCelShadingLoc = GetShaderLocation(instanced, "celShading");
         instLightDirLoc = GetShaderLocation(instanced, "lightDir");
+        instPtPos0Loc = GetShaderLocation(instanced, "pointLightPos0");
+        instPtCol0Loc = GetShaderLocation(instanced, "pointLightColor0");
+        instPtPow0Loc = GetShaderLocation(instanced, "pointLightPower0");
+        instPtPos1Loc = GetShaderLocation(instanced, "pointLightPos1");
+        instPtCol1Loc = GetShaderLocation(instanced, "pointLightColor1");
+        instPtPow1Loc = GetShaderLocation(instanced, "pointLightPower1");
+        instEnableShadowLoc = GetShaderLocation(instanced, "enableShadow");
+        instLightVPLoc = GetShaderLocation(instanced, "lightVP");
+        instShadowMapLoc = GetShaderLocation(instanced, "shadowMap");
+        instShadowTexelLoc = GetShaderLocation(instanced, "shadowTexelSize");
+        instCaveMoodLoc = GetShaderLocation(instanced, "caveMood");
+
+        instancedStatic = LoadShader(instStaticVs.c_str(), litFs.c_str());
+        instancedStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(instancedStatic, "mvp");
+        instancedStatic.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib(instancedStatic, "instanceTransform");
+        instStatEnableLightingLoc = GetShaderLocation(instancedStatic, "enableLighting");
+        instStatCelShadingLoc = GetShaderLocation(instancedStatic, "celShading");
+        instStatLightDirLoc = GetShaderLocation(instancedStatic, "lightDir");
+        instStatPtPos0Loc = GetShaderLocation(instancedStatic, "pointLightPos0");
+        instStatPtCol0Loc = GetShaderLocation(instancedStatic, "pointLightColor0");
+        instStatPtPow0Loc = GetShaderLocation(instancedStatic, "pointLightPower0");
+        instStatPtPos1Loc = GetShaderLocation(instancedStatic, "pointLightPos1");
+        instStatPtCol1Loc = GetShaderLocation(instancedStatic, "pointLightColor1");
+        instStatPtPow1Loc = GetShaderLocation(instancedStatic, "pointLightPower1");
+        instStatEnableShadowLoc = GetShaderLocation(instancedStatic, "enableShadow");
+        instStatLightVPLoc = GetShaderLocation(instancedStatic, "lightVP");
+        instStatShadowMapLoc = GetShaderLocation(instancedStatic, "shadowMap");
+        instStatShadowTexelLoc = GetShaderLocation(instancedStatic, "shadowTexelSize");
+        instStatCaveMoodLoc = GetShaderLocation(instancedStatic, "caveMood");
+
+        shadowDepthStatic = LoadShader(shadowStatVs.c_str(), shadowFs.c_str());
+        shadowDepthStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(shadowDepthStatic, "mvp");
+        shadowDepthStatic.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib(shadowDepthStatic, "instanceTransform");
+
+        shadowDepthSkin = LoadShader(shadowSkinVs.c_str(), shadowFs.c_str());
+        shadowDepthSkin.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(shadowDepthSkin, "mvp");
+        shadowDepthSkin.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib(shadowDepthSkin, "vertexBoneIds");
+        shadowDepthSkin.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib(shadowDepthSkin, "vertexBoneWeights");
+        shadowDepthSkin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation(shadowDepthSkin, "boneMatrices");
+        shadowSkinUseLoc = GetShaderLocation(shadowDepthSkin, "useSkinning");
+
+        dofPost = LoadShader(nullptr, dofFs.c_str());
+        dofDepthTexLoc = GetShaderLocation(dofPost, "depthTex");
+        dofTexelLoc = GetShaderLocation(dofPost, "texelSize");
+        dofLevelLoc = GetShaderLocation(dofPost, "dofLevel");
+        dofIsPerspLoc = GetShaderLocation(dofPost, "isPerspective");
+        dofZNearLoc = GetShaderLocation(dofPost, "zNear");
+        dofZFarLoc = GetShaderLocation(dofPost, "zFar");
+        dofFocusDistLoc = GetShaderLocation(dofPost, "focusDistM");
+        dofFocusBandLoc = GetShaderLocation(dofPost, "focusBandM");
+        dofFocusRangeLoc = GetShaderLocation(dofPost, "focusRangeM");
+        dofMaxBlurLoc = GetShaderLocation(dofPost, "maxBlurPx");
+        dofEnableHazeLoc = GetShaderLocation(dofPost, "enableHaze");
+        dofHazeColorLoc = GetShaderLocation(dofPost, "hazeColor");
 
         outline = LoadShader(nullptr, outlineFs.c_str());
         outlineTexelLoc = GetShaderLocation(outline, "texelSize");
         outlineRadiusLoc = GetShaderLocation(outline, "outlineRadius");
         outlineColorLoc = GetShaderLocation(outline, "outlineColor");
 
-        float lightDir[3] = { 0.48f, 0.85f, 0.55f };
+        // Pre-normalize directional light on CPU (shader assumes unit-length lightDir)
+        lightDirUnit = Vector3Normalize({ 0.48f, 0.85f, 0.55f });
+        float lightDir[3] = { lightDirUnit.x, lightDirUnit.y, lightDirUnit.z };
         int on = 1;
         int off = 0;
+        int shadowSlot = 1;
+        float defShadowTexel = 1.0f / 2048.0f;
+
         SetShaderValue(lit, litLightDirLoc, lightDir, SHADER_UNIFORM_VEC3);
         SetShaderValue(lit, litEnableLightingLoc, &on, SHADER_UNIFORM_INT);
         SetShaderValue(lit, litCelShadingLoc, &off, SHADER_UNIFORM_INT);
         SetShaderValue(lit, litUseSkinningLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(lit, litEnableShadowLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(lit, litShadowMapLoc, &shadowSlot, SHADER_UNIFORM_INT);
+        SetShaderValue(lit, litShadowTexelLoc, &defShadowTexel, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(lit, litCaveMoodLoc, &off, SHADER_UNIFORM_INT);
 
         SetShaderValue(instanced, instLightDirLoc, lightDir, SHADER_UNIFORM_VEC3);
         SetShaderValue(instanced, instEnableLightingLoc, &on, SHADER_UNIFORM_INT);
         SetShaderValue(instanced, instCelShadingLoc, &off, SHADER_UNIFORM_INT);
         SetShaderValue(instanced, instUseSkinningLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(instanced, instEnableShadowLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(instanced, instShadowMapLoc, &shadowSlot, SHADER_UNIFORM_INT);
+        SetShaderValue(instanced, instShadowTexelLoc, &defShadowTexel, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(instanced, instCaveMoodLoc, &off, SHADER_UNIFORM_INT);
+
+        SetShaderValue(instancedStatic, instStatLightDirLoc, lightDir, SHADER_UNIFORM_VEC3);
+        SetShaderValue(instancedStatic, instStatEnableLightingLoc, &on, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, instStatCelShadingLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, instStatEnableShadowLoc, &off, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, instStatShadowMapLoc, &shadowSlot, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, instStatShadowTexelLoc, &defShadowTexel, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(instancedStatic, instStatCaveMoodLoc, &off, SHADER_UNIFORM_INT);
+
+        int depthSlot = 1;
+        float hazeCol[3] = { 0.42f, 0.50f, 0.64f };
+        SetShaderValue(dofPost, dofDepthTexLoc, &depthSlot, SHADER_UNIFORM_INT);
+        SetShaderValue(dofPost, dofHazeColorLoc, hazeCol, SHADER_UNIFORM_VEC3);
+
+        cachedLitSkin = 0;
+        cachedInstSkin = 0;
+        cachedLitEnable = 1;
+        cachedInstEnable = 1;
+        cachedCel = 0;
+        cachedShadow = 0;
 
         float inkCol[4] = { 18.0f / 255.0f, 10.0f / 255.0f, 22.0f / 255.0f, 1.0f };
         float radius = 2.0f;
         SetShaderValue(outline, outlineColorLoc, inkCol, SHADER_UNIFORM_VEC4);
         SetShaderValue(outline, outlineRadiusLoc, &radius, SHADER_UNIFORM_FLOAT);
+        ClearPointLights();
 
-        return (lit.id > 0 && instanced.id > 0 && outline.id > 0);
+        return (lit.id > 0 && instanced.id > 0 && instancedStatic.id > 0 &&
+                shadowDepthStatic.id > 0 && shadowDepthSkin.id > 0 && dofPost.id > 0 && outline.id > 0);
+    }
+
+    void SetPointLights(Vector3 pos0, Vector3 col0, float pow0, Vector3 pos1, Vector3 col1, float pow1)
+    {
+        float p0[3] = { pos0.x, pos0.y, pos0.z };
+        float c0[3] = { col0.x, col0.y, col0.z };
+        float p1[3] = { pos1.x, pos1.y, pos1.z };
+        float c1[3] = { col1.x, col1.y, col1.z };
+        auto apply = [&](Shader& sh, int lp0, int lc0, int lpw0, int lp1, int lc1, int lpw1) {
+            if (lp0 >= 0) SetShaderValue(sh, lp0, p0, SHADER_UNIFORM_VEC3);
+            if (lc0 >= 0) SetShaderValue(sh, lc0, c0, SHADER_UNIFORM_VEC3);
+            if (lpw0 >= 0) SetShaderValue(sh, lpw0, &pow0, SHADER_UNIFORM_FLOAT);
+            if (lp1 >= 0) SetShaderValue(sh, lp1, p1, SHADER_UNIFORM_VEC3);
+            if (lc1 >= 0) SetShaderValue(sh, lc1, c1, SHADER_UNIFORM_VEC3);
+            if (lpw1 >= 0) SetShaderValue(sh, lpw1, &pow1, SHADER_UNIFORM_FLOAT);
+        };
+        apply(lit, litPtPos0Loc, litPtCol0Loc, litPtPow0Loc, litPtPos1Loc, litPtCol1Loc, litPtPow1Loc);
+        apply(instanced, instPtPos0Loc, instPtCol0Loc, instPtPow0Loc, instPtPos1Loc, instPtCol1Loc, instPtPow1Loc);
+        apply(instancedStatic, instStatPtPos0Loc, instStatPtCol0Loc, instStatPtPow0Loc, instStatPtPos1Loc, instStatPtCol1Loc, instStatPtPow1Loc);
+    }
+
+    void ClearPointLights()
+    {
+        SetPointLights({ 0, 0, 0 }, { 0, 0, 0 }, 0.0f, { 0, 0, 0 }, { 0, 0, 0 }, 0.0f);
+    }
+
+    void SetLitSkinning(int useSkin)
+    {
+        if (cachedLitSkin == useSkin) return;
+        cachedLitSkin = useSkin;
+        SetShaderValue(lit, litUseSkinningLoc, &useSkin, SHADER_UNIFORM_INT);
+    }
+
+    void SetInstSkinning(int useSkin)
+    {
+        if (cachedInstSkin == useSkin) return;
+        cachedInstSkin = useSkin;
+        SetShaderValue(instanced, instUseSkinningLoc, &useSkin, SHADER_UNIFORM_INT);
+    }
+
+    void SetInstLighting(bool enabled)
+    {
+        int val = enabled ? 1 : 0;
+        if (cachedInstEnable == val) return;
+        cachedInstEnable = val;
+        SetShaderValue(instanced, instEnableLightingLoc, &val, SHADER_UNIFORM_INT);
     }
 
     void SetLighting(bool enabled)
     {
         int val = enabled ? 1 : 0;
-        SetShaderValue(lit, litEnableLightingLoc, &val, SHADER_UNIFORM_INT);
-        SetShaderValue(instanced, instEnableLightingLoc, &val, SHADER_UNIFORM_INT);
+        if (cachedLitEnable != val)
+        {
+            cachedLitEnable = val;
+            SetShaderValue(lit, litEnableLightingLoc, &val, SHADER_UNIFORM_INT);
+        }
+        if (cachedInstEnable != val)
+        {
+            cachedInstEnable = val;
+            SetShaderValue(instanced, instEnableLightingLoc, &val, SHADER_UNIFORM_INT);
+            SetShaderValue(instancedStatic, instStatEnableLightingLoc, &val, SHADER_UNIFORM_INT);
+        }
     }
 
     void SetCelShading(bool enabled)
     {
         int val = enabled ? 1 : 0;
+        if (cachedCel == val) return;
+        cachedCel = val;
         SetShaderValue(lit, litCelShadingLoc, &val, SHADER_UNIFORM_INT);
         SetShaderValue(instanced, instCelShadingLoc, &val, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, instStatCelShadingLoc, &val, SHADER_UNIFORM_INT);
+    }
+
+    void SetCaveMood(bool cave)
+    {
+        int val = cave ? 1 : 0;
+        if (litCaveMoodLoc >= 0) SetShaderValue(lit, litCaveMoodLoc, &val, SHADER_UNIFORM_INT);
+        if (instCaveMoodLoc >= 0) SetShaderValue(instanced, instCaveMoodLoc, &val, SHADER_UNIFORM_INT);
+        if (instStatCaveMoodLoc >= 0) SetShaderValue(instancedStatic, instStatCaveMoodLoc, &val, SHADER_UNIFORM_INT);
+        float hazeCol[3] = { cave ? 0.045f : 0.42f, cave ? 0.055f : 0.50f, cave ? 0.095f : 0.64f };
+        if (dofHazeColorLoc >= 0) SetShaderValue(dofPost, dofHazeColorLoc, hazeCol, SHADER_UNIFORM_VEC3);
+    }
+
+    void SetShadowEnabled(bool enabled)
+    {
+        int val = enabled ? 1 : 0;
+        if (cachedShadow == val) return;
+        cachedShadow = val;
+        if (litEnableShadowLoc >= 0) SetShaderValue(lit, litEnableShadowLoc, &val, SHADER_UNIFORM_INT);
+        if (instEnableShadowLoc >= 0) SetShaderValue(instanced, instEnableShadowLoc, &val, SHADER_UNIFORM_INT);
+        if (instStatEnableShadowLoc >= 0) SetShaderValue(instancedStatic, instStatEnableShadowLoc, &val, SHADER_UNIFORM_INT);
+    }
+
+    void BindShadowMap(const Matrix& lightVP, unsigned int depthTexId, int mapSize)
+    {
+        float texel = 1.0f / static_cast<float>(std::max(1, mapSize));
+        int slot = 1;
+        rlActiveTextureSlot(1);
+        rlEnableTexture(depthTexId);
+        rlActiveTextureSlot(0);
+
+        auto upload = [&](Shader& sh, int vpLoc, int mapLoc, int texLoc) {
+            if (vpLoc >= 0) SetShaderValueMatrix(sh, vpLoc, lightVP);
+            if (mapLoc >= 0) SetShaderValue(sh, mapLoc, &slot, SHADER_UNIFORM_INT);
+            if (texLoc >= 0) SetShaderValue(sh, texLoc, &texel, SHADER_UNIFORM_FLOAT);
+        };
+        upload(lit, litLightVPLoc, litShadowMapLoc, litShadowTexelLoc);
+        upload(instanced, instLightVPLoc, instShadowMapLoc, instShadowTexelLoc);
+        upload(instancedStatic, instStatLightVPLoc, instStatShadowMapLoc, instStatShadowTexelLoc);
     }
 
     void Unload()
     {
         if (lit.id > 0) UnloadShader(lit);
         if (instanced.id > 0) UnloadShader(instanced);
+        if (instancedStatic.id > 0) UnloadShader(instancedStatic);
+        if (shadowDepthStatic.id > 0) UnloadShader(shadowDepthStatic);
+        if (shadowDepthSkin.id > 0) UnloadShader(shadowDepthSkin);
+        if (dofPost.id > 0) UnloadShader(dofPost);
         if (outline.id > 0) UnloadShader(outline);
     }
 };
@@ -226,29 +515,197 @@ static Camera3D MakeQuarterViewCamera(Vector3 target, float orthoSize, float yaw
     return cam;
 }
 
-static void DrawQuarterGround(float extent, float step)
+// Third-Person Over-Shoulder Camera (yawDeg matches GLB facing: 0=+Z, 90=+X, 180=-Z)
+static Camera3D MakeTpsCamera(Vector3 heroFootPos, float viewYawDeg, float pitchDeg, float dist)
 {
-    // Subtle checkerboard / RPG tactics ground tiles
-    int halfCells = static_cast<int>(std::ceil(extent / step));
-    Color cA = { 44, 50, 62, 255 };
-    Color cB = { 52, 59, 73, 255 };
-    if (halfCells <= 16)
+    Camera3D cam{};
+    float yr = viewYawDeg * DEG2RAD;
+    float pr = std::clamp(pitchDeg, 6.0f, 68.0f) * DEG2RAD;
+    Vector3 fwd = { std::sin(yr), 0.0f, std::cos(yr) };
+    Vector3 pivot = { heroFootPos.x, heroFootPos.y + 0.92f, heroFootPos.z };
+    cam.position = {
+        pivot.x - fwd.x * (dist * std::cos(pr)),
+        pivot.y + dist * std::sin(pr),
+        pivot.z - fwd.z * (dist * std::cos(pr))
+    };
+    cam.target = { pivot.x + fwd.x * 0.9f, pivot.y + 0.08f, pivot.z + fwd.z * 0.9f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 52.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    return cam;
+}
+
+// First-Person Eye-Level Camera (3-head chibi eye level = y + 1.06m!)
+static Camera3D MakeFpsCamera(Vector3 heroFootPos, float viewYawDeg, float pitchDeg)
+{
+    Camera3D cam{};
+    float yr = viewYawDeg * DEG2RAD;
+    float pr = std::clamp(pitchDeg, -45.0f, 55.0f) * DEG2RAD;
+    Vector3 fwd3 = { std::sin(yr) * std::cos(pr), std::sin(pr), std::cos(yr) * std::cos(pr) };
+    cam.position = { heroFootPos.x, heroFootPos.y + 1.06f, heroFootPos.z };
+    cam.target = Vector3Add(cam.position, fwd3);
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 68.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    return cam;
+}
+
+static float LerpAngleDeg(float a, float b, float t)
+{
+    float diff = std::fmod(b - a + 540.0f, 360.0f) - 180.0f;
+    return a + diff * std::clamp(t, 0.0f, 1.0f);
+}
+
+// Persistent GPU ground checkerboard renderer (1,024 draw calls -> 2 instanced draw calls)
+struct QuarterGroundCache
+{
+    bool ready = false;
+    Mesh tileMesh{};
+    Material tileMat{};
+    PersistentInstanceBuffer bufA;
+    PersistentInstanceBuffer bufB;
+    int cachedHalfCells = -1;
+    float cachedStep = -1.0f;
+
+    void EnsureMesh()
     {
+        if (ready) return;
+        tileMesh = GenMeshCube(1.0f, 1.0f, 1.0f);
+        tileMat = LoadMaterialDefault();
+        ready = true;
+    }
+
+    void EnsureGrid(int halfCells, float step)
+    {
+        EnsureMesh();
+        if (cachedHalfCells == halfCells && std::fabs(cachedStep - step) < 1e-4f) return;
+        cachedHalfCells = halfCells;
+        cachedStep = step;
+
+        std::vector<float16> xA, xB;
+        size_t perBucket = static_cast<size_t>(halfCells * halfCells * 2);
+        xA.reserve(perBucket);
+        xB.reserve(perBucket);
+        Matrix sc = MatrixScale(step * 0.98f, 0.04f, step * 0.98f);
         for (int ix = -halfCells; ix < halfCells; ++ix)
         {
             for (int iz = -halfCells; iz < halfCells; ++iz)
             {
-                Vector3 center = { (ix + 0.5f) * step, -0.02f, (iz + 0.5f) * step };
-                Color col = ((ix + iz) & 1) == 0 ? cA : cB;
-                DrawCube(center, step * 0.98f, 0.04f, step * 0.98f, col);
+                Matrix m = MatrixMultiply(sc, MatrixTranslate((ix + 0.5f) * step, -0.02f, (iz + 0.5f) * step));
+                if (((ix + iz) & 1) == 0) xA.push_back(MatrixToFloatV(m));
+                else xB.push_back(MatrixToFloatV(m));
             }
         }
+        bufA.UploadFloat16(xA, false);
+        bufB.UploadFloat16(xB, false);
     }
-    else
+
+    void Draw(ShaderBundle& shaders, float extent, float step, bool litMode)
     {
-        DrawPlane({ 0.0f, -0.01f, 0.0f }, { extent * 2.2f, extent * 2.2f }, cA);
-        DrawGrid(std::min(halfCells * 2, 60), step * 2.0f);
+        int halfCells = static_cast<int>(std::ceil(extent / step));
+        Color cA = { 44, 50, 62, 255 };
+        Color cB = { 52, 59, 73, 255 };
+        if (!litMode && halfCells > 16)
+        {
+            DrawPlane({ 0.0f, -0.01f, 0.0f }, { extent * 2.2f, extent * 2.2f }, cA);
+            DrawGrid(std::min(halfCells * 2, 60), step * 2.0f);
+            return;
+        }
+        int clampedHalf = std::min(16, halfCells);
+        EnsureGrid(clampedHalf, step);
+
+        bool prevLit = (shaders.cachedInstEnable != 0);
+        shaders.SetInstSkinning(0);
+        shaders.SetInstLighting(litMode);
+
+        InstancedDrawPass pass;
+        pass.Begin(shaders.instanced);
+        tileMat.maps[MATERIAL_MAP_DIFFUSE].color = cA;
+        pass.DrawMeshPersistent(tileMesh, tileMat, bufA);
+        tileMat.maps[MATERIAL_MAP_DIFFUSE].color = cB;
+        pass.DrawMeshPersistent(tileMesh, tileMat, bufB);
+        pass.End();
+
+        shaders.SetInstLighting(prevLit);
     }
+
+    void Unload()
+    {
+        bufA.Unload();
+        bufB.Unload();
+        if (ready)
+        {
+            UnloadMesh(tileMesh);
+            tileMat.shader.id = rlGetShaderIdDefault();
+            UnloadMaterial(tileMat);
+            ready = false;
+        }
+        cachedHalfCells = -1;
+        cachedStep = -1.0f;
+    }
+};
+
+static QuarterGroundCache gQuarterGround;
+static PersistentInstanceBuffer gSharedInstBuf;
+
+static void UnloadGlobalRenderCaches()
+{
+    gQuarterGround.Unload();
+    gSharedInstBuf.Unload();
+}
+
+static void DrawQuarterGround(ShaderBundle& shaders, float extent, float step)
+{
+    gQuarterGround.Draw(shaders, extent, step, false);
+}
+
+static void DrawQuarterGroundLit(ShaderBundle& shaders, float extent, float step)
+{
+    gQuarterGround.Draw(shaders, extent, step, true);
+}
+
+// raylib 5.5 の glTF ローダーはアニメーションを GLTF_ANIMDELAY=17ms 間隔でベイクする: frameCount = int(dur*1000/17)+1
+// --frame-time / --anim-frame はこの間隔で隣接ベイクフレームを補間し、秒指定の厳密な時刻で姿勢化する (exact time)
+static float gAnimBakeDtSec = 0.017f;
+
+struct FrameTimeSample
+{
+    int frameCount = 1;
+    int f0 = 0;
+    int f1 = 0;
+    float alpha = 0.0f;
+    float tEff = 0.0f; // 実際に姿勢化した時刻。末尾ベイクフレームを越える要求はそこへ clamp
+};
+
+// 指定時刻 tSec のボーン姿勢を、隣接 2 ベイクフレームの補間で適用する: translation/scale=Lerp, rotation=Slerp
+static FrameTimeSample PoseModelAtTime(Model& model, const ModelAnimation& anim, float tSec)
+{
+    FrameTimeSample s;
+    s.frameCount = std::max(1, anim.frameCount);
+    if (anim.boneCount <= 0 || anim.framePoses == nullptr || anim.bones == nullptr) return s;
+    const float maxT = (s.frameCount - 1) * gAnimBakeDtSec;
+    s.tEff = std::clamp(tSec, 0.0f, maxT);
+    const float fpos = (gAnimBakeDtSec > 0.0f) ? (s.tEff / gAnimBakeDtSec) : 0.0f;
+    s.f0 = std::clamp(static_cast<int>(std::floor(fpos + 1e-4f)), 0, s.frameCount - 1);
+    s.f1 = std::min(s.f0 + 1, s.frameCount - 1);
+    s.alpha = (s.f1 > s.f0) ? std::clamp(fpos - static_cast<float>(s.f0), 0.0f, 1.0f) : 0.0f;
+    if (s.alpha < 1e-4f) s.alpha = 0.0f;
+    std::vector<Transform> row(static_cast<size_t>(anim.boneCount));
+    for (int b = 0; b < anim.boneCount; ++b)
+    {
+        const Transform& a = anim.framePoses[s.f0][b];
+        const Transform& c = anim.framePoses[s.f1][b];
+        if (s.alpha == 0.0f) { row[b] = a; continue; } // 格子点は旧 --anim-frac と同一姿勢を保証 (bit exact)
+        row[b].translation = Vector3Lerp(a.translation, c.translation, s.alpha);
+        row[b].rotation = QuaternionSlerp(a.rotation, c.rotation, s.alpha);
+        row[b].scale = Vector3Lerp(a.scale, c.scale, s.alpha);
+    }
+    Transform* rows[1] = { row.data() };
+    ModelAnimation tmp = anim;
+    tmp.frameCount = 1;
+    tmp.framePoses = rows;
+    UpdateModelAnimationBones(model, tmp, 0);
+    return s;
 }
 
 static void DrawAssetSingle(
@@ -258,13 +715,81 @@ static void DrawAssetSingle(
     bool gpuSkin)
 {
     int useSkin = (gpuSkin && asset.boneCount > 0) ? 1 : 0;
-    SetShaderValue(shaders.lit, shaders.litUseSkinningLoc, &useSkin, SHADER_UNIFORM_INT);
+    shaders.SetLitSkinning(useSkin);
     Matrix full = MatrixMultiply(asset.baseTransform, worldTransform);
 
     for (int m = 0; m < asset.model.meshCount; ++m)
     {
         Material mat = asset.model.materials[asset.model.meshMaterial[m]];
         mat.shader = shaders.lit;
+        DrawMesh(asset.model.meshes[m], mat, full);
+    }
+}
+
+static void DrawAssetSinglePalette(
+    LoadedAsset& asset,
+    ShaderBundle& shaders,
+    const Matrix& worldTransform,
+    bool gpuSkin,
+    Texture2D overridePaletteTex)
+{
+    int useSkin = (gpuSkin && asset.boneCount > 0) ? 1 : 0;
+    shaders.SetLitSkinning(useSkin);
+    Matrix full = MatrixMultiply(asset.baseTransform, worldTransform);
+
+    for (int m = 0; m < asset.model.meshCount; ++m)
+    {
+        Material mat = asset.model.materials[asset.model.meshMaterial[m]];
+        mat.shader = shaders.lit;
+        Texture2D origTex = mat.maps[MATERIAL_MAP_DIFFUSE].texture;
+        if (overridePaletteTex.id > 0) mat.maps[MATERIAL_MAP_DIFFUSE].texture = overridePaletteTex;
+        DrawMesh(asset.model.meshes[m], mat, full);
+        mat.maps[MATERIAL_MAP_DIFFUSE].texture = origTex;
+    }
+}
+
+static void DrawAssetSingleTinted(
+    LoadedAsset& asset,
+    ShaderBundle& shaders,
+    const Matrix& worldTransform,
+    bool gpuSkin,
+    Texture2D overrideTex,
+    Color tint,
+    bool lit)
+{
+    int useSkin = (gpuSkin && asset.boneCount > 0) ? 1 : 0;
+    shaders.SetLitSkinning(useSkin);
+    shaders.SetLighting(lit);
+    Matrix full = MatrixMultiply(asset.baseTransform, worldTransform);
+
+    for (int m = 0; m < asset.model.meshCount; ++m)
+    {
+        Material mat = asset.model.materials[asset.model.meshMaterial[m]];
+        mat.shader = shaders.lit;
+        Texture2D origTex = mat.maps[MATERIAL_MAP_DIFFUSE].texture;
+        Color origCol = mat.maps[MATERIAL_MAP_DIFFUSE].color;
+        if (overrideTex.id > 0) mat.maps[MATERIAL_MAP_DIFFUSE].texture = overrideTex;
+        mat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+        DrawMesh(asset.model.meshes[m], mat, full);
+        mat.maps[MATERIAL_MAP_DIFFUSE].texture = origTex;
+        mat.maps[MATERIAL_MAP_DIFFUSE].color = origCol;
+    }
+    shaders.SetLighting(true);
+}
+
+static void DrawAssetShadowSingle(
+    LoadedAsset& asset,
+    ShaderBundle& shaders,
+    const Matrix& worldTransform,
+    bool gpuSkin)
+{
+    int useSkin = (gpuSkin && asset.boneCount > 0) ? 1 : 0;
+    SetShaderValue(shaders.shadowDepthSkin, shaders.shadowSkinUseLoc, &useSkin, SHADER_UNIFORM_INT);
+    Matrix full = MatrixMultiply(asset.baseTransform, worldTransform);
+    for (int m = 0; m < asset.model.meshCount; ++m)
+    {
+        Material mat = asset.model.materials[asset.model.meshMaterial[m]];
+        mat.shader = shaders.shadowDepthSkin;
         DrawMesh(asset.model.meshes[m], mat, full);
     }
 }
@@ -277,23 +802,18 @@ static void DrawAssetInstanced(
 {
     if (fullTransforms.empty()) return;
     int useSkin = (gpuSkin && asset.boneCount > 0) ? 1 : 0;
-    SetShaderValue(shaders.instanced, shaders.instUseSkinningLoc, &useSkin, SHADER_UNIFORM_INT);
+    shaders.SetInstSkinning(useSkin);
+    gSharedInstBuf.Upload(fullTransforms, true);
 
+    InstancedDrawPass pass;
+    pass.Begin(shaders.instanced);
     for (int m = 0; m < asset.model.meshCount; ++m)
     {
         Mesh& mesh = asset.model.meshes[m];
-        Material mat = asset.model.materials[asset.model.meshMaterial[m]];
-        mat.shader = shaders.instanced;
-
-        if (useSkin && mesh.boneMatrices != nullptr && mesh.boneCount > 0 &&
-            shaders.instanced.locs[SHADER_LOC_BONE_MATRICES] >= 0)
-        {
-            rlEnableShader(shaders.instanced.id);
-            rlSetUniformMatrices(shaders.instanced.locs[SHADER_LOC_BONE_MATRICES], mesh.boneMatrices, mesh.boneCount);
-        }
-
-        DrawMeshInstanced(mesh, mat, fullTransforms.data(), static_cast<int>(fullTransforms.size()));
+        Material& mat = asset.model.materials[asset.model.meshMaterial[m]];
+        pass.DrawMeshPersistent(mesh, mat, gSharedInstBuf, -1, useSkin != 0);
     }
+    pass.End();
 }
 
 static std::vector<Matrix> BuildGridTransforms(const Matrix& baseTransform, int count, float spacing, float yawRad, bool includeBase)
@@ -436,7 +956,7 @@ static BenchResult RunBenchmarkScenario(
         BeginDrawing();
         ClearBackground({ 28, 33, 44, 255 });
         BeginMode3D(cam);
-        DrawQuarterGround(std::max(6.0f, cols * spacing * 0.65f), 1.5f);
+        DrawQuarterGround(shaders, std::max(6.0f, cols * spacing * 0.65f), 1.5f);
 
         if (renderMode == "static_draw")
         {
@@ -566,6 +1086,7 @@ static BenchResult RunBenchmarkScenario(
 
 static void RenderAndCapture(
     RenderTexture2D& captureRt,
+    ShaderBundle& shaders,
     const std::string& outPng,
     const std::string& title,
     const std::string& subtitle,
@@ -578,7 +1099,7 @@ static void RenderAndCapture(
     BeginTextureMode(captureRt);
     ClearBackground({ 30, 36, 48, 255 });
     BeginMode3D(cam);
-    DrawQuarterGround(groundExtent, groundStep);
+    DrawQuarterGround(shaders, groundExtent, groundStep);
     drawScene();
     EndMode3D();
 
@@ -687,7 +1208,9 @@ static void RenderAndCaptureOutlined(
     float groundStep,
     float outlineRadiusPx,
     bool brightBg,
-    const std::function<void()>& drawModels)
+    const std::function<void()>& drawModels,
+    const std::function<void()>& afterOutline3D = nullptr,
+    bool litGround = false)
 {
     // Pass 1: Render crisp 3D characters/props onto transparent RGBA target
     BeginTextureMode(charRt);
@@ -711,7 +1234,8 @@ static void RenderAndCaptureOutlined(
     {
         ClearBackground({ 34, 42, 58, 255 });
         BeginMode3D(cam);
-        DrawQuarterGround(groundExtent, groundStep);
+        if (litGround) DrawQuarterGroundLit(shaders, groundExtent, groundStep);
+        else DrawQuarterGround(shaders, groundExtent, groundStep);
         EndMode3D();
     }
 
@@ -719,6 +1243,19 @@ static void RenderAndCaptureOutlined(
     Rectangle srcRec = { 0.0f, 0.0f, static_cast<float>(charRt.texture.width), -static_cast<float>(charRt.texture.height) };
     DrawTextureRec(charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
     EndShaderMode();
+
+    if (afterOutline3D)
+    {
+        // Depth pre-pass for models so post-outline voxel VFX & additive glow occlude accurately without getting black ink dots
+        BeginMode3D(cam);
+        rlDrawRenderBatchActive();
+        rlColorMask(false, false, false, false);
+        drawModels();
+        rlDrawRenderBatchActive();
+        rlColorMask(true, true, true, true);
+        afterOutline3D();
+        EndMode3D();
+    }
 
     DrawRectangle(14, 14, 860, 62, { 14, 18, 26, 220 });
     DrawText(title.c_str(), 26, 22, 20, RAYWHITE);
@@ -796,6 +1333,12 @@ int main(int argc, char** argv)
     bool autoPhase7 = false;
     bool autoPhase8 = false;
     bool tacticsDemo = false;
+    bool benchScene = false;
+    bool benchVfx = false;
+    bool charCreatorMode = false;
+    int creatorPresetArg = 0;
+    bool actionLabMode = false;
+    int actionShotArg = 0;
     std::string customModelPath;
     std::string lineupPathsArg;
     std::string sceneFileArg;
@@ -804,6 +1347,9 @@ int main(int argc, char** argv)
     std::string subtitleArg;
     int lineupClip = 0;
     float lineupAnimFrac = 0.0f;
+    float lineupFrameTime = -1.0f; // --frame-time 秒 / --anim-frame を --anim-fps で割った秒。>=0 なら --anim-frac より優先 (priority)
+    float lineupAnimFps = 24.0f;
+    int lineupAnimFrame = -1;
     float lineupCamYaw = 35.0f;
     float lineupCamPitch = 30.0f;
     float lineupModelYaw = 0.0f;
@@ -812,6 +1358,14 @@ int main(int argc, char** argv)
     Vector3 camTargetArg = { 0.0f, 0.85f, 0.0f };
     bool hasCamTargetArg = false;
     bool lineupPreserveScale = false;
+    std::string vfxModeArg;
+    bool cliShadow = false;
+    int cliDofLevel = 0;
+    bool cliHaze = false;
+    float cliVfxFrac = 0.50f;
+    int cliFocusUnit = 0;
+    bool cliCaveMood = false;
+    int cliCamMode = 0; // 0=Quarter(Ortho), 1=TPS(Persp), 2=FPS(Persp)
     fs::path repoRoot = fs::current_path();
     if (!fs::exists(repoRoot / "viewer" / "shaders") && argc > 0 && argv[0] != nullptr)
     {
@@ -830,6 +1384,12 @@ int main(int argc, char** argv)
         if (arg == "--auto-phase7") autoPhase7 = true;
         else if (arg == "--auto-phase8") autoPhase8 = true;
         else if (arg == "--tactics-demo") tacticsDemo = true;
+        else if (arg == "--bench-scene") benchScene = true;
+        else if (arg == "--bench-vfx") benchVfx = true;
+        else if (arg == "--char-creator") charCreatorMode = true;
+        else if (arg == "--creator-preset" && i + 1 < argc) creatorPresetArg = std::stoi(argv[++i]);
+        else if (arg == "--action-lab") actionLabMode = true;
+        else if (arg == "--action-shot" && i + 1 < argc) actionShotArg = std::stoi(argv[++i]);
         else if (arg == "--model" && i + 1 < argc) customModelPath = argv[++i];
         else if (arg == "--lineup" && i + 1 < argc) lineupPathsArg = argv[++i];
         else if (arg == "--scene" && i + 1 < argc) sceneFileArg = argv[++i];
@@ -838,6 +1398,10 @@ int main(int argc, char** argv)
         else if (arg == "--subtitle" && i + 1 < argc) subtitleArg = argv[++i];
         else if (arg == "--clip" && i + 1 < argc) lineupClip = std::stoi(argv[++i]);
         else if (arg == "--anim-frac" && i + 1 < argc) lineupAnimFrac = std::stof(argv[++i]);
+        else if (arg == "--frame-time" && i + 1 < argc) lineupFrameTime = std::max(0.0f, std::stof(argv[++i]));
+        else if (arg == "--anim-frame" && i + 1 < argc) lineupAnimFrame = std::max(0, std::stoi(argv[++i]));
+        else if (arg == "--anim-fps" && i + 1 < argc) lineupAnimFps = std::max(1.0f, std::stof(argv[++i]));
+        else if (arg == "--anim-bake-dt" && i + 1 < argc) gAnimBakeDtSec = std::max(1e-4f, std::stof(argv[++i]));
         else if (arg == "--cam-yaw" && i + 1 < argc) lineupCamYaw = std::stof(argv[++i]);
         else if (arg == "--cam-pitch" && i + 1 < argc) lineupCamPitch = std::stof(argv[++i]);
         else if (arg == "--cam-target" && i + 1 < argc)
@@ -851,25 +1415,1205 @@ int main(int argc, char** argv)
         else if (arg == "--spacing" && i + 1 < argc) lineupSpacing = std::stof(argv[++i]);
         else if (arg == "--ortho" && i + 1 < argc) lineupOrtho = std::stof(argv[++i]);
         else if (arg == "--preserve-scale") lineupPreserveScale = true;
+        else if (arg == "--vfx" && i + 1 < argc) vfxModeArg = argv[++i];
+        else if (arg == "--shadow") cliShadow = true;
+        else if (arg == "--dof" && i + 1 < argc) cliDofLevel = std::clamp(std::stoi(argv[++i]), 0, 3);
+        else if (arg == "--haze") cliHaze = true;
+        else if (arg == "--vfx-frac" && i + 1 < argc) cliVfxFrac = std::clamp(std::stof(argv[++i]), 0.0f, 1.0f);
+        else if (arg == "--focus-unit" && i + 1 < argc) cliFocusUnit = std::max(0, std::stoi(argv[++i]));
+        else if (arg == "--mood" && i + 1 < argc) { std::string m = argv[++i]; cliCaveMood = (m == "cave" || m == "dungeon"); }
+        else if (arg == "--cam-mode" && i + 1 < argc)
+        {
+            std::string cm = argv[++i];
+            if (cm == "tps") cliCamMode = 1;
+            else if (cm == "fps") cliCamMode = 2;
+            else cliCamMode = 0;
+        }
         else if (arg == "--root" && i + 1 < argc) repoRoot = argv[++i];
     }
 
     const bool lineupMode = !lineupPathsArg.empty();
     const bool sceneMode = !sceneFileArg.empty();
+    const bool sceneInteractive = sceneMode && outPngArg.empty() && !benchScene && !benchVfx;
+    const bool creatorInteractive = charCreatorMode && outPngArg.empty();
+    const bool actionInteractive = actionLabMode && outPngArg.empty();
     const int screenW = 1280;
     const int screenH = 720;
 
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenW, screenH, "pixel-to-voxel-pipeline C++ Quarter-View Viewer (raylib 5.5 / OpenGL 3.3)");
-    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || sceneMode) ? 0 : 60);
+    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || (sceneMode && !sceneInteractive) || (charCreatorMode && !creatorInteractive) || (actionLabMode && !actionInteractive)) ? 0 : 60);
 
     ShaderBundle shaders;
     if (!shaders.Load(repoRoot / "viewer" / "shaders"))
     {
         std::cerr << "[ERROR] Failed to load shaders.\n";
+        UnloadGlobalRenderCaches();
         CloseWindow();
         return 1;
+    }
+
+    if (actionLabMode)
+    {
+        using namespace action_lab;
+
+        auto t0 = std::chrono::steady_clock::now();
+        LoadedAsset ibukiA, hildeA, floorA, brazierA, archA;
+        LoadedAsset enemyAssets[ENEMY_KIND_COUNT];
+        static const char* kEnemyPaths[ENEMY_KIND_COUNT] = {
+            "outputs/enemies/slime_v2/glb/slime_v2.glb",
+            "outputs/enemies/skeleton_spear/glb/skeleton_spear.glb",
+            "outputs/enemies/zombie/glb/zombie.glb",
+            "outputs/enemies/golem/glb/golem.glb",
+            "outputs/enemies/wyvern/glb/wyvern.glb"
+        };
+        static const char* kEnemyIds[ENEMY_KIND_COUNT] = { "slime_v2", "skeleton_spear", "zombie", "golem", "wyvern" };
+        bool ok =
+            ibukiA.Load("ibuki_v2", "Ibuki v2", (repoRoot / "outputs/ibuki_v2/glb/ibuki_v2.glb").string(), 1.0f) &&
+            hildeA.Load("hilde", "Hilde", (repoRoot / "outputs/hilde/glb/hilde.glb").string(), 1.0f) &&
+            floorA.Load("floor", "Floor", (repoRoot / "outputs/drpg_cave_60x60/glb/cave_floor_flagged.glb").string(), 1.0f) &&
+            brazierA.Load("brazier", "Brazier", (repoRoot / "outputs/drpg_cave_60x60/glb/cave_brazier.glb").string(), 1.0f) &&
+            archA.Load("arch", "Arch", (repoRoot / "outputs/drpg_cave_60x60/glb/cave_ruin_arch.glb").string(), 1.0f);
+        for (int ei = 0; ei < ENEMY_KIND_COUNT && ok; ++ei)
+        {
+            ok = ok && enemyAssets[ei].Load(kEnemyIds[ei], kEnemyIds[ei], (repoRoot / kEnemyPaths[ei]).string(), 1.0f);
+            enemyAssets[ei].baseTransform = MatrixIdentity();
+        }
+        if (!ok)
+        {
+            std::cerr << "[ERROR] Failed to load Action Lab assets.\n";
+            UnloadGlobalRenderCaches();
+            shaders.Unload();
+            CloseWindow();
+            return 1;
+        }
+        ibukiA.baseTransform = MatrixIdentity();
+        hildeA.baseTransform = MatrixIdentity();
+        floorA.baseTransform = MatrixIdentity();
+        brazierA.baseTransform = MatrixIdentity();
+        archA.baseTransform = MatrixIdentity();
+
+        // Build persistent GPU-instanced circular stone battle arena (only 3 static draw calls!)
+        std::vector<float16> floorPacked, brazierPacked, archPacked;
+        for (int gx = -9; gx <= 9; ++gx)
+        {
+            for (int gz = -9; gz <= 9; ++gz)
+            {
+                if (std::hypot(static_cast<float>(gx), static_cast<float>(gz)) > 9.4f) continue;
+                int rotQ = ((gx * 73 + gz * 37) & 3);
+                // cave_floor_flagged.glb already has its walkable top surface at exact Y = 0.0 (minY=-0.5, maxY=0.0)!
+                Matrix m = MatrixMultiply(MatrixRotateY(rotQ * 90.0f * DEG2RAD), MatrixTranslate(static_cast<float>(gx), 0.0f, static_cast<float>(gz)));
+                floorPacked.push_back(MatrixToFloatV(m));
+            }
+        }
+        for (int k = 0; k < 8; ++k)
+        {
+            float a = k * (2.0f * PI / 8.0f) + 0.39f;
+            float r = 7.4f;
+            Matrix m = MatrixTranslate(std::cos(a) * r, 0.0f, std::sin(a) * r);
+            brazierPacked.push_back(MatrixToFloatV(m));
+        }
+        for (int k = 0; k < 4; ++k)
+        {
+            float a = k * (0.5f * PI);
+            float r = 7.8f;
+            Matrix m = MatrixMultiply(MatrixRotateY(-a), MatrixTranslate(std::cos(a) * r, 0.0f, std::sin(a) * r));
+            archPacked.push_back(MatrixToFloatV(m));
+        }
+        PersistentInstanceBuffer floorBuf, brazierBuf, archBuf;
+        floorBuf.UploadFloat16(floorPacked, false);
+        brazierBuf.UploadFloat16(brazierPacked, false);
+        archBuf.UploadFloat16(archPacked, false);
+
+        // 1x1 pure white texture for crisp hit-flash & glowing afterimage ghosts!
+        Image wImg = GenImageColor(2, 2, WHITE);
+        Texture2D whiteTex = LoadTextureFromImage(wImg);
+        UnloadImage(wImg);
+        SetTextureFilter(whiteTex, TEXTURE_FILTER_POINT);
+
+        // Official 1536x512 Mystic Arte cut-in textures (Ibuki & Hilde)
+        Texture2D cutinTex[2]{};
+        auto loadCutinTex = [&](int idx, const char* rel) {
+            fs::path p = repoRoot / rel;
+            if (fs::exists(p))
+            {
+                cutinTex[idx] = LoadTexture(p.string().c_str());
+                if (cutinTex[idx].id > 0)
+                {
+                    SetTextureFilter(cutinTex[idx], TEXTURE_FILTER_BILINEAR);
+                    SetTextureWrap(cutinTex[idx], TEXTURE_WRAP_CLAMP);
+                }
+            }
+        };
+        loadCutinTex(0, "outputs/action_lab/cutin_ibuki.png");
+        loadCutinTex(1, "outputs/action_lab/cutin_hilde.png");
+
+        ShadowMapTarget shadowMap;
+        shadowMap.Load(2048);
+        SceneVfxController vfxCtrl;
+        vfxCtrl.Init();
+        ActionSparkRenderer sparkRend;
+        sparkRend.Init();
+
+        ActionCombatLab lab;
+        lab.Init(20261207u);
+        Vector3 activeVfxOrigin{};
+        float activeVfxYaw = 180.0f;
+        lab.onTriggerVfx = [&](int vfxKind, Vector3 origin, float yawDeg) {
+            activeVfxOrigin = origin;
+            activeVfxYaw = yawDeg;
+            vfxCtrl.Trigger(vfxKind, false);
+        };
+
+        auto t1 = std::chrono::steady_clock::now();
+        std::cout << "[ACTION LAB] Ready in " << std::fixed << std::setprecision(1)
+                  << std::chrono::duration<double, std::milli>(t1 - t0).count() << " ms\n";
+
+        auto drawArenaStatic = [&](Shader& sh, bool shadowPass) {
+            InstancedDrawPass pass;
+            pass.Begin(sh);
+            auto emit = [&](LoadedAsset& a, PersistentInstanceBuffer& buf) {
+                for (int m = 0; m < a.model.meshCount; ++m)
+                {
+                    Material& mat = a.model.materials[a.model.meshMaterial[m]];
+                    pass.DrawMeshPersistent(a.model.meshes[m], mat, buf);
+                }
+            };
+            emit(floorA, floorBuf);
+            emit(brazierA, brazierBuf);
+            emit(archA, archBuf);
+            pass.End();
+            (void)shadowPass;
+        };
+
+        auto poseAsset = [](LoadedAsset& a, int clipIdx, float animT, float fixedFrac) {
+            if (a.animCount <= 0) return;
+            int c = std::clamp(clipIdx, 0, a.animCount - 1);
+            int fc = std::max(1, a.anims[c].frameCount);
+            int fr = (fixedFrac >= 0.0f)
+                ? std::clamp(static_cast<int>(std::round(fixedFrac * (fc - 1))), 0, fc - 1)
+                : (static_cast<int>(animT * 36.0f) % fc);
+            UpdateModelAnimationBones(a.model, a.anims[c], fr);
+        };
+
+        auto drawHeroAndEnemies = [&](bool shadowOnly) {
+            // Active Hero
+            LoadedAsset& heroA = (lab.player.heroIdx == 0) ? ibukiA : hildeA;
+            poseAsset(heroA, lab.player.clip, lab.player.moveAnimT, lab.player.clipFrac);
+            Matrix hWorld = MatrixMultiply(MatrixRotateY(lab.player.yawDeg * DEG2RAD), MatrixTranslate(lab.player.pos.x, lab.player.pos.y, lab.player.pos.z));
+            if (shadowOnly) DrawAssetShadowSingle(heroA, shaders, hWorld, true);
+            else DrawAssetSingle(heroA, shaders, hWorld, true);
+
+            // Enemies (all 5 Claude-built species with crisp hit-shake jitter & white impact flash!)
+            for (const auto& e : lab.enemies)
+            {
+                if (!e.alive) continue;
+                int kIdx = std::clamp(e.kind, 0, ENEMY_KIND_COUNT - 1);
+                LoadedAsset& ea = enemyAssets[kIdx];
+                poseAsset(ea, e.clip, e.animT, e.stunTimer > 0.0f ? 0.15f : -1.0f);
+                float jx = (e.hitShakeTimer > 0.0f) ? (std::sin(e.hitShakeTimer * 180.0f) * 0.075f) : 0.0f;
+                float jz = (e.hitShakeTimer > 0.0f) ? (std::cos(e.hitShakeTimer * 155.0f) * 0.075f) : 0.0f;
+                // Tilt backward slightly when launched into the air!
+                float airPitch = (e.pos.y > 0.08f) ? std::clamp(-e.vel.y * 4.5f, -35.0f, 35.0f) : 0.0f;
+                Matrix ew = MatrixMultiply(
+                    MatrixMultiply(MatrixRotateX(airPitch * DEG2RAD), MatrixRotateY(e.yawDeg * DEG2RAD)),
+                    MatrixTranslate(e.pos.x + jx, e.pos.y, e.pos.z + jz));
+                if (shadowOnly)
+                {
+                    DrawAssetShadowSingle(ea, shaders, ew, true);
+                }
+                else if (e.flashTimer > 0.0f && lab.feel.afterimageFlash)
+                {
+                    // Pure unlit white impact flash (classic action RPG hit feedback!)
+                    DrawAssetSingleTinted(ea, shaders, ew, true, whiteTex, { 255, 250, 240, 255 }, false);
+                }
+                else
+                {
+                    DrawAssetSingle(ea, shaders, ew, true);
+                }
+            }
+
+            // Glowing translucent afterimage ghosts (additive energy silhouettes!)
+            if (!shadowOnly && lab.feel.afterimageFlash)
+            {
+                rlDrawRenderBatchActive();
+                rlDisableDepthMask();
+                BeginBlendMode(BLEND_ADDITIVE);
+                for (const auto& g : lab.ghosts)
+                {
+                    if (!g.alive) continue;
+                    float f = std::max(0.0f, 1.0f - g.age / g.life);
+                    LoadedAsset& ga = (g.heroType == 0) ? ibukiA : hildeA;
+                    int c = std::clamp(g.clip, 0, std::max(0, ga.animCount - 1));
+                    int fc = std::max(1, ga.anims[c].frameCount);
+                    UpdateModelAnimationBones(ga.model, ga.anims[c], std::clamp(g.frame, 0, fc - 1));
+                    Matrix gw = MatrixMultiply(MatrixRotateY(g.yawDeg * DEG2RAD), MatrixTranslate(g.pos.x, g.pos.y, g.pos.z));
+                    Color gt = {
+                        static_cast<unsigned char>(g.tint.r * f * 0.75f),
+                        static_cast<unsigned char>(g.tint.g * f * 0.75f),
+                        static_cast<unsigned char>(g.tint.b * f * 0.75f),
+                        static_cast<unsigned char>(210 * f)
+                    };
+                    DrawAssetSingleTinted(ga, shaders, gw, true, whiteTex, gt, false);
+                }
+                rlDrawRenderBatchActive();
+                EndBlendMode();
+                rlEnableDepthMask();
+            }
+        };
+
+        auto renderActionShadow = [&]() {
+            if (!shadowMap.target.loaded) return;
+            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+            Camera3D lcam = shadowMap.BuildLightCamera({ lab.player.pos.x * 0.4f, 0.5f, lab.player.pos.z * 0.4f }, shaders.lightDirUnit, 18.0f);
+            BeginTextureMode(shadowMap.target.rt);
+            rlClearScreenBuffers();
+            rlColorMask(false, false, false, false);
+            BeginMode3D(lcam);
+            shadowMap.lightVP = MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+            drawArenaStatic(shaders.shadowDepthStatic, true);
+            drawHeroAndEnemies(true);
+            EndMode3D();
+            rlDrawRenderBatchActive();
+            rlColorMask(true, true, true, true);
+            EndTextureMode();
+        };
+
+        auto drawCombatHudOverlay = [&](const Camera3D& cam, bool showHelp) {
+            // 1. Floating 3D -> 2D enemy HP bars & bouncing Tales-style damage numbers!
+            for (const auto& e : lab.enemies)
+            {
+                if (!e.alive) continue;
+                float barY = (e.kind == ENEMY_SLIME) ? 1.05f : ((e.kind == ENEMY_GOLEM || e.kind == ENEMY_WYVERN) ? 2.50f : 1.75f);
+                Vector2 hpScr = GetWorldToScreen({ e.pos.x, e.pos.y + barY, e.pos.z }, cam);
+                if (hpScr.x > 0 && hpScr.x < screenW && hpScr.y > 0 && hpScr.y < screenH)
+                {
+                    float frac = std::clamp(e.hp / e.maxHp, 0.0f, 1.0f);
+                    int bw = 44, bh = 5;
+                    int bx = static_cast<int>(hpScr.x) - bw / 2;
+                    int by = static_cast<int>(hpScr.y);
+                    DrawRectangle(bx - 1, by - 1, bw + 2, bh + 2, { 10, 12, 18, 210 });
+                    DrawRectangle(bx, by, static_cast<int>(bw * frac), bh, e.markedForDelayed ? Color{ 255, 64, 128, 255 } : Color{ 235, 76, 86, 255 });
+                }
+            }
+            for (const auto& dp : lab.popups)
+            {
+                Vector2 sc = GetWorldToScreen(dp.worldPos, cam);
+                float t = dp.age / dp.life;
+                float alpha = std::clamp(1.0f - std::max(0.0f, (t - 0.55f) / 0.45f), 0.0f, 1.0f);
+                float pop = (t < 0.14f) ? (1.45f - 0.45f * (t / 0.14f)) : 1.0f;
+                int fSz = static_cast<int>((dp.mystic ? 34 : (dp.critical ? 28 : 20)) * pop);
+                Color col = dp.mystic ? Color{ 255, 118, 152, static_cast<unsigned char>(255 * alpha) }
+                          : (dp.critical ? Color{ 255, 224, 96, static_cast<unsigned char>(255 * alpha) }
+                                         : Color{ 255, 255, 255, static_cast<unsigned char>(255 * alpha) });
+                const char* numTxt = TextFormat("%d", dp.amount);
+                int tw = MeasureText(numTxt, fSz);
+                int px = static_cast<int>(sc.x + dp.vx * t) - tw / 2;
+                int py = static_cast<int>(sc.y) - fSz / 2;
+                DrawText(numTxt, px + 2, py + 2, fSz, { 12, 8, 18, static_cast<unsigned char>(235 * alpha) });
+                DrawText(numTxt, px, py, fSz, col);
+                if (dp.tag != nullptr)
+                {
+                    int tSz = 13;
+                    int ttw = MeasureText(dp.tag, tSz);
+                    DrawText(dp.tag, px + (tw - ttw) / 2 + 1, py - 14, tSz, { 10, 8, 16, static_cast<unsigned char>(220 * alpha) });
+                    DrawText(dp.tag, px + (tw - ttw) / 2, py - 15, tSz, col);
+                }
+            }
+
+            // 2. Impact screen flash
+            if (lab.screenFlashAlpha > 0.01f)
+            {
+                DrawRectangle(0, 0, screenW, screenH, {
+                    lab.screenFlashCol.r, lab.screenFlashCol.g, lab.screenFlashCol.b,
+                    static_cast<unsigned char>(std::clamp(lab.screenFlashAlpha, 0.0f, 0.45f) * 255.0f)
+                });
+            }
+
+            // 3. Cinematic Mystic Arte letterbox bars & OFFICIAL 2D ANIME CUT-IN!
+            if (lab.letterboxAmt > 0.01f)
+            {
+                int barH = static_cast<int>(76.0f * lab.letterboxAmt);
+                DrawRectangle(0, 0, screenW, barH, { 6, 6, 10, 245 });
+                DrawRectangle(0, screenH - barH, screenW, barH, { 6, 6, 10, 245 });
+                DrawRectangle(0, barH, screenW, 2, lab.arteBannerCol);
+                DrawRectangle(0, screenH - barH - 2, screenW, 2, lab.arteBannerCol);
+            }
+
+            if (lab.cutinActive)
+            {
+                const float k = std::clamp(lab.cutinProgress, 0.0f, 1.0f);
+                const bool isIbuki = (lab.player.heroIdx == 0);
+                const Color accent = isIbuki ? Color{ 255, 56, 94, 255 } : Color{ 72, 222, 255, 255 };
+                const Color accentSoft = isIbuki ? Color{ 255, 160, 182, 255 } : Color{ 195, 246, 255, 255 };
+
+                // Snap open (0..0.16), dramatic Ken-Burns hold (0.16..0.84), razor-slice exit (0.84..1.0)
+                float openAmt = 1.0f;
+                float slideX = 0.0f;
+                float alpha = 1.0f;
+                if (k < 0.16f)
+                {
+                    float u = k / 0.16f;
+                    float ease = 1.0f - std::pow(1.0f - u, 4.0f);
+                    openAmt = ease;
+                    slideX = (1.0f - ease) * 380.0f;
+                    alpha = std::min(1.0f, u * 1.6f);
+                }
+                else if (k > 0.84f)
+                {
+                    float u = (k - 0.84f) / 0.16f;
+                    float ease = u * u * u;
+                    openAmt = std::max(0.0f, 1.0f - ease);
+                    slideX = -ease * 420.0f;
+                    alpha = std::max(0.0f, 1.0f - ease);
+                }
+                else
+                {
+                    // Subtle dynamic slow pan during hold so the character feels intensely alive!
+                    float hu = (k - 0.16f) / 0.68f;
+                    slideX = (0.5f - hu) * 28.0f;
+                }
+
+                // Dim the 3D arena dramatically behind the cut-in band
+                DrawRectangle(0, 0, screenW, screenH, { 5, 6, 12, static_cast<unsigned char>(195 * alpha) });
+
+                const float maxBandH = 384.0f;
+                const float bandH = std::max(4.0f, maxBandH * openAmt);
+                const float bandY = (static_cast<float>(screenH) - bandH) * 0.5f - 8.0f;
+
+                // Outer glowing aura bars above & below the cut-in band
+                DrawRectangle(0, static_cast<int>(bandY - 14), screenW, 14, { accent.r, accent.g, accent.b, static_cast<unsigned char>(70 * alpha) });
+                DrawRectangle(0, static_cast<int>(bandY + bandH), screenW, 14, { accent.r, accent.g, accent.b, static_cast<unsigned char>(70 * alpha) });
+
+                // Official 1536x512 artwork rendered with scissor-clipped height + subtle Ken Burns zoom!
+                Texture2D& ct = cutinTex[isIbuki ? 0 : 1];
+                if (ct.id > 0)
+                {
+                    BeginScissorMode(0, static_cast<int>(bandY), screenW, static_cast<int>(bandH));
+                    DrawRectangle(0, static_cast<int>(bandY), screenW, static_cast<int>(bandH), { 8, 8, 12, 255 });
+
+                    // Fit 3:1 image across 1280px with crisp 1.00 -> 1.07 slow zoom
+                    float zoom = 1.01f + 0.065f * k;
+                    float drawW = static_cast<float>(screenW) * zoom;
+                    float drawH = drawW * (static_cast<float>(ct.height) / static_cast<float>(ct.width));
+                    float drawX = (static_cast<float>(screenW) - drawW) * 0.5f + slideX;
+                    float drawY = (static_cast<float>(screenH) - drawH) * 0.5f - 8.0f;
+                    Rectangle srcRec = { 0.0f, 0.0f, static_cast<float>(ct.width), static_cast<float>(ct.height) };
+                    Rectangle dstRec = { drawX, drawY, drawW, drawH };
+                    DrawTexturePro(ct, srcRec, dstRec, { 0.0f, 0.0f }, 0.0f, { 255, 255, 255, static_cast<unsigned char>(255 * alpha) });
+
+                    // High-speed anime action streaks rushing across the top & bottom of the cut-in!
+                    for (int s = 0; s < 14; ++s)
+                    {
+                        float phase = std::fmod(k * (3.6f + (s % 4) * 0.9f) + s * 0.23f, 1.0f);
+                        float sx = static_cast<float>(screenW) * (1.25f - phase * 1.85f);
+                        float sw = 180.0f + (s % 3) * 140.0f;
+                        float sy = (s % 2 == 0)
+                            ? (bandY + 8.0f + (s * 17) % 44)
+                            : (bandY + bandH - 14.0f - (s * 19) % 44);
+                        float sh = (s % 3 == 0) ? 4.0f : 2.0f;
+                        Color sc = (s % 3 == 0) ? Color{ 255, 255, 255, static_cast<unsigned char>(190 * alpha) }
+                                                : Color{ accent.r, accent.g, accent.b, static_cast<unsigned char>(165 * alpha) };
+                        DrawRectangle(static_cast<int>(sx), static_cast<int>(sy), static_cast<int>(sw), static_cast<int>(sh), sc);
+                    }
+
+                    // Crisp entry impact flash bloom right inside the band
+                    if (k < 0.24f)
+                    {
+                        float fa = (1.0f - k / 0.24f) * 0.55f;
+                        DrawRectangle(0, static_cast<int>(bandY), screenW, static_cast<int>(bandH),
+                            { accentSoft.r, accentSoft.g, accentSoft.b, static_cast<unsigned char>(fa * 255.0f) });
+                    }
+                    EndScissorMode();
+                }
+
+                // Razor-sharp double framing lines (white core + crimson/azure glow)
+                DrawRectangle(0, static_cast<int>(bandY - 4), screenW, 4, { accent.r, accent.g, accent.b, static_cast<unsigned char>(240 * alpha) });
+                DrawRectangle(0, static_cast<int>(bandY - 1), screenW, 2, { 255, 255, 255, static_cast<unsigned char>(245 * alpha) });
+                DrawRectangle(0, static_cast<int>(bandY + bandH), screenW, 4, { accent.r, accent.g, accent.b, static_cast<unsigned char>(240 * alpha) });
+                DrawRectangle(0, static_cast<int>(bandY + bandH - 1), screenW, 2, { 255, 255, 255, static_cast<unsigned char>(245 * alpha) });
+
+                // Delayed dramatic typography slam-in along bottom edge of cut-in
+                if (k >= 0.12f && k <= 0.90f)
+                {
+                    float tu = std::clamp((k - 0.12f) / 0.14f, 0.0f, 1.0f);
+                    float te = 1.0f - std::pow(1.0f - tu, 3.0f);
+                    int tx = 48 - static_cast<int>((1.0f - te) * 180.0f);
+                    int ty = static_cast<int>(bandY + bandH) - 78;
+                    const char* subTag = isIbuki ? "MYSTIC ARTE  //  001 IBUKI" : "MYSTIC ARTE  //  002 HILDE";
+                    const char* mainTitle = isIbuki ? "CRIMSON ECLIPSE" : "AZURE JUDGEMENT";
+                    DrawRectangle(tx - 16, ty - 8, 490, 74, { 6, 8, 14, static_cast<unsigned char>(205 * alpha * te) });
+                    DrawRectangle(tx - 16, ty - 8, 6, 74, { accent.r, accent.g, accent.b, static_cast<unsigned char>(255 * alpha * te) });
+                    DrawText(subTag, tx + 2, ty + 2, 15, { accentSoft.r, accentSoft.g, accentSoft.b, static_cast<unsigned char>(245 * alpha * te) });
+                    DrawText(mainTitle, tx + 3, ty + 23, 36, { 10, 6, 14, static_cast<unsigned char>(240 * alpha * te) });
+                    DrawText(mainTitle, tx, ty + 20, 36, { 255, 250, 245, static_cast<unsigned char>(255 * alpha * te) });
+                }
+            }
+
+            // 4. Tales-style Arte Name Banner (hidden during full-band cut-in so typography never doubles up!)
+            if (lab.arteBannerTimer > 0.0f && !lab.cutinActive)
+            {
+                float a = std::clamp(lab.arteBannerTimer * 2.5f, 0.0f, 1.0f);
+                int by = screenH - 134;
+                DrawRectangle(screenW / 2 - 330, by, 660, 54, { 10, 12, 20, static_cast<unsigned char>(225 * a) });
+                DrawRectangle(screenW / 2 - 330, by, 6, 54, { lab.arteBannerCol.r, lab.arteBannerCol.g, lab.arteBannerCol.b, static_cast<unsigned char>(255 * a) });
+                int tw = MeasureText(lab.arteBannerTitle.c_str(), 22);
+                DrawText(lab.arteBannerTitle.c_str(), screenW / 2 - tw / 2, by + 6, 22,
+                    { 255, 248, 240, static_cast<unsigned char>(255 * a) });
+                int sw = MeasureText(lab.arteBannerSub.c_str(), 13);
+                DrawText(lab.arteBannerSub.c_str(), screenW / 2 - sw / 2, by + 33, 13,
+                    { lab.arteBannerCol.r, lab.arteBannerCol.g, lab.arteBannerCol.b, static_cast<unsigned char>(240 * a) });
+            }
+
+            // 5. Tales-style Combo Counter (Top-Right!)
+            if (lab.comboHits > 0)
+            {
+                int bx = screenW - 280;
+                int by = (lab.letterboxAmt > 0.3f) ? 88 : 22;
+                DrawRectangle(bx, by, 260, 84, { 10, 14, 24, 215 });
+                DrawRectangle(bx, by, 5, 84, (lab.player.heroIdx == 0) ? Color{ 255, 68, 102, 255 } : Color{ 78, 224, 255, 255 });
+                int hSz = static_cast<int>(36 * lab.comboPopScale);
+                DrawText(TextFormat("%d", lab.comboHits), bx + 18, by + 8, hSz, { 255, 226, 98, 255 });
+                DrawText("HITS!", bx + 18 + MeasureText(TextFormat("%d", lab.comboHits), hSz) + 8, by + 22, 18, RAYWHITE);
+                DrawText(TextFormat("TOTAL  %d DMG", lab.comboDamage), bx + 18, by + 56, 16, { 165, 232, 205, 255 });
+            }
+
+            // 6. Top-Left Action Feel Lab Controls & F1-F4 Toggle Badges (auto-hidden during cut-in for pure cinema!)
+            if (showHelp && !lab.cutinActive)
+            {
+                int ty = (lab.letterboxAmt > 0.3f) ? 84 : 12;
+                DrawRectangle(12, ty, 780, 108, { 10, 14, 22, 218 });
+                DrawText(TextFormat("ACTION FEEL LAB | Hero [Tab]: %s | FPS: %d | TimeScale: %.2fx%s",
+                    lab.player.heroIdx == 0 ? "IBUKI (Crimson Oni)" : "HILDE (Former Hero)",
+                    GetFPS(), lab.timeScale, (lab.hitstopTimer > 0.0f && lab.feel.hitstop) ? " [HITSTOP!]" : ""),
+                    22, ty + 10, 16, RAYWHITE);
+                DrawText("L-Click / J: 3-Hit Combo | R-Click / K: Iai Dash (Delayed Boom!) | L: Spear Launch | Space: MYSTIC ARTE",
+                    22, ty + 36, 13, { 255, 212, 138, 255 });
+                DrawText("WASD: Move | Shift: Dodge Step | P: Camera Mode | R: Reset Enemies | F12: Screenshot",
+                    22, ty + 56, 13, LIGHTGRAY);
+
+                auto drawBadge = [&](int x, const char* txt, bool on) {
+                    DrawRectangle(x, ty + 78, 182, 22, on ? Color{ 34, 92, 68, 235 } : Color{ 84, 34, 42, 235 });
+                    DrawText(txt, x + 8, ty + 82, 13, on ? Color{ 190, 255, 220, 255 } : Color{ 255, 175, 185, 255 });
+                };
+                drawBadge(22,  TextFormat("F1 Hitstop: %s", lab.feel.hitstop ? "ON" : "OFF"), lab.feel.hitstop);
+                drawBadge(210, TextFormat("F2 CamFX:   %s", lab.feel.cameraFx ? "ON" : "OFF"), lab.feel.cameraFx);
+                drawBadge(398, TextFormat("F3 Slow-Mo: %s", lab.feel.slowMoTiming ? "ON" : "OFF"), lab.feel.slowMoTiming);
+                drawBadge(586, TextFormat("F4 Ghost/Fl:%s", lab.feel.afterimageFlash ? "ON" : "OFF"), lab.feel.afterimageFlash);
+            }
+        };
+
+        auto buildActionCamera = [&](int camStyle, float baseYaw, float basePitch, float baseOrtho) -> Camera3D {
+            Vector3 desiredFocus = { lab.player.pos.x * 0.55f, 0.85f, lab.player.pos.z * 0.55f - 0.3f };
+            Vector3 focus = Vector3Lerp(desiredFocus, lab.camFocusOverride, lab.camFocusBlend);
+            focus = Vector3Add(focus, lab.GetCameraShakeOffset());
+
+            if (camStyle == 0)
+            {
+                // Tales-of-inspired dynamic perspective action camera!
+                float dist = std::clamp(8.8f + lab.camZoomBias, 3.8f, 13.5f);
+                float yaw = (baseYaw + lab.camYawOffset) * DEG2RAD;
+                float pitch = std::clamp(basePitch + lab.camPitchOffset, 10.0f, 52.0f) * DEG2RAD;
+                Camera3D cam{};
+                cam.target = focus;
+                cam.position = {
+                    focus.x + std::sin(yaw) * std::cos(pitch) * dist,
+                    focus.y + std::sin(pitch) * dist,
+                    focus.z + std::cos(yaw) * std::cos(pitch) * dist
+                };
+                cam.up = { 0.0f, 1.0f, 0.0f };
+                cam.fovy = 38.0f;
+                cam.projection = CAMERA_PERSPECTIVE;
+                return cam;
+            }
+            return MakeQuarterViewCamera(focus, std::clamp(baseOrtho + lab.camZoomBias * 0.85f, 3.6f, 16.0f),
+                baseYaw + lab.camYawOffset, std::clamp(basePitch + lab.camPitchOffset, 14.0f, 68.0f));
+        };
+
+        if (!outPngArg.empty())
+        {
+            // Headless showcase verification capture for --action-shot 1..6 (5=Ibuki Cut-In, 6=Hilde Cut-In!)
+            int shotId = std::clamp(actionShotArg > 0 ? actionShotArg : 1, 1, 6);
+            lab.SimulateShowcasePreset(shotId);
+            // Step VFX to peak visual frame alongside combat state!
+            if (vfxCtrl.active)
+            {
+                for (int k = 0; k < 20; ++k) vfxCtrl.Step(1.0f / 60.0f, activeVfxOrigin, activeVfxYaw);
+            }
+            shaders.SetLighting(true);
+            shaders.SetCelShading(true);
+            shaders.SetCaveMood(lab.darkBackdropAmt > 0.25f);
+            if (vfxCtrl.active)
+            {
+                shaders.SetPointLights(vfxCtrl.lightPos0, vfxCtrl.lightCol0, vfxCtrl.lightPow0,
+                                       vfxCtrl.lightPos1, vfxCtrl.lightCol1, vfxCtrl.lightPow1);
+            }
+            else
+            {
+                shaders.SetPointLights({ lab.player.pos.x, 1.8f, lab.player.pos.z }, { 1.0f, 0.72f, 0.42f }, 1.6f,
+                                       { 0.0f, 2.2f, -1.0f }, { 0.42f, 0.78f, 1.0f }, 1.2f);
+            }
+
+            renderActionShadow();
+            Camera3D cam = buildActionCamera(0, 26.0f, 22.0f, 9.5f);
+            RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
+            fs::create_directories(fs::path(outPngArg).parent_path());
+
+            BeginTextureMode(capRt);
+            ClearBackground(lab.darkBackdropAmt > 0.25f ? Color{ 8, 9, 16, 255 } : Color{ 20, 24, 36, 255 });
+            rlSetClipPlanes(0.10f, 160.0f);
+            shaders.SetShadowEnabled(true);
+            shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+            BeginMode3D(cam);
+            drawArenaStatic(shaders.instancedStatic, false);
+            DrawFlatRing3D(lab.player.pos.x, 0.02f, lab.player.pos.z, 0.42f, 0.49f, { 110, 224, 255, 220 });
+            drawHeroAndEnemies(false);
+            if (vfxCtrl.active) vfxCtrl.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, cam);
+            sparkRend.Draw(lab.sparks, shaders.instancedStatic, shaders.instStatEnableLightingLoc, true);
+            EndMode3D();
+            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+            rlActiveTextureSlot(1); rlDisableTexture(); rlActiveTextureSlot(0);
+            shaders.SetShadowEnabled(false);
+            drawCombatHudOverlay(cam, true);
+            EndTextureMode();
+
+            WaitGpuFinish();
+            Image img = LoadImageFromTexture(capRt.texture);
+            ImageFlipVertical(&img);
+            ExportImage(img, outPngArg.c_str());
+            UnloadImage(img);
+            UnloadRenderTexture(capRt);
+            std::cout << "[CAPTURE] Saved " << outPngArg << " (hits=" << lab.comboHits << ", dmg=" << lab.comboDamage << ")\n";
+        }
+        else
+        {
+            // Interactive Tales-of / Action RPG Feel Lab!
+            int camStyle = 0; // 0=Dynamic Tales Perspective, 1=Quarter Ortho
+            float camYaw = 24.0f;
+            float camPitch = 23.0f;
+            float camOrtho = 9.5f;
+            shaders.SetLighting(true);
+            shaders.SetCelShading(true);
+
+            while (!WindowShouldClose())
+            {
+                float realDt = std::min(GetFrameTime(), 0.05f);
+
+                // Feel toggles F1..F4 for instant A/B comparison!
+                if (IsKeyPressed(KEY_F1)) lab.feel.hitstop = !lab.feel.hitstop;
+                if (IsKeyPressed(KEY_F2)) lab.feel.cameraFx = !lab.feel.cameraFx;
+                if (IsKeyPressed(KEY_F3)) lab.feel.slowMoTiming = !lab.feel.slowMoTiming;
+                if (IsKeyPressed(KEY_F4)) lab.feel.afterimageFlash = !lab.feel.afterimageFlash;
+                if (IsKeyPressed(KEY_P))  camStyle = (camStyle + 1) % 2;
+                if (IsKeyPressed(KEY_TAB)) lab.player.heroIdx = (lab.player.heroIdx + 1) % 2;
+                if (IsKeyPressed(KEY_R))  { lab.ResetArena(); vfxCtrl.Stop(); }
+                if (IsKeyPressed(KEY_F12)) TakeScreenshot("action_lab_shot.png");
+
+                if (IsKeyDown(KEY_Q)) camYaw -= 75.0f * realDt;
+                if (IsKeyDown(KEY_E)) camYaw += 75.0f * realDt;
+                float wheel = GetMouseWheelMove();
+                if (std::fabs(wheel) > 0.001f) camOrtho = std::clamp(camOrtho * (1.0f - wheel * 0.1f), 4.5f, 16.0f);
+
+                // Camera-relative WASD movement
+                float inF = (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP) ? 1.0f : 0.0f) - (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN) ? 1.0f : 0.0f);
+                float inR = (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT) ? 1.0f : 0.0f) - (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT) ? 1.0f : 0.0f);
+                float cyr = camYaw * DEG2RAD;
+                Vector3 fwdC = { -std::sin(cyr), 0.0f, -std::cos(cyr) };
+                Vector3 rightC = { std::cos(cyr), 0.0f, -std::sin(cyr) };
+                Vector3 moveDir = Vector3Add(Vector3Scale(fwdC, inF), Vector3Scale(rightC, inR));
+
+                // Action inputs (Mouse + Keyboard both supported!)
+                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsKeyPressed(KEY_J) || IsKeyPressed(KEY_Z)) lab.RequestComboAttack();
+                if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) || IsKeyPressed(KEY_K) || IsKeyPressed(KEY_X)) lab.RequestIaiDash();
+                if (IsKeyPressed(KEY_L) || IsKeyPressed(KEY_C)) lab.RequestSpearWave();
+                if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_U)) lab.RequestMysticArte();
+                if (IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT)) lab.RequestDodge(moveDir);
+
+                lab.Step(realDt, moveDir);
+
+                // Step active VFX synchronized with combat timescale & hitstop!
+                if (vfxCtrl.active)
+                {
+                    float vfxDt = (lab.feel.hitstop && lab.hitstopTimer > 0.0f) ? (realDt * 0.08f) : (realDt * (lab.feel.slowMoTiming ? lab.timeScale : 1.0f));
+                    vfxCtrl.Step(vfxDt, activeVfxOrigin, activeVfxYaw);
+                    shaders.SetPointLights(vfxCtrl.lightPos0, vfxCtrl.lightCol0, vfxCtrl.lightPow0,
+                                           vfxCtrl.lightPos1, vfxCtrl.lightCol1, vfxCtrl.lightPow1);
+                }
+                else
+                {
+                    shaders.SetPointLights(
+                        { lab.player.pos.x, 1.8f, lab.player.pos.z }, { 1.0f, 0.72f, 0.42f }, 1.65f,
+                        { 0.0f, 2.2f, -1.0f }, { 0.42f, 0.78f, 1.0f }, 1.15f);
+                }
+
+                shaders.SetCaveMood(lab.darkBackdropAmt > 0.25f);
+                renderActionShadow();
+                Camera3D cam = buildActionCamera(camStyle, camYaw, camPitch, camOrtho);
+
+                BeginDrawing();
+                Color bgCol = (lab.darkBackdropAmt > 0.25f) ? Color{ 7, 8, 14, 255 } : Color{ 20, 24, 36, 255 };
+                ClearBackground(bgCol);
+                rlSetClipPlanes(camStyle == 0 ? 0.10f : static_cast<float>(RL_CULL_DISTANCE_NEAR),
+                                camStyle == 0 ? 160.0f : static_cast<float>(RL_CULL_DISTANCE_FAR));
+                shaders.SetShadowEnabled(true);
+                shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+
+                BeginMode3D(cam);
+                drawArenaStatic(shaders.instancedStatic, false);
+                DrawFlatRing3D(lab.player.pos.x, 0.02f, lab.player.pos.z, 0.42f, 0.49f,
+                    lab.player.heroIdx == 0 ? Color{ 255, 86, 118, 220 } : Color{ 96, 224, 255, 220 });
+                drawHeroAndEnemies(false);
+                if (vfxCtrl.active) vfxCtrl.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, cam);
+                sparkRend.Draw(lab.sparks, shaders.instancedStatic, shaders.instStatEnableLightingLoc, true);
+                EndMode3D();
+
+                rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+                rlActiveTextureSlot(1); rlDisableTexture(); rlActiveTextureSlot(0);
+                shaders.SetShadowEnabled(false);
+
+                drawCombatHudOverlay(cam, true);
+                EndDrawing();
+            }
+            shaders.SetCaveMood(false);
+            shaders.ClearPointLights();
+        }
+
+        sparkRend.Unload();
+        vfxCtrl.Unload();
+        shadowMap.Unload();
+        if (whiteTex.id > 0) UnloadTexture(whiteTex);
+        for (int i = 0; i < 2; ++i) if (cutinTex[i].id > 0) UnloadTexture(cutinTex[i]);
+        floorBuf.Unload(); brazierBuf.Unload(); archBuf.Unload();
+        ibukiA.Unload(); hildeA.Unload();
+        for (int ei = 0; ei < ENEMY_KIND_COUNT; ++ei) enemyAssets[ei].Unload();
+        floorA.Unload(); brazierA.Unload(); archA.Unload();
+        UnloadGlobalRenderCaches();
+        shaders.Unload();
+        CloseWindow();
+        return 0;
+    }
+
+    if (charCreatorMode)
+    {
+        using namespace char_creator;
+
+        auto loadPartList = [&](const std::vector<NamedPart>& catalog) -> std::vector<LoadedAsset> {
+            std::vector<LoadedAsset> list(catalog.size());
+            for (size_t i = 0; i < catalog.size(); ++i)
+            {
+                if (catalog[i].relPath.empty()) continue;
+                fs::path p = repoRoot / catalog[i].relPath;
+                if (!list[i].Load(catalog[i].id, catalog[i].label, p.string(), 1.0f))
+                {
+                    std::cerr << "[ERROR] Failed to load modular part: " << p.string() << "\n";
+                }
+                list[i].baseTransform = MatrixIdentity();
+            }
+            return list;
+        };
+
+        auto tLoad0 = std::chrono::steady_clock::now();
+        std::vector<LoadedAsset> bodyAssets    = loadPartList(BodyCatalog());
+        std::vector<LoadedAsset> hairAssets    = loadPartList(HairCatalog());
+        std::vector<LoadedAsset> headAccAssets = loadPartList(HeadAccCatalog());
+        std::vector<LoadedAsset> backAssets    = loadPartList(BackCatalog());
+        std::vector<LoadedAsset> wpnRAssets    = loadPartList(WeaponRCatalog());
+        std::vector<LoadedAsset> offLAssets    = loadPartList(OffhandLCatalog());
+
+        struct BodySockets
+        {
+            int head = -1, spine = -1, handR = -1, handL = -1;
+        };
+        std::vector<BodySockets> sockets(bodyAssets.size());
+        for (size_t i = 0; i < bodyAssets.size(); ++i)
+        {
+            if (!bodyAssets[i].loaded) continue;
+            sockets[i].head  = FindBoneIndex(bodyAssets[i].model, "Head");
+            sockets[i].spine = FindBoneIndex(bodyAssets[i].model, "Spine");
+            sockets[i].handR = FindBoneIndex(bodyAssets[i].model, "Hand_R");
+            sockets[i].handL = FindBoneIndex(bodyAssets[i].model, "Hand_L");
+        }
+        auto tLoad1 = std::chrono::steady_clock::now();
+        std::cout << "[CHAR CREATOR] Loaded 36 modular parts in "
+                  << std::fixed << std::setprecision(1)
+                  << std::chrono::duration<double, std::milli>(tLoad1 - tLoad0).count() << " ms\n";
+
+        // Dynamic 256x1 NEAREST palette texture updated in < 0.01ms whenever any color swatch changes!
+        Color palPixels[256]{};
+        Image palImg = GenImageColor(256, 1, BLANK);
+        Texture2D dynPalTex = LoadTextureFromImage(palImg);
+        UnloadImage(palImg);
+        SetTextureFilter(dynPalTex, TEXTURE_FILTER_POINT);
+        SetTextureWrap(dynPalTex, TEXTURE_WRAP_CLAMP);
+
+        CreatorBuild build = JobPresets()[std::clamp(creatorPresetArg, 0, static_cast<int>(JobPresets().size()) - 1)].build;
+        int activePreset = std::clamp(creatorPresetArg, 0, static_cast<int>(JobPresets().size()) - 1);
+        int curVfxKind = JobPresets()[activePreset].vfxKind;
+        bool paletteDirty = true;
+        auto refreshPalette = [&]() {
+            FillDynamicPalette(build, palPixels);
+            UpdateTexture(dynPalTex, palPixels);
+            paletteDirty = false;
+        };
+        refreshPalette();
+
+        ShadowMapTarget shadowMap;
+        shadowMap.Load(2048);
+        SceneVfxController studioVfx;
+        studioVfx.Init();
+
+        shaders.SetLighting(true);
+        shaders.SetCelShading(true);
+        shaders.SetCaveMood(false);
+
+        auto drawModularRig = [&](const CreatorBuild& b, const Matrix& world, int animMode, float animTimeSec, float fixedFrac, bool shadowOnly) {
+            if (b.body < 0 || b.body >= static_cast<int>(bodyAssets.size()) || !bodyAssets[b.body].loaded) return;
+            LoadedAsset& body = bodyAssets[b.body];
+            const BodySockets& sk = sockets[b.body];
+
+            int clipIdx = 0;
+            if (animMode == 1) clipIdx = 1; // Walk
+            else if (animMode == 2) clipIdx = ResolveCombatClip(b);
+            clipIdx = std::clamp(clipIdx, 0, std::max(0, body.animCount - 1));
+
+            int fr = 0;
+            if (body.animCount > 0)
+            {
+                int fc = std::max(1, body.anims[clipIdx].frameCount);
+                fr = (fixedFrac >= 0.0f)
+                    ? std::clamp(static_cast<int>(std::round(fixedFrac * (fc - 1))), 0, fc - 1)
+                    : (static_cast<int>(animTimeSec * 24.0f) % fc);
+                UpdateModelAnimationBones(body.model, body.anims[clipIdx], fr);
+            }
+
+            if (shadowOnly) DrawAssetShadowSingle(body, shaders, world, true);
+            else DrawAssetSinglePalette(body, shaders, world, true, dynPalTex);
+
+            auto drawAttached = [&](LoadedAsset& part, int boneIdx) {
+                if (!part.loaded || boneIdx < 0 || body.animCount <= 0) return;
+                Matrix bm = BonePoseMatrix(body.anims[clipIdx].framePoses[fr][boneIdx]);
+                Matrix pw = MatrixMultiply(bm, world);
+                if (shadowOnly) DrawAssetShadowSingle(part, shaders, pw, false);
+                else DrawAssetSinglePalette(part, shaders, pw, false, dynPalTex);
+            };
+
+            drawAttached(hairAssets[b.hair], sk.head);
+            drawAttached(headAccAssets[b.headAcc], sk.head);
+            drawAttached(backAssets[b.back], sk.spine);
+            drawAttached(wpnRAssets[b.weaponR], sk.handR);
+            drawAttached(offLAssets[b.offhandL], sk.handL);
+        };
+
+        auto renderStudioShadow = [&](const CreatorBuild& b, int animMode, float animTimeSec, float fixedFrac, float charYawDeg) {
+            if (!shadowMap.target.loaded) return;
+            Matrix charWorld = MatrixRotateY(charYawDeg * DEG2RAD);
+            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+            Camera3D lcam = shadowMap.BuildLightCamera({ 0.0f, 0.7f, 0.0f }, shaders.lightDirUnit, 7.5f);
+            BeginTextureMode(shadowMap.target.rt);
+            rlClearScreenBuffers();
+            rlColorMask(false, false, false, false);
+            BeginMode3D(lcam);
+            shadowMap.lightVP = MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+            drawModularRig(b, charWorld, animMode, animTimeSec, fixedFrac, true);
+            EndMode3D();
+            rlDrawRenderBatchActive();
+            rlColorMask(true, true, true, true);
+            EndTextureMode();
+        };
+
+        auto drawStudioStage3D = [&](const Camera3D& cam, const CreatorBuild& b, int animMode, float animTimeSec, float fixedFrac, float charYawDeg, bool drawVfxNow) {
+            Matrix charWorld = MatrixRotateY(charYawDeg * DEG2RAD);
+            if (shadowMap.target.loaded)
+            {
+                shaders.SetShadowEnabled(true);
+                shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+            }
+
+            BeginMode3D(cam);
+            DrawQuarterGroundLit(shaders, 6.0f, 1.0f);
+            DrawFlatRing3D(0.0f, 0.015f, 0.0f, 0.56f, 0.64f, { 110, 215, 255, 200 });
+            DrawFlatRing3D(0.0f, 0.016f, 0.0f, 0.72f, 0.75f, { 248, 204, 108, 165 });
+            drawModularRig(b, charWorld, animMode, animTimeSec, fixedFrac, false);
+            if (drawVfxNow && studioVfx.active)
+            {
+                studioVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, cam);
+            }
+            EndMode3D();
+
+            if (shadowMap.target.loaded)
+            {
+                rlActiveTextureSlot(1);
+                rlDisableTexture();
+                rlActiveTextureSlot(0);
+            }
+            shaders.SetShadowEnabled(false);
+        };
+
+        if (!outPngArg.empty())
+        {
+            // Headless high-res verification capture: either single preset (--creator-preset N) or all 6 presets lineup (--creator-preset -1)
+            RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
+            fs::create_directories(fs::path(outPngArg).parent_path());
+
+            if (creatorPresetArg < 0)
+            {
+                // Render all 6 job presets side-by-side in one showcase render!
+                const auto& presets = JobPresets();
+                Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.80f, 0.0f }, 5.6f, lineupCamYaw, 22.0f);
+                shaders.ClearPointLights();
+                BeginTextureMode(capRt);
+                ClearBackground({ 26, 32, 46, 255 });
+                BeginMode3D(cam);
+                DrawQuarterGroundLit(shaders, 10.0f, 1.0f);
+                for (size_t pi = 0; pi < presets.size(); ++pi)
+                {
+                    FillDynamicPalette(presets[pi].build, palPixels);
+                    UpdateTexture(dynPalTex, palPixels);
+                    float x = (static_cast<float>(pi) - 2.5f) * 1.55f;
+                    Matrix w = MatrixMultiply(MatrixRotateY(lineupModelYaw * DEG2RAD), MatrixTranslate(x, 0.0f, 0.0f));
+                    DrawFlatRing3D(x, 0.015f, 0.0f, 0.44f, 0.50f, { 110, 215, 255, 190 });
+                    drawModularRig(presets[pi].build, w, lineupClip, 0.0f, lineupAnimFrac, false);
+                }
+                EndMode3D();
+                DrawRectangle(14, 14, 960, 62, { 12, 16, 26, 222 });
+                DrawText("Modular 3H Character Creator - 6 Job Presets (Dynamic Palette + Bone-Attached Parts)", 24, 22, 19, RAYWHITE);
+                DrawText("Left->Right: Holy Paladin | Crimson Oni | Archmage | Forest Ranger | Shadow Rogue | Seraph Valkyrie", 24, 48, 15, { 155, 228, 195, 255 });
+                EndTextureMode();
+            }
+            else
+            {
+                Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.82f, 0.0f }, (lineupOrtho > 0.1f) ? lineupOrtho : 2.65f, lineupCamYaw, lineupCamPitch);
+                bool hasVfx = !vfxModeArg.empty() && ParseSceneVfxKind(vfxModeArg) >= 0;
+                if (hasVfx)
+                {
+                    studioVfx.SimulateToFraction({ 0.0f, 0.0f, 0.0f }, lineupModelYaw, cliVfxFrac, ParseSceneVfxKind(vfxModeArg));
+                    shaders.SetPointLights(studioVfx.lightPos0, studioVfx.lightCol0, studioVfx.lightPow0,
+                                           studioVfx.lightPos1, studioVfx.lightCol1, studioVfx.lightPow1);
+                }
+                // Pass 1: Shadow map MUST execute before BeginTextureMode(capRt)!
+                renderStudioShadow(build, lineupClip, 0.0f, lineupAnimFrac, lineupModelYaw);
+
+                BeginTextureMode(capRt);
+                ClearBackground({ 26, 32, 46, 255 });
+                drawStudioStage3D(cam, build, lineupClip, 0.0f, lineupAnimFrac, lineupModelYaw, hasVfx);
+                DrawRectangle(14, 14, 820, 62, { 12, 16, 26, 222 });
+                DrawText(TextFormat("Character Creator Preset: %s", JobPresets()[activePreset].name), 24, 22, 20, RAYWHITE);
+                DrawText(TextFormat("Body: %s | Hair: %s | Head: %s | Back: %s | R: %s | L: %s",
+                    BodyCatalog()[build.body].label.c_str(), HairCatalog()[build.hair].label.c_str(),
+                    HeadAccCatalog()[build.headAcc].label.c_str(), BackCatalog()[build.back].label.c_str(),
+                    WeaponRCatalog()[build.weaponR].label.c_str(), OffhandLCatalog()[build.offhandL].label.c_str()),
+                    24, 48, 14, { 155, 228, 195, 255 });
+                EndTextureMode();
+                shaders.ClearPointLights();
+            }
+
+            WaitGpuFinish();
+            Image img = LoadImageFromTexture(capRt.texture);
+            ImageFlipVertical(&img);
+            ExportImage(img, outPngArg.c_str());
+            UnloadImage(img);
+            UnloadRenderTexture(capRt);
+            std::cout << "[CAPTURE] Saved " << outPngArg << "\n";
+        }
+        else
+        {
+            // Interactive Real-Time 3D Character Creator Studio!
+            float camYaw = 24.0f;
+            float camPitch = 18.0f;
+            float camOrtho = 2.75f;
+            float camTargetY = 0.82f;
+            float charYaw = 0.0f;
+            bool autoSpin = false;
+            int animMode = 0; // 0=Idle, 1=Walk, 2=Combat
+            float animT = 0.0f;
+            float saveBannerT = 0.0f;
+            std::mt19937 rng(20261207u);
+
+            auto applyPreset = [&](int idx) {
+                activePreset = std::clamp(idx, 0, static_cast<int>(JobPresets().size()) - 1);
+                build = JobPresets()[activePreset].build;
+                curVfxKind = JobPresets()[activePreset].vfxKind;
+                paletteDirty = true;
+            };
+
+            auto randomizeBuild = [&]() {
+                auto pick = [&](size_t n) { return static_cast<int>(rng() % n); };
+                build.body     = pick(BodyCatalog().size());
+                build.hair     = pick(HairCatalog().size());
+                build.headAcc  = pick(HeadAccCatalog().size());
+                build.back     = pick(BackCatalog().size());
+                build.weaponR  = pick(WeaponRCatalog().size());
+                build.offhandL = pick(OffhandLCatalog().size());
+                build.hairCol  = pick(HairColors().size());
+                build.eyeCol   = pick(EyeColors().size());
+                build.skinCol  = pick(SkinColors().size());
+                build.priCol   = pick(PrimaryColors().size());
+                build.secCol   = pick(SecondaryColors().size());
+                build.accCol   = pick(AccentColors().size());
+                build.metCol   = pick(MetalColors().size());
+                build.wpnCol   = pick(WeaponRareColors().size());
+                activePreset = -1;
+                paletteDirty = true;
+            };
+
+            auto uiButton = [&](Rectangle r, const char* txt, Color bg, Color hoverBg, Color txtCol, int fontSize = 14) -> bool {
+                Vector2 mp = GetMousePosition();
+                bool hov = CheckCollisionPointRec(mp, r);
+                DrawRectangleRec(r, hov ? hoverBg : bg);
+                DrawRectangleLinesEx(r, 1.0f, hov ? Color{ 165, 225, 255, 255 } : Color{ 68, 82, 108, 220 });
+                int tw = MeasureText(txt, fontSize);
+                DrawText(txt, static_cast<int>(r.x + (r.width - tw) * 0.5f), static_cast<int>(r.y + (r.height - fontSize) * 0.5f), fontSize, txtCol);
+                return hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+            };
+
+            while (!WindowShouldClose())
+            {
+                float dt = std::min(GetFrameTime(), 0.05f);
+                animT += dt;
+                if (saveBannerT > 0.0f) saveBannerT = std::max(0.0f, saveBannerT - dt);
+                if (autoSpin) charYaw = std::fmod(charYaw + 36.0f * dt, 360.0f);
+
+                // Keyboard shortcuts
+                if (IsKeyPressed(KEY_R)) randomizeBuild();
+                if (IsKeyPressed(KEY_T)) autoSpin = !autoSpin;
+                if (IsKeyPressed(KEY_A)) animMode = (animMode + 1) % 3;
+                if (IsKeyPressed(KEY_SPACE))
+                {
+                    animMode = 2;
+                    studioVfx.Trigger(curVfxKind, false);
+                }
+                if (IsKeyPressed(KEY_ONE))   { animMode = 2; curVfxKind = SVFX_ONI_BURST_1X3; studioVfx.Trigger(curVfxKind, false); }
+                if (IsKeyPressed(KEY_TWO))   { animMode = 2; curVfxKind = SVFX_ONI_BURST_3X3; studioVfx.Trigger(curVfxKind, false); }
+                if (IsKeyPressed(KEY_THREE)) { animMode = 2; curVfxKind = SVFX_ONI_BURST_5X5; studioVfx.Trigger(curVfxKind, false); }
+                if (IsKeyPressed(KEY_FOUR))  { animMode = 2; curVfxKind = SVFX_ONI_BURST_9X9; studioVfx.Trigger(curVfxKind, false); }
+                if (IsKeyPressed(KEY_F12)) TakeScreenshot("char_creator_shot.png");
+
+                // 3D viewport orbit & zoom (only when mouse is in center 3D stage area)
+                Vector2 mp = GetMousePosition();
+                bool inStage = (mp.x > 316.0f && mp.x < screenW - 316.0f);
+                if (inStage)
+                {
+                    Vector2 md = GetMouseDelta();
+                    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+                    {
+                        camYaw -= md.x * 0.45f;
+                        camPitch = std::clamp(camPitch + md.y * 0.30f, -6.0f, 65.0f);
+                    }
+                    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+                    {
+                        camTargetY = std::clamp(camTargetY + md.y * 0.004f, 0.35f, 1.35f);
+                    }
+                    float wheel = GetMouseWheelMove();
+                    if (std::fabs(wheel) > 0.001f)
+                    {
+                        camOrtho = std::clamp(camOrtho * (1.0f - wheel * 0.1f), 1.15f, 9.5f);
+                    }
+                }
+                if (IsKeyDown(KEY_Q)) camYaw -= 70.0f * dt;
+                if (IsKeyDown(KEY_E)) camYaw += 70.0f * dt;
+
+                if (paletteDirty) refreshPalette();
+
+                if (studioVfx.active)
+                {
+                    studioVfx.Step(dt, { 0.0f, 0.0f, 0.0f }, charYaw);
+                    shaders.SetPointLights(studioVfx.lightPos0, studioVfx.lightCol0, studioVfx.lightPow0,
+                                           studioVfx.lightPos1, studioVfx.lightCol1, studioVfx.lightPow1);
+                }
+                else
+                {
+                    shaders.ClearPointLights();
+                }
+
+                Camera3D cam = MakeQuarterViewCamera({ 0.0f, camTargetY, 0.0f }, camOrtho, camYaw, camPitch);
+                renderStudioShadow(build, animMode, animT, -1.0f, charYaw);
+
+                BeginDrawing();
+                ClearBackground({ 24, 30, 44, 255 });
+                drawStudioStage3D(cam, build, animMode, animT, -1.0f, charYaw, true);
+
+                // Top studio header (center area)
+                DrawRectangle(324, 12, screenW - 648, 52, { 12, 16, 26, 215 });
+                DrawRectangleLines(324, 12, screenW - 648, 52, { 64, 84, 118, 220 });
+                DrawText("3D VOXEL CHARACTER CREATOR", 342, 20, 18, RAYWHITE);
+                DrawText(TextFormat("FPS: %d | Drag: Rotate | Wheel: Zoom | R-Drag: Height | Space: VFX", GetFPS()), 342, 43, 13, { 155, 224, 195, 255 });
+
+                // ==================== LEFT PANEL: MODULAR PARTS ====================
+                DrawRectangle(8, 8, 308, screenH - 16, { 12, 16, 26, 232 });
+                DrawRectangleLines(8, 8, 308, screenH - 16, { 64, 84, 118, 220 });
+                DrawText("MODULAR PARTS", 22, 20, 17, { 248, 214, 112, 255 });
+                DrawText("84,672 shapes x Dynamic Palette", 22, 42, 13, { 150, 178, 210, 255 });
+
+                auto drawPartRow = [&](int rowIdx, const char* title, int& val, const std::vector<NamedPart>& cat) {
+                    float y = 74.0f + rowIdx * 76.0f;
+                    DrawText(TextFormat("%s  (%d/%d)", title, val + 1, static_cast<int>(cat.size())), 22, static_cast<int>(y), 14, { 188, 206, 232, 255 });
+                    if (uiButton({ 22, y + 22, 36, 34 }, "<", { 34, 44, 64, 255 }, { 56, 76, 110, 255 }, RAYWHITE, 18))
+                    {
+                        val = (val + static_cast<int>(cat.size()) - 1) % static_cast<int>(cat.size());
+                        activePreset = -1;
+                    }
+                    DrawRectangle(64, static_cast<int>(y + 22), 196, 34, { 22, 28, 42, 255 });
+                    DrawRectangleLines(64, static_cast<int>(y + 22), 196, 34, { 54, 68, 94, 255 });
+                    const char* lbl = cat[val].label.c_str();
+                    int tw = MeasureText(lbl, 15);
+                    DrawText(lbl, 64 + (196 - tw) / 2, static_cast<int>(y + 31), 15, RAYWHITE);
+                    if (uiButton({ 266, y + 22, 36, 34 }, ">", { 34, 44, 64, 255 }, { 56, 76, 110, 255 }, RAYWHITE, 18))
+                    {
+                        val = (val + 1) % static_cast<int>(cat.size());
+                        activePreset = -1;
+                    }
+                };
+
+                drawPartRow(0, "BODY / JOB",    build.body,     BodyCatalog());
+                drawPartRow(1, "HAIR STYLE",    build.hair,     HairCatalog());
+                drawPartRow(2, "HEAD ACCESSORY",build.headAcc,  HeadAccCatalog());
+                drawPartRow(3, "BACK / WINGS",  build.back,     BackCatalog());
+                drawPartRow(4, "RIGHT WEAPON",  build.weaponR,  WeaponRCatalog());
+                drawPartRow(5, "LEFT OFFHAND",  build.offhandL, OffhandLCatalog());
+
+                if (uiButton({ 22, 548, 280, 42 }, "RANDOMIZE HERO  [R]", { 62, 46, 104, 255 }, { 92, 68, 152, 255 }, RAYWHITE, 15))
+                {
+                    randomizeBuild();
+                }
+                if (uiButton({ 22, 602, 280, 40 }, "SAVE BUILD (saved_build.txt)", { 34, 76, 62, 255 }, { 48, 112, 90, 255 }, RAYWHITE, 14))
+                {
+                    if (SaveBuildFile(repoRoot / "outputs" / "char_creator" / "saved_build.txt", build))
+                    {
+                        saveBannerT = 2.4f;
+                    }
+                }
+                if (saveBannerT > 0.0f)
+                {
+                    DrawText("Saved -> outputs/char_creator/saved_build.txt!", 22, 650, 12, { 130, 245, 175, 255 });
+                }
+                else
+                {
+                    DrawText("Keys 1-4: Oni Spear 1x3..9x9 | F12: Shot", 22, 652, 12, { 145, 165, 195, 255 });
+                }
+                DrawText("All 36 parts Khronos 0/0 | Real-time Palette", 22, 676, 12, { 125, 145, 175, 255 });
+
+                // ==================== RIGHT PANEL: PRESETS, COLORS & ACTIONS ====================
+                float rx = static_cast<float>(screenW - 316);
+                DrawRectangle(static_cast<int>(rx), 8, 308, screenH - 16, { 12, 16, 26, 232 });
+                DrawRectangleLines(static_cast<int>(rx), 8, 308, screenH - 16, { 64, 84, 118, 220 });
+                DrawText("JOB PRESETS", static_cast<int>(rx) + 14, 20, 16, { 248, 214, 112, 255 });
+
+                const auto& presets = JobPresets();
+                for (size_t i = 0; i < presets.size(); ++i)
+                {
+                    int col = static_cast<int>(i % 2);
+                    int row = static_cast<int>(i / 2);
+                    Rectangle br = { rx + 14 + col * 142, 44.0f + row * 34.0f, 136, 28 };
+                    bool sel = (activePreset == static_cast<int>(i));
+                    if (uiButton(br, presets[i].name,
+                        sel ? Color{ 58, 96, 152, 255 } : Color{ 30, 38, 56, 255 },
+                        { 72, 116, 180, 255 }, RAYWHITE, 13))
+                    {
+                        applyPreset(static_cast<int>(i));
+                    }
+                }
+
+                DrawText("REAL-TIME PALETTE SWAP", static_cast<int>(rx) + 14, 158, 16, { 248, 214, 112, 255 });
+
+                auto drawSwatchRow = [&](int rowIdx, const char* label, int& selIdx, const std::vector<Color>& swatches, const char* curName) {
+                    float y = 184.0f + rowIdx * 48.0f;
+                    DrawText(TextFormat("%s: %s", label, curName), static_cast<int>(rx) + 14, static_cast<int>(y), 13, { 188, 206, 232, 255 });
+                    int n = static_cast<int>(swatches.size());
+                    float sw = std::min(26.0f, 276.0f / std::max(1, n) - 3.0f);
+                    for (int k = 0; k < n; ++k)
+                    {
+                        Rectangle sr = { rx + 14 + k * (sw + 3.0f), y + 18.0f, sw, 22.0f };
+                        DrawRectangleRec(sr, swatches[k]);
+                        bool hov = CheckCollisionPointRec(mp, sr);
+                        if (k == selIdx) DrawRectangleLinesEx(sr, 2.5f, RAYWHITE);
+                        else DrawRectangleLinesEx(sr, 1.0f, hov ? Color{ 170, 225, 255, 255 } : Color{ 20, 24, 34, 220 });
+                        if (hov && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+                        {
+                            selIdx = k;
+                            paletteDirty = true;
+                        }
+                    }
+                };
+
+                {
+                    std::vector<Color> sw;
+                    sw.clear(); for (const auto& x : HairColors()) sw.push_back(x.c[2]);
+                    drawSwatchRow(0, "Hair", build.hairCol, sw, HairColors()[build.hairCol].name);
+
+                    sw.clear(); for (const auto& x : EyeColors()) sw.push_back(x.iris);
+                    drawSwatchRow(1, "Eyes", build.eyeCol, sw, EyeColors()[build.eyeCol].name);
+
+                    sw.clear(); for (const auto& x : SkinColors()) sw.push_back(x.c[1]);
+                    drawSwatchRow(2, "Skin", build.skinCol, sw, SkinColors()[build.skinCol].name);
+
+                    sw.clear(); for (const auto& x : PrimaryColors()) sw.push_back(x.c[2]);
+                    drawSwatchRow(3, "Cloth", build.priCol, sw, PrimaryColors()[build.priCol].name);
+
+                    sw.clear(); for (const auto& x : SecondaryColors()) sw.push_back(x.c[1]);
+                    drawSwatchRow(4, "Under", build.secCol, sw, SecondaryColors()[build.secCol].name);
+
+                    sw.clear(); for (const auto& x : AccentColors()) sw.push_back(x.c[1]);
+                    drawSwatchRow(5, "Accent", build.accCol, sw, AccentColors()[build.accCol].name);
+
+                    sw.clear(); for (const auto& x : MetalColors()) sw.push_back(x.c[1]);
+                    drawSwatchRow(6, "Armor", build.metCol, sw, MetalColors()[build.metCol].name);
+
+                    sw.clear(); for (const auto& x : WeaponRareColors()) sw.push_back(x.c[2]);
+                    drawSwatchRow(7, "Weapon", build.wpnCol, sw, WeaponRareColors()[build.wpnCol].name);
+                }
+
+                // Bottom action buttons on right panel
+                float ay = 576.0f;
+                static const char* kAnimBtns[3] = { "Idle", "Walk", "Attack" };
+                for (int a = 0; a < 3; ++a)
+                {
+                    Rectangle ar = { rx + 14 + a * 95, ay, 89, 32 };
+                    bool sel = (animMode == a);
+                    if (uiButton(ar, kAnimBtns[a],
+                        sel ? Color{ 48, 108, 92, 255 } : Color{ 30, 38, 56, 255 },
+                        { 64, 142, 120, 255 }, RAYWHITE, 14))
+                    {
+                        animMode = a;
+                    }
+                }
+                if (uiButton({ rx + 14, ay + 40, 184, 38 }, "CAST SKILL VFX [Space]", { 138, 34, 54, 255 }, { 188, 48, 74, 255 }, RAYWHITE, 13))
+                {
+                    animMode = 2;
+                    studioVfx.Trigger(curVfxKind, false);
+                }
+                if (uiButton({ rx + 204, ay + 40, 90, 38 }, autoSpin ? "Spin: ON" : "Spin: OFF",
+                    autoSpin ? Color{ 56, 94, 146, 255 } : Color{ 34, 42, 60, 255 },
+                    { 76, 122, 186, 255 }, RAYWHITE, 13))
+                {
+                    autoSpin = !autoSpin;
+                }
+                if (uiButton({ rx + 14, ay + 86, 280, 34 }, TextFormat("VFX: %s  (Click Next)", GetSceneVfxName(curVfxKind)),
+                    { 30, 38, 56, 255 }, { 52, 66, 96, 255 }, { 255, 206, 148, 255 }, 12))
+                {
+                    curVfxKind = (curVfxKind + 1) % SVFX_COUNT;
+                    animMode = 2;
+                    studioVfx.Trigger(curVfxKind, false);
+                }
+
+                EndDrawing();
+            }
+            shaders.ClearPointLights();
+        }
+
+        studioVfx.Unload();
+        shadowMap.Unload();
+        if (dynPalTex.id > 0) UnloadTexture(dynPalTex);
+        for (auto& a : bodyAssets) a.Unload();
+        for (auto& a : hairAssets) a.Unload();
+        for (auto& a : headAccAssets) a.Unload();
+        for (auto& a : backAssets) a.Unload();
+        for (auto& a : wpnRAssets) a.Unload();
+        for (auto& a : offLAssets) a.Unload();
+        UnloadGlobalRenderCaches();
+        shaders.Unload();
+        CloseWindow();
+        return 0;
     }
 
     if (sceneMode)
@@ -885,10 +2629,12 @@ int main(int argc, char** argv)
             float animFrac = 0.0f;
         };
 
+        auto loadStart = std::chrono::steady_clock::now();
         std::ifstream sf(sceneFileArg);
         if (!sf)
         {
             std::cerr << "[ERROR] Failed to open scene file: " << sceneFileArg << "\n";
+            UnloadGlobalRenderCaches();
             shaders.Unload();
             CloseWindow();
             return 1;
@@ -911,6 +2657,7 @@ int main(int argc, char** argv)
         }
 
         std::unordered_map<std::string, LoadedAsset> cache;
+        std::vector<std::string> pathOrder;
         Vector3 minPt{ 1e9f, 1e9f, 1e9f };
         Vector3 maxPt{ -1e9f, -1e9f, -1e9f };
         for (const auto& si : insts)
@@ -931,15 +2678,104 @@ int main(int argc, char** argv)
                 {
                     std::cerr << "[ERROR] Failed to load scene GLB: " << p.string() << "\n";
                     for (auto& kv : cache) kv.second.Unload();
+                    UnloadGlobalRenderCaches();
                     shaders.Unload();
                     CloseWindow();
                     return 1;
                 }
                 // Scene GLBs are already world-normalized (1.0m tiles, grounded characters)
                 la.baseTransform = MatrixIdentity();
+                pathOrder.push_back(si.path);
                 cache.emplace(si.path, std::move(la));
             }
         }
+
+        // Build persistent GPU-instanced static batches + rigged instance list (100% lossless!)
+        // Heavy static meshes (>= 256 tris) with cardinal 90-deg rotations are grouped by (path, rotSlot)
+        // so 6-direction voxel face culling can skip 50% of triangles BEFORE the vertex shader executes!
+        struct StaticBatch
+        {
+            LoadedAsset* asset = nullptr;
+            bool uniformRotY = false;
+            float batchRotYDeg = 0.0f;
+            std::vector<float16> allPacked;
+            std::vector<Vector3> centers;
+            std::vector<float> radii;
+            PersistentInstanceBuffer fullBuf;
+            PersistentInstanceBuffer culledBuf;
+            std::vector<float16> visibleScratch;
+        };
+
+        std::unordered_map<std::string, size_t> batchIdxMap;
+        std::vector<StaticBatch> staticBatches;
+        std::vector<SceneInst> riggedInsts;
+        SceneWalkGrid walkGrid;
+        long long totalTris = 0;
+
+        for (const auto& si : insts)
+        {
+            LoadedAsset& a = cache[si.path];
+            totalTris += a.totalTriangles;
+            bool isRigged = (a.boneCount > 0 && a.animCount > 0);
+            walkGrid.RegisterInstance(si.path, si.x, si.y, si.z, isRigged);
+            if (isRigged)
+            {
+                riggedInsts.push_back(si);
+                continue;
+            }
+
+            // Detect cardinal 90-degree Y rotation for heavy static voxel meshes
+            bool uniformRot = false;
+            float normRot = std::fmod(std::fmod(si.rotY, 360.0f) + 360.0f, 360.0f);
+            int rotSlot = -1;
+            if (a.totalTriangles >= 256)
+            {
+                int q = static_cast<int>(std::round(normRot / 90.0f)) % 4;
+                float qDeg = q * 90.0f;
+                float diff = std::fabs(normRot - qDeg);
+                if (diff > 180.0f) diff = 360.0f - diff;
+                if (diff < 0.1f)
+                {
+                    uniformRot = true;
+                    rotSlot = q;
+                }
+            }
+
+            std::string batchKey = uniformRot ? (si.path + "#R" + std::to_string(rotSlot)) : si.path;
+            auto it = batchIdxMap.find(batchKey);
+            if (it == batchIdxMap.end())
+            {
+                size_t idx = staticBatches.size();
+                batchIdxMap.emplace(batchKey, idx);
+                StaticBatch sb;
+                sb.asset = &a;
+                sb.uniformRotY = uniformRot;
+                sb.batchRotYDeg = uniformRot ? (rotSlot * 90.0f) : 0.0f;
+                staticBatches.push_back(std::move(sb));
+                it = batchIdxMap.find(batchKey);
+            }
+            StaticBatch& sb = staticBatches[it->second];
+            Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+            Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+            Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+            Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+            Matrix full = MatrixMultiply(a.baseTransform, world);
+            sb.allPacked.push_back(MatrixToFloatV(full));
+            sb.centers.push_back(Vector3Transform(a.localCenter, full));
+            sb.radii.push_back(a.boundingRadius * si.scale + 0.15f);
+        }
+
+        for (auto& sb : staticBatches)
+        {
+            sb.fullBuf.UploadFloat16(sb.allPacked, false);
+        }
+
+        auto loadEnd = std::chrono::steady_clock::now();
+        double loadMs = std::chrono::duration<double, std::milli>(loadEnd - loadStart).count();
+        std::cout << "[SCENE LOAD] " << insts.size() << " instances (" << cache.size()
+                  << " unique GLBs -> " << staticBatches.size() << " static batches + "
+                  << riggedInsts.size() << " rigged) | " << totalTris << " tris | "
+                  << std::fixed << std::setprecision(1) << loadMs << " ms\n";
 
         Vector3 target = hasCamTargetArg
             ? camTargetArg
@@ -948,60 +2784,1141 @@ int main(int argc, char** argv)
         float ortho = (lineupOrtho > 0.1f) ? lineupOrtho : (span * 0.72f);
         Camera3D cam = MakeQuarterViewCamera(target, ortho, lineupCamYaw, lineupCamPitch);
 
-        RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
         shaders.SetLighting(true);
         shaders.SetCelShading(true);
 
-        long long totalTris = 0;
-        for (const auto& si : insts) totalTris += cache[si.path].totalTriangles;
-
-        std::string sub = subtitleArg;
-        if (sub.empty())
-        {
-            std::ostringstream oss;
-            oss << insts.size() << " instances (" << cache.size() << " unique GLBs) | "
-                << totalTris << " tris | Cel Quarter-View Diorama";
-            sub = oss.str();
-        }
-        std::string outPath = outPngArg.empty() ? (repoRoot / "outputs/renders/scene_capture.png").string() : outPngArg;
-        fs::create_directories(fs::path(outPath).parent_path());
-
-        BeginTextureMode(capRt);
-        ClearBackground({ 30, 38, 52, 255 });
-        BeginMode3D(cam);
-        for (const auto& si : insts)
-        {
-            LoadedAsset& a = cache[si.path];
-            bool useSkin = (a.boneCount > 0 && a.animCount > 0);
-            if (useSkin)
+        auto drawStaticBatches = [&](const Camera3D& activeCam, const CameraFrustum* frustum, bool faceCull, int& outDC, int& outVisInsts, long long& outVisTris) {
+            // 6-direction parallel face culling is exact for orthographic cameras; perspective cameras rely on hardware backface culling!
+            bool effectiveFaceCull = faceCull && (activeCam.projection == CAMERA_ORTHOGRAPHIC);
+            InstancedDrawPass pass;
+            pass.Begin(shaders.instancedStatic);
+            for (auto& sb : staticBatches)
             {
+                const int totalInBatch = static_cast<int>(sb.allPacked.size());
+                if (totalInBatch <= 0) continue;
+
+                const PersistentInstanceBuffer* useBuf = &sb.fullBuf;
+                int drawCount = totalInBatch;
+
+                if (frustum != nullptr)
+                {
+                    sb.visibleScratch.clear();
+                    if (sb.visibleScratch.capacity() < sb.allPacked.size())
+                    {
+                        sb.visibleScratch.reserve(sb.allPacked.size());
+                    }
+                    for (int k = 0; k < totalInBatch; ++k)
+                    {
+                        if (frustum->IntersectsSphere(sb.centers[k], sb.radii[k]))
+                        {
+                            sb.visibleScratch.push_back(sb.allPacked[k]);
+                        }
+                    }
+                    drawCount = static_cast<int>(sb.visibleScratch.size());
+                    if (drawCount <= 0) continue;
+                    if (drawCount < totalInBatch)
+                    {
+                        if (sb.culledBuf.Capacity() < totalInBatch) sb.culledBuf.Reserve(totalInBatch);
+                        sb.culledBuf.UploadFloat16(sb.visibleScratch, true);
+                        useBuf = &sb.culledBuf;
+                    }
+                }
+
+                LoadedAsset& a = *sb.asset;
+                uint8_t visMask = effectiveFaceCull ? VoxelFaceBuckets::ComputeVisibleMask(activeCam, sb.uniformRotY, sb.batchRotYDeg) : 0x7Fu;
+                for (int m = 0; m < a.model.meshCount; ++m)
+                {
+                    Material& mat = a.model.materials[a.model.meshMaterial[m]];
+                    const VoxelFaceBuckets* fb = (effectiveFaceCull && static_cast<size_t>(m) < a.faceBuckets.size() && a.faceBuckets[static_cast<size_t>(m)].valid)
+                        ? &a.faceBuckets[static_cast<size_t>(m)]
+                        : nullptr;
+                    int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
+                    outDC += issued;
+                    long long meshTris = (fb != nullptr) ? fb->CountVisibleTriangles(visMask) : a.model.meshes[m].triangleCount;
+                    outVisTris += static_cast<long long>(drawCount) * meshTris;
+                }
+                outVisInsts += drawCount;
+            }
+            pass.End();
+        };
+
+        auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1) {
+            for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri)
+            {
+                if (ri == skipRigIdx) continue;
+                const auto& si = riggedInsts[ri];
+                LoadedAsset& a = cache[si.path];
                 int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
                 int fc = std::max(1, a.anims[cIdx].frameCount);
-                int fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                int fr = 0;
+                if (animTimeSec >= 0.0f)
+                {
+                    fr = static_cast<int>(animTimeSec * 60.0f) % fc;
+                }
+                else
+                {
+                    fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                }
                 UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+                Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+                Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+                Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+                DrawAssetSingle(a, shaders, world, true);
+                outDC += a.model.meshCount;
+                ++outVisInsts;
+                outVisTris += a.totalTriangles;
             }
-            Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
-            Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
-            Matrix tr = MatrixTranslate(si.x, si.y, si.z);
-            // raymath MatrixMultiply(A, B) applies A then B (row-vector convention): scale -> rotate -> translate!
-            Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
-            DrawAssetSingle(a, shaders, world, useSkin);
+        };
+
+        auto drawLegacySingleAll = [&](int& outDC, int& outVisInsts, long long& outVisTris) {
+            for (const auto& si : insts)
+            {
+                LoadedAsset& a = cache[si.path];
+                bool useSkin = (a.boneCount > 0 && a.animCount > 0);
+                if (useSkin)
+                {
+                    int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
+                    int fc = std::max(1, a.anims[cIdx].frameCount);
+                    int fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                    UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                }
+                Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+                Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+                Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+                Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+                DrawAssetSingle(a, shaders, world, useSkin);
+                outDC += a.model.meshCount;
+                ++outVisInsts;
+                outVisTris += a.totalTriangles;
+            }
+        };
+
+        // Real-time 2048px Tracking Shadow Map + Unit-Focused Depth DoF + Scene Skill/Breath VFX
+        ShadowMapTarget shadowMap;
+        shadowMap.Load(2048);
+        DepthRenderTarget sceneRt;
+        sceneRt.Load(screenW, screenH);
+        SceneVfxController sceneVfx;
+        sceneVfx.Init();
+
+        auto defaultVfxForPath = [](const std::string& p) -> int {
+            std::string lp = p;
+            std::transform(lp.begin(), lp.end(), lp.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (lp.find("hilde") != std::string::npos) return SVFX_AZURE_CROSS;
+            if (lp.find("dragon") != std::string::npos) return SVFX_FIRE_BREATH;
+            return SVFX_BENITSUKI_SLASH;
+        };
+
+        auto isChestPath = [](const std::string& p) -> bool {
+            std::string lp = p;
+            std::transform(lp.begin(), lp.end(), lp.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            return lp.find("chest") != std::string::npos;
+        };
+
+        // Separate playable/character rigged units from interactive chests
+        std::vector<int> heroUnitIndices;
+        std::vector<int> chestIndices;
+        for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri)
+        {
+            if (isChestPath(riggedInsts[ri].path)) chestIndices.push_back(ri);
+            else heroUnitIndices.push_back(ri);
         }
-        EndMode3D();
+        if (heroUnitIndices.empty())
+        {
+            for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri) heroUnitIndices.push_back(ri);
+        }
 
-        DrawRectangle(14, 14, 860, 62, { 14, 18, 26, 210 });
-        DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
-        DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
-        EndTextureMode();
+        auto drawStaticShadowBatches = [&](const Camera3D& lcam, const OrthoFrustum& lfr) {
+            InstancedDrawPass pass;
+            pass.Begin(shaders.shadowDepthStatic);
+            for (auto& sb : staticBatches)
+            {
+                const int totalInBatch = static_cast<int>(sb.allPacked.size());
+                if (totalInBatch <= 0) continue;
 
-        Image img = LoadImageFromTexture(capRt.texture);
-        ImageFlipVertical(&img);
-        ExportImage(img, outPath.c_str());
-        UnloadImage(img);
-        std::cout << "[CAPTURE] Saved " << outPath << "\n";
+                sb.visibleScratch.clear();
+                if (sb.visibleScratch.capacity() < sb.allPacked.size()) sb.visibleScratch.reserve(sb.allPacked.size());
+                for (int k = 0; k < totalInBatch; ++k)
+                {
+                    if (lfr.IntersectsSphere(sb.centers[k], sb.radii[k]))
+                    {
+                        sb.visibleScratch.push_back(sb.allPacked[k]);
+                    }
+                }
+                int drawCount = static_cast<int>(sb.visibleScratch.size());
+                if (drawCount <= 0) continue;
+                const PersistentInstanceBuffer* useBuf = &sb.fullBuf;
+                if (drawCount < totalInBatch)
+                {
+                    if (sb.culledBuf.Capacity() < totalInBatch) sb.culledBuf.Reserve(totalInBatch);
+                    sb.culledBuf.UploadFloat16(sb.visibleScratch, true);
+                    useBuf = &sb.culledBuf;
+                }
 
-        UnloadRenderTexture(capRt);
+                LoadedAsset& a = *sb.asset;
+                // Only sun-facing voxel faces need to cast depth (cuts shadow pass tris by ~40-50%!)
+                uint8_t visMask = VoxelFaceBuckets::ComputeVisibleMask(lcam, sb.uniformRotY, sb.batchRotYDeg);
+                for (int m = 0; m < a.model.meshCount; ++m)
+                {
+                    Material& mat = a.model.materials[a.model.meshMaterial[m]];
+                    const VoxelFaceBuckets* fb = (static_cast<size_t>(m) < a.faceBuckets.size() && a.faceBuckets[static_cast<size_t>(m)].valid)
+                        ? &a.faceBuckets[static_cast<size_t>(m)]
+                        : nullptr;
+                    pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
+                }
+            }
+            pass.End();
+        };
+
+        auto renderShadowPass = [&](Vector3 focusCenter, float shadowSpan, float animTimeSec) {
+            if (!shadowMap.target.loaded) return;
+            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+            Camera3D lcam = shadowMap.BuildLightCamera(focusCenter, shaders.lightDirUnit, shadowSpan);
+            OrthoFrustum lfr = OrthoFrustum::FromCamera(lcam, shadowMap.size, shadowMap.size);
+
+            BeginTextureMode(shadowMap.target.rt);
+            rlClearScreenBuffers();
+            rlColorMask(false, false, false, false);
+            BeginMode3D(lcam);
+            // Capture exact OpenGL light VP matrix used by BeginMode3D (zero drift!)
+            shadowMap.lightVP = MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+            drawStaticShadowBatches(lcam, lfr);
+
+            // Rigged characters cast real-time animated shadows
+            int skinOn = 1;
+            SetShaderValue(shaders.shadowDepthSkin, shaders.shadowSkinUseLoc, &skinOn, SHADER_UNIFORM_INT);
+            for (const auto& si : riggedInsts)
+            {
+                LoadedAsset& a = cache[si.path];
+                int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
+                int fc = std::max(1, a.anims[cIdx].frameCount);
+                int fr = (animTimeSec >= 0.0f)
+                    ? (static_cast<int>(animTimeSec * 60.0f) % fc)
+                    : std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+                Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+                Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+                Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+                Matrix full = MatrixMultiply(a.baseTransform, world);
+                for (int m = 0; m < a.model.meshCount; ++m)
+                {
+                    Material mat = a.model.materials[a.model.meshMaterial[m]];
+                    mat.shader = shaders.shadowDepthSkin;
+                    DrawMesh(a.model.meshes[m], mat, full);
+                }
+            }
+            EndMode3D();
+            rlDrawRenderBatchActive();
+            rlColorMask(true, true, true, true);
+            EndTextureMode();
+        };
+
+        auto presentSceneWithDoF = [&](const DepthRenderTarget& srcRt, const Camera3D& activeCam, Vector3 focusWorld, int dofLvl, bool hazeOn, float zNear, float zFar, float overrideFocusDistM = -1.0f) {
+            float texel[2] = { 1.0f / static_cast<float>(srcRt.rt.texture.width), 1.0f / static_cast<float>(srcRt.rt.texture.height) };
+            int isPersp = (activeCam.projection == CAMERA_PERSPECTIVE) ? 1 : 0;
+            float fDistM = (overrideFocusDistM > 0.0f) ? overrideFocusDistM : ComputeFocusDistanceMeters(activeCam, focusWorld);
+            float fBand = 4.2f, fRange = 14.0f, maxBlur = 0.0f;
+            if (isPersp)
+            {
+                if (dofLvl == 1)      { fBand = 3.6f; fRange = 16.0f; maxBlur = 2.4f; }
+                else if (dofLvl == 2) { fBand = 2.6f; fRange = 12.0f; maxBlur = 4.2f; }
+                else if (dofLvl >= 3) { fBand = 1.8f; fRange =  8.5f; maxBlur = 6.5f; }
+            }
+            else
+            {
+                if (dofLvl == 1)      { fBand = 4.2f; fRange = 15.0f; maxBlur = 2.6f; }
+                else if (dofLvl == 2) { fBand = 3.0f; fRange = 11.5f; maxBlur = 4.6f; }
+                else if (dofLvl >= 3) { fBand = 2.2f; fRange =  8.5f; maxBlur = 7.2f; }
+            }
+            int hz = hazeOn ? 1 : 0;
+
+            SetShaderValue(shaders.dofPost, shaders.dofTexelLoc, texel, SHADER_UNIFORM_VEC2);
+            SetShaderValue(shaders.dofPost, shaders.dofLevelLoc, &dofLvl, SHADER_UNIFORM_INT);
+            SetShaderValue(shaders.dofPost, shaders.dofIsPerspLoc, &isPersp, SHADER_UNIFORM_INT);
+            SetShaderValue(shaders.dofPost, shaders.dofZNearLoc, &zNear, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofZFarLoc, &zFar, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFocusDistLoc, &fDistM, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFocusBandLoc, &fBand, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFocusRangeLoc, &fRange, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofMaxBlurLoc, &maxBlur, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofEnableHazeLoc, &hz, SHADER_UNIFORM_INT);
+
+            BeginShaderMode(shaders.dofPost);
+            rlActiveTextureSlot(1);
+            rlEnableTexture(srcRt.rt.depth.id);
+            rlActiveTextureSlot(0);
+            Rectangle srcRec = { 0.0f, 0.0f, static_cast<float>(srcRt.rt.texture.width), -static_cast<float>(srcRt.rt.texture.height) };
+            DrawTextureRec(srcRt.rt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
+            rlDrawRenderBatchActive();
+            rlActiveTextureSlot(1);
+            rlDisableTexture();
+            rlActiveTextureSlot(0);
+            EndShaderMode();
+        };
+
+        if (benchVfx)
+        {
+            struct TierBenchSpec
+            {
+                const char* label;
+                int vfxKind; // -1 = none
+                int cells;
+            };
+            static const TierBenchSpec kTiers[5] = {
+                { "baseline_no_vfx",   -1,                 0 },
+                { "oni_spear_lv1_1x3", SVFX_ONI_BURST_1X3, 3 },
+                { "oni_spear_lv2_3x3", SVFX_ONI_BURST_3X3, 9 },
+                { "oni_spear_lv3_5x5", SVFX_ONI_BURST_5X5, 25 },
+                { "oni_spear_lv4_9x9", SVFX_ONI_BURST_9X9, 81 }
+            };
+
+            int focusIdx = heroUnitIndices.empty()
+                ? -1
+                : heroUnitIndices[std::clamp(cliFocusUnit, 0, static_cast<int>(heroUnitIndices.size()) - 1)];
+            Vector3 heroFoot = (focusIdx >= 0)
+                ? Vector3{ riggedInsts[focusIdx].x, riggedInsts[focusIdx].y, riggedInsts[focusIdx].z }
+                : target;
+            Vector3 focusWorld = { heroFoot.x, heroFoot.y + 0.85f, heroFoot.z };
+            float heroYaw = (focusIdx >= 0) ? riggedInsts[focusIdx].rotY : 180.0f;
+
+            // Frame the entire 9x9 forward field cleanly so ALL spears are inside the viewport (true worst-case stress!)
+            float yr = heroYaw * DEG2RAD;
+            Vector3 fwd = { std::sin(yr), 0.0f, std::cos(yr) };
+            Vector3 benchTarget = hasCamTargetArg
+                ? camTargetArg
+                : Vector3Add(heroFoot, Vector3Add(Vector3Scale(fwd, 4.5f), { 0.0f, 0.5f, 0.0f }));
+            float benchOrtho = (lineupOrtho > 0.1f) ? lineupOrtho : 13.5f;
+            Camera3D bCam = MakeQuarterViewCamera(benchTarget, benchOrtho, lineupCamYaw, lineupCamPitch);
+            shaders.SetCaveMood(cliCaveMood);
+            Color bgCol = cliCaveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
+
+            for (const auto& tier : kTiers)
+            {
+                const int warmup = 18;
+                const int measure = 150;
+                std::vector<double> frameMs;
+                frameMs.reserve(measure);
+                int peakVox = 0;
+                long long sumVox = 0;
+                int peakVfxDC = 0;
+                int lastSceneDC = 0;
+                int peakGlows = 0;
+
+                if (tier.vfxKind >= 0)
+                {
+                    sceneVfx.Trigger(tier.vfxKind, true, 202612u);
+                }
+                else
+                {
+                    sceneVfx.Stop();
+                }
+
+                WaitGpuFinish();
+                auto prev = std::chrono::steady_clock::now();
+                for (int it = 0; it < warmup + measure && !WindowShouldClose(); ++it)
+                {
+                    int dc = 0, vis = 0;
+                    long long tris = 0;
+                    const float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
+                    const float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
+
+                    if (tier.vfxKind >= 0)
+                    {
+                        sceneVfx.Step(1.0f / 60.0f, heroFoot, heroYaw);
+                        shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
+                                               sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+                    }
+                    else
+                    {
+                        shaders.ClearPointLights();
+                    }
+
+                    renderShadowPass(bCam.target, std::clamp(bCam.fovy * 1.65f, 18.0f, 44.0f), -1.0f);
+                    shaders.SetShadowEnabled(true);
+                    shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+
+                    rlSetClipPlanes(zNear, zFar);
+                    BeginTextureMode(sceneRt.rt);
+                    ClearBackground(bgCol);
+                    BeginMode3D(bCam);
+                    CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                    drawStaticBatches(bCam, &cfr, true, dc, vis, tris);
+                    drawRiggedInsts(-1.0f, dc, vis, tris);
+                    if (tier.vfxKind >= 0)
+                    {
+                        sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
+                    }
+                    EndMode3D();
+                    EndTextureMode();
+
+                    rlActiveTextureSlot(1);
+                    rlDisableTexture();
+                    rlActiveTextureSlot(0);
+
+                    BeginDrawing();
+                    ClearBackground(bgCol);
+                    presentSceneWithDoF(sceneRt, bCam, focusWorld, 2, true, zNear, zFar);
+                    DrawRectangle(14, 14, 840, 56, { 14, 18, 26, 220 });
+                    DrawText(TextFormat("VFX STRESS BENCH: %s (%d cells) | VFX Vox: %d (%d DC)",
+                        tier.label, tier.cells, sceneVfx.activeVoxelCount, sceneVfx.lastDrawCalls), 24, 22, 18, RAYWHITE);
+                    DrawText(TextFormat("Total DC: %d | Glows: %d | FPS: %d | Full Shadow+DoF+Haze",
+                        dc + sceneVfx.lastDrawCalls, sceneVfx.lastGlowCount, GetFPS()), 24, 46, 15, { 150, 225, 185, 255 });
+                    EndDrawing();
+                    WaitGpuFinish();
+
+                    auto now = std::chrono::steady_clock::now();
+                    double ms = std::chrono::duration<double, std::milli>(now - prev).count();
+                    prev = now;
+                    lastSceneDC = dc;
+                    if (it >= warmup)
+                    {
+                        frameMs.push_back(ms);
+                        peakVox = std::max(peakVox, sceneVfx.activeVoxelCount);
+                        sumVox += sceneVfx.activeVoxelCount;
+                        peakVfxDC = std::max(peakVfxDC, sceneVfx.lastDrawCalls);
+                        peakGlows = std::max(peakGlows, sceneVfx.lastGlowCount);
+                    }
+                }
+
+                double sum = std::accumulate(frameMs.begin(), frameMs.end(), 0.0);
+                double avgMs = frameMs.empty() ? 0.0 : (sum / frameMs.size());
+                double avgFps = (avgMs > 1e-6) ? (1000.0 / avgMs) : 0.0;
+                std::sort(frameMs.begin(), frameMs.end());
+                double p95Ms = frameMs.empty() ? 0.0 : frameMs[std::min(frameMs.size() - 1, static_cast<size_t>(frameMs.size() * 0.95))];
+                size_t worstN = std::max<size_t>(1, frameMs.size() / 100);
+                double worstSum = 0.0;
+                for (size_t k = frameMs.size() - worstN; k < frameMs.size(); ++k) worstSum += frameMs[k];
+                double p01LowFps = (worstSum > 1e-6) ? (1000.0 / (worstSum / worstN)) : 0.0;
+                double avgVox = frameMs.empty() ? 0.0 : (static_cast<double>(sumVox) / frameMs.size());
+
+                std::cout << "[VFX BENCH] " << std::left << std::setw(18) << tier.label
+                          << " | cells=" << std::setw(2) << tier.cells
+                          << " | peakVox=" << std::setw(4) << peakVox
+                          << " | avgVox=" << std::fixed << std::setprecision(0) << std::setw(4) << avgVox
+                          << " | vfxDC=" << peakVfxDC
+                          << " | totalDC=" << (lastSceneDC + peakVfxDC)
+                          << " | glows=" << std::setw(2) << peakGlows
+                          << " | avgFPS=" << std::setprecision(1) << avgFps
+                          << " | 1%low=" << p01LowFps
+                          << " | avgMs=" << std::setprecision(2) << avgMs
+                          << " | p95Ms=" << p95Ms << "\n";
+            }
+            shaders.SetCaveMood(false);
+            shaders.SetShadowEnabled(false);
+            shaders.ClearPointLights();
+        }
+        else if (benchScene)
+        {
+            auto runSceneBench = [&](const char* label, const Camera3D& bCam, bool useInstancing, bool useFaceCull, bool useFrustum, bool useFullFx) -> double {
+                const int warmup = 20;
+                const int measure = 180;
+                std::vector<double> frameMs;
+                frameMs.reserve(measure);
+                int lastDC = 0, lastVis = 0;
+                long long lastTris = 0;
+
+                Vector3 focusPos = target;
+                float casterYaw = 90.0f;
+                if (!heroUnitIndices.empty())
+                {
+                    const auto& h0 = riggedInsts[heroUnitIndices[0]];
+                    focusPos = { h0.x, h0.y + 0.85f, h0.z };
+                    casterYaw = h0.rotY;
+                }
+                if (useFullFx)
+                {
+                    sceneVfx.SimulateToFraction(
+                        heroUnitIndices.empty() ? target : Vector3{ riggedInsts[heroUnitIndices[0]].x, riggedInsts[heroUnitIndices[0]].y, riggedInsts[heroUnitIndices[0]].z },
+                        casterYaw, 0.50f, SVFX_BENITSUKI_SLASH);
+                }
+
+                WaitGpuFinish();
+                auto prev = std::chrono::steady_clock::now();
+                for (int it = 0; it < warmup + measure && !WindowShouldClose(); ++it)
+                {
+                    int dc = 0, vis = 0;
+                    long long tris = 0;
+                    const float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
+                    const float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
+
+                    if (useFullFx)
+                    {
+                        sceneVfx.Step(1.0f / 60.0f,
+                            heroUnitIndices.empty() ? target : Vector3{ riggedInsts[heroUnitIndices[0]].x, riggedInsts[heroUnitIndices[0]].y, riggedInsts[heroUnitIndices[0]].z },
+                            casterYaw);
+                        shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
+                                               sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+                        renderShadowPass(bCam.target, std::clamp(bCam.fovy * 1.65f, 18.0f, 44.0f), -1.0f);
+                        shaders.SetShadowEnabled(true);
+                        shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+
+                        rlSetClipPlanes(zNear, zFar);
+                        BeginTextureMode(sceneRt.rt);
+                        ClearBackground({ 30, 38, 52, 255 });
+                        BeginMode3D(bCam);
+                        CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                        drawStaticBatches(bCam, useFrustum ? &cfr : nullptr, useFaceCull, dc, vis, tris);
+                        drawRiggedInsts(-1.0f, dc, vis, tris);
+                        sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
+                        EndMode3D();
+                        EndTextureMode();
+
+                        rlActiveTextureSlot(1);
+                        rlDisableTexture();
+                        rlActiveTextureSlot(0);
+
+                        BeginDrawing();
+                        ClearBackground({ 30, 38, 52, 255 });
+                        presentSceneWithDoF(sceneRt, bCam, focusPos, 2, true, zNear, zFar);
+                        DrawRectangle(14, 14, 760, 56, { 14, 18, 26, 215 });
+                        DrawText(TextFormat("SCENE BENCH: %s | DC=%d | Vis=%d/%d", label, dc, vis, static_cast<int>(insts.size())), 24, 22, 18, RAYWHITE);
+                        DrawText(TextFormat("Submitted Tris: %lld | FPS: %d | Shadow+DoF+VFX", tris, GetFPS()), 24, 46, 15, { 150, 225, 185, 255 });
+                        EndDrawing();
+                    }
+                    else
+                    {
+                        shaders.SetShadowEnabled(false);
+                        shaders.ClearPointLights();
+                        rlSetClipPlanes(zNear, zFar);
+                        BeginDrawing();
+                        ClearBackground({ 30, 38, 52, 255 });
+                        BeginMode3D(bCam);
+                        if (useInstancing)
+                        {
+                            CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                            drawStaticBatches(bCam, useFrustum ? &cfr : nullptr, useFaceCull, dc, vis, tris);
+                            drawRiggedInsts(-1.0f, dc, vis, tris);
+                        }
+                        else
+                        {
+                            drawLegacySingleAll(dc, vis, tris);
+                        }
+                        EndMode3D();
+                        DrawRectangle(14, 14, 720, 56, { 14, 18, 26, 215 });
+                        DrawText(TextFormat("SCENE BENCH: %s | DC=%d | Vis=%d/%d", label, dc, vis, static_cast<int>(insts.size())), 24, 22, 18, RAYWHITE);
+                        DrawText(TextFormat("Submitted Tris: %lld | FPS: %d", tris, GetFPS()), 24, 46, 15, { 150, 225, 185, 255 });
+                        EndDrawing();
+                    }
+                    WaitGpuFinish();
+
+                    auto now = std::chrono::steady_clock::now();
+                    double ms = std::chrono::duration<double, std::milli>(now - prev).count();
+                    prev = now;
+                    lastDC = dc;
+                    lastVis = vis;
+                    lastTris = tris;
+                    if (it >= warmup) frameMs.push_back(ms);
+                }
+                shaders.SetShadowEnabled(false);
+                shaders.ClearPointLights();
+
+                double sum = std::accumulate(frameMs.begin(), frameMs.end(), 0.0);
+                double avgMs = frameMs.empty() ? 0.0 : (sum / frameMs.size());
+                double avgFps = (avgMs > 1e-6) ? (1000.0 / avgMs) : 0.0;
+                std::sort(frameMs.begin(), frameMs.end());
+                double p95Ms = frameMs.empty() ? 0.0 : frameMs[std::min(frameMs.size() - 1, static_cast<size_t>(frameMs.size() * 0.95))];
+                size_t worstN = std::max<size_t>(1, frameMs.size() / 100);
+                double worstSum = 0.0;
+                for (size_t k = frameMs.size() - worstN; k < frameMs.size(); ++k) worstSum += frameMs[k];
+                double p01LowFps = (worstSum > 1e-6) ? (1000.0 / (worstSum / worstN)) : 0.0;
+
+                std::cout << "[SCENE BENCH] " << std::left << std::setw(32) << label
+                          << " | DC=" << std::setw(4) << lastDC
+                          << " | vis=" << lastVis << "/" << insts.size()
+                          << " | tris=" << lastTris
+                          << " | avgFPS=" << std::fixed << std::setprecision(1) << avgFps
+                          << " | 1%low=" << p01LowFps
+                          << " | avgMs=" << std::setprecision(3) << avgMs
+                          << " | p95Ms=" << p95Ms << "\n";
+                return avgMs;
+            };
+
+            double legacyMs = runSceneBench("legacy_single_draw", cam, false, false, false, false);
+            double instMs = runSceneBench("persistent_instanced", cam, true, false, false, false);
+            double faceMs = runSceneBench("instanced_6dir_face_cull", cam, true, true, false, false);
+            Camera3D closeCam = MakeQuarterViewCamera(target, std::min(ortho, 9.5f), lineupCamYaw, lineupCamPitch);
+            double culledMs = runSceneBench("inst_face_frustum_zoom", closeCam, true, true, true, false);
+            double fullFxMs = runSceneBench("full_shadow_dof_vfx_zoom", closeCam, true, true, true, true);
+            std::cout << "[SCENE BENCH SUMMARY] inst_speedup=" << std::fixed << std::setprecision(2)
+                      << (instMs > 1e-6 ? legacyMs / instMs : 0.0) << "x"
+                      << " | face_cull_speedup=" << (faceMs > 1e-6 ? legacyMs / faceMs : 0.0) << "x"
+                      << " | closeup_speedup=" << (culledMs > 1e-6 ? legacyMs / culledMs : 0.0) << "x"
+                      << " | full_fx_speedup=" << (fullFxMs > 1e-6 ? legacyMs / fullFxMs : 0.0) << "x\n";
+        }
+        else if (!outPngArg.empty())
+        {
+            RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
+            std::string sub = subtitleArg;
+            int vfxKind = ParseSceneVfxKind(vfxModeArg);
+            int focusIdx = heroUnitIndices.empty()
+                ? -1
+                : heroUnitIndices[std::clamp(cliFocusUnit, 0, static_cast<int>(heroUnitIndices.size()) - 1)];
+            Vector3 heroFoot = (focusIdx >= 0)
+                ? Vector3{ riggedInsts[focusIdx].x, riggedInsts[focusIdx].y, riggedInsts[focusIdx].z }
+                : target;
+            Vector3 focusWorld = { heroFoot.x, heroFoot.y + 0.85f, heroFoot.z };
+            float heroYaw = (focusIdx >= 0) ? riggedInsts[focusIdx].rotY : 180.0f;
+
+            Camera3D capCam = cam;
+            float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
+            float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
+            int skipRig = -1;
+            float overrideDofDist = -1.0f;
+            if (cliCamMode == 1)
+            {
+                capCam = MakeTpsCamera(heroFoot, heroYaw + 12.0f, 22.0f, 5.2f);
+                zNear = 0.10f; zFar = 220.0f;
+            }
+            else if (cliCamMode == 2)
+            {
+                capCam = MakeFpsCamera(heroFoot, heroYaw, -4.0f);
+                zNear = 0.08f; zFar = 180.0f;
+                skipRig = focusIdx;
+                overrideDofDist = 4.6f;
+            }
+
+            shaders.SetCaveMood(cliCaveMood);
+            Color bgCol = cliCaveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
+
+            if (vfxKind >= 0)
+            {
+                sceneVfx.SimulateToFraction(heroFoot, heroYaw, cliVfxFrac, vfxKind);
+                shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
+                                       sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+            }
+            else if (cliCaveMood)
+            {
+                shaders.SetPointLights(
+                    { focusWorld.x, focusWorld.y + 1.1f, focusWorld.z }, { 1.0f, 0.74f, 0.42f }, 2.2f,
+                    { capCam.target.x, capCam.target.y + 1.8f, capCam.target.z }, { 0.42f, 0.78f, 1.0f }, 1.25f);
+            }
+            if (cliShadow)
+            {
+                float sSpan = (cliCamMode == 0) ? std::clamp(capCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
+                renderShadowPass(cliCamMode == 0 ? capCam.target : heroFoot, sSpan, -1.0f);
+                shaders.SetShadowEnabled(true);
+                shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+            }
+            else
+            {
+                shaders.SetShadowEnabled(false);
+            }
+
+            if (sub.empty())
+            {
+                static const char* kCamModeNames[3] = { "Quarter-View", "TPS Follow", "FPS Eye-Level" };
+                std::ostringstream oss;
+                oss << insts.size() << " instances | " << totalTris << " tris | " << kCamModeNames[cliCamMode];
+                if (cliShadow) oss << " | Shadow";
+                if (cliDofLevel > 0) oss << " | DoF L" << cliDofLevel;
+                if (vfxKind >= 0) oss << " | VFX: " << GetSceneVfxName(vfxKind);
+                sub = oss.str();
+            }
+            fs::create_directories(fs::path(outPngArg).parent_path());
+
+            int dc = 0, vis = 0;
+            long long visTris = 0;
+            bool needPost = (cliDofLevel > 0 || cliHaze);
+
+            rlSetClipPlanes(zNear, zFar);
+            BeginTextureMode(needPost ? sceneRt.rt : capRt);
+            ClearBackground(bgCol);
+            BeginMode3D(capCam);
+            CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+            drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris);
+            drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
+            if (vfxKind >= 0)
+            {
+                sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, capCam);
+            }
+            EndMode3D();
+            if (!needPost)
+            {
+                DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
+                DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
+                DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
+            }
+            EndTextureMode();
+            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+
+            if (cliShadow)
+            {
+                rlActiveTextureSlot(1);
+                rlDisableTexture();
+                rlActiveTextureSlot(0);
+            }
+
+            if (needPost)
+            {
+                BeginTextureMode(capRt);
+                ClearBackground(bgCol);
+                Vector3 dofAnchor = (cliCamMode == 0 && Vector3Distance(capCam.target, focusWorld) > 10.0f) ? capCam.target : focusWorld;
+                presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
+                DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
+                DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
+                DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
+                EndTextureMode();
+            }
+
+            shaders.SetCaveMood(false);
+            shaders.SetShadowEnabled(false);
+            shaders.ClearPointLights();
+
+            Image img = LoadImageFromTexture(capRt.texture);
+            ImageFlipVertical(&img);
+            ExportImage(img, outPngArg.c_str());
+            UnloadImage(img);
+            std::cout << "[CAPTURE] Saved " << outPngArg << " (DC=" << dc
+                      << ", vfx_vox=" << sceneVfx.activeVoxelCount
+                      << ", vfx_dc=" << sceneVfx.lastDrawCalls
+                      << ", submitted_tris=" << visTris << "/" << totalTris << ")\n";
+            UnloadRenderTexture(capRt);
+        }
+        else
+        {
+            // Interactive Playable Exploration Mode:
+            // - WASD/Arrows move the active character (+ Shift dash, automatic stair climbing & collision, partner AI follow!)
+            // - [P] cycles Camera Mode: Quarter-View (Ortho) -> TPS Over-Shoulder -> FPS Eye-Level!
+            // - Unit-Tracking DoF + 2048px Tracking Shadow Map + Cave/Day Mood + 8 Unit/Dragon VFX + Chests!
+            int camMode = cliCamMode; // 0=Quarter, 1=TPS, 2=FPS
+            int heroSlot = heroUnitIndices.empty() ? -1 : std::clamp(cliFocusUnit, 0, static_cast<int>(heroUnitIndices.size()) - 1);
+            int focusUnitIdx = (heroSlot >= 0) ? heroUnitIndices[heroSlot] : -1;
+
+            Vector3 curTarget = (focusUnitIdx >= 0)
+                ? Vector3{ riggedInsts[focusUnitIdx].x, riggedInsts[focusUnitIdx].y + 0.7f, riggedInsts[focusUnitIdx].z }
+                : target;
+            float curOrtho = ortho;
+            float curYaw = lineupCamYaw;
+            float curPitch = lineupCamPitch;
+            float viewYaw = (focusUnitIdx >= 0) ? riggedInsts[focusUnitIdx].rotY : 180.0f;
+            float tpsPitch = 22.0f;
+            float tpsDist = 5.2f;
+            float fpsPitch = -4.0f;
+            bool quarterFreePan = false;
+
+            bool useInstancing = true;
+            bool useFaceCull = true;
+            bool useCulling = true;
+            bool lightingOn = true;
+            bool celOn = true;
+            bool shadowOn = true;
+            int dofLevel = 2; // 0=OFF, 1=Low, 2=Mid, 3=High
+            bool hazeOn = true;
+            bool caveMood = cliCaveMood;
+            bool chestsOpened = false;
+            bool uncappedFps = false;
+
+            int curVfxKind = (ParseSceneVfxKind(vfxModeArg) >= 0)
+                ? ParseSceneVfxKind(vfxModeArg)
+                : ((focusUnitIdx >= 0) ? defaultVfxForPath(riggedInsts[focusUnitIdx].path) : SVFX_BENITSUKI_SLASH);
+            bool vfxOn = (ParseSceneVfxKind(vfxModeArg) >= 0);
+            if (vfxOn) sceneVfx.Trigger(curVfxKind, true);
+            shaders.SetCaveMood(caveMood);
+
+            float animT = 0.0f;
+            float attackTimer = 0.0f;
+
+            while (!WindowShouldClose())
+            {
+                float dt = std::min(GetFrameTime(), 0.05f);
+                animT += dt;
+                if (attackTimer > 0.0f) attackTimer = std::max(0.0f, attackTimer - dt);
+
+                if (IsKeyPressed(KEY_P))
+                {
+                    camMode = (camMode + 1) % 3;
+                    quarterFreePan = false;
+                    if (focusUnitIdx >= 0 && (camMode == 1 || camMode == 2))
+                    {
+                        viewYaw = riggedInsts[focusUnitIdx].rotY;
+                    }
+                }
+                if (IsKeyPressed(KEY_I)) useInstancing = !useInstancing;
+                if (IsKeyPressed(KEY_C)) useFaceCull = !useFaceCull;
+                if (IsKeyPressed(KEY_F)) useCulling = !useCulling;
+                if (IsKeyPressed(KEY_L)) { lightingOn = !lightingOn; shaders.SetLighting(lightingOn); }
+                if (IsKeyPressed(KEY_T)) { celOn = !celOn; shaders.SetCelShading(celOn); }
+                if (IsKeyPressed(KEY_G)) shadowOn = !shadowOn;
+                if (IsKeyPressed(KEY_D)) dofLevel = (dofLevel + 1) % 4;
+                if (IsKeyPressed(KEY_H)) hazeOn = !hazeOn;
+                if (IsKeyPressed(KEY_M)) { caveMood = !caveMood; shaders.SetCaveMood(caveMood); }
+                if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; SetTargetFPS(uncappedFps ? 0 : 60); }
+
+                if (IsKeyPressed(KEY_O) && !chestIndices.empty())
+                {
+                    // Toggle nearby chest (< 2.4m) if standing next to one, else toggle all chests!
+                    int nearCi = -1;
+                    if (focusUnitIdx >= 0)
+                    {
+                        float bestD = 2.4f;
+                        const auto& h = riggedInsts[focusUnitIdx];
+                        for (int ci : chestIndices)
+                        {
+                            float d = std::hypot(riggedInsts[ci].x - h.x, riggedInsts[ci].z - h.z);
+                            if (d < bestD) { bestD = d; nearCi = ci; }
+                        }
+                    }
+                    if (nearCi >= 0)
+                    {
+                        riggedInsts[nearCi].clip = (riggedInsts[nearCi].clip == 2) ? 0 : 2;
+                    }
+                    else
+                    {
+                        chestsOpened = !chestsOpened;
+                        for (int ci : chestIndices) riggedInsts[ci].clip = chestsOpened ? 2 : 0;
+                    }
+                }
+
+                if (IsKeyPressed(KEY_TAB) && !heroUnitIndices.empty())
+                {
+                    heroSlot = (heroSlot + 1) % static_cast<int>(heroUnitIndices.size());
+                    focusUnitIdx = heroUnitIndices[heroSlot];
+                    curVfxKind = defaultVfxForPath(riggedInsts[focusUnitIdx].path);
+                    viewYaw = riggedInsts[focusUnitIdx].rotY;
+                    quarterFreePan = false;
+                    if (vfxOn) sceneVfx.Trigger(curVfxKind, true);
+                }
+                auto triggerOniTier = [&](int tierKind) {
+                    curVfxKind = tierKind;
+                    vfxOn = true;
+                    sceneVfx.Trigger(curVfxKind, true);
+                    attackTimer = 0.85f;
+                    if (focusUnitIdx >= 0) riggedInsts[focusUnitIdx].clip = 2;
+                };
+                if (IsKeyPressed(KEY_ONE))   triggerOniTier(SVFX_ONI_BURST_1X3);
+                if (IsKeyPressed(KEY_TWO))   triggerOniTier(SVFX_ONI_BURST_3X3);
+                if (IsKeyPressed(KEY_THREE)) triggerOniTier(SVFX_ONI_BURST_5X5);
+                if (IsKeyPressed(KEY_FOUR))  triggerOniTier(SVFX_ONI_BURST_9X9);
+
+                if (IsKeyPressed(KEY_V))
+                {
+                    vfxOn = !vfxOn;
+                    if (vfxOn) sceneVfx.Trigger(curVfxKind, true);
+                    else sceneVfx.Stop();
+                }
+                if (IsKeyPressed(KEY_B))
+                {
+                    curVfxKind = (curVfxKind + 1) % SVFX_COUNT;
+                    vfxOn = true;
+                    sceneVfx.Trigger(curVfxKind, true);
+                }
+                if (IsKeyPressed(KEY_SPACE))
+                {
+                    vfxOn = true;
+                    sceneVfx.Trigger(curVfxKind, false);
+                    attackTimer = 0.85f;
+                    if (focusUnitIdx >= 0) riggedInsts[focusUnitIdx].clip = 2;
+                }
+                if (IsKeyPressed(KEY_R))
+                {
+                    quarterFreePan = false;
+                    curOrtho = ortho;
+                    curYaw = lineupCamYaw;
+                    curPitch = lineupCamPitch;
+                    tpsDist = 5.2f; tpsPitch = 22.0f; fpsPitch = -4.0f;
+                    if (focusUnitIdx >= 0)
+                    {
+                        curTarget = { riggedInsts[focusUnitIdx].x, riggedInsts[focusUnitIdx].y + 0.7f, riggedInsts[focusUnitIdx].z };
+                        viewYaw = riggedInsts[focusUnitIdx].rotY;
+                    }
+                }
+                if (IsKeyPressed(KEY_F12)) TakeScreenshot("quarter_scene_shot.png");
+
+                // Camera rotation & zoom inputs (mode-aware!)
+                Vector2 mDelta = GetMouseDelta();
+                if (camMode == 0)
+                {
+                    if (IsKeyDown(KEY_Q)) curYaw -= 65.0f * dt;
+                    if (IsKeyDown(KEY_E)) curYaw += 65.0f * dt;
+                    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+                    {
+                        curYaw -= mDelta.x * 0.35f;
+                        curPitch = std::clamp(curPitch + mDelta.y * 0.25f, 14.0f, 80.0f);
+                    }
+                    if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT) || IsMouseButtonDown(MOUSE_BUTTON_MIDDLE))
+                    {
+                        quarterFreePan = true;
+                        float yr = curYaw * DEG2RAD;
+                        Vector3 fwdQ = { -std::sin(yr), 0.0f, -std::cos(yr) };
+                        Vector3 rightQ = { std::cos(yr), 0.0f, -std::sin(yr) };
+                        float dragScale = curOrtho / static_cast<float>(screenH);
+                        curTarget = Vector3Subtract(curTarget, Vector3Scale(rightQ, mDelta.x * dragScale));
+                        curTarget = Vector3Add(curTarget, Vector3Scale(fwdQ, mDelta.y * dragScale / std::max(0.25f, std::sin(curPitch * DEG2RAD))));
+                    }
+                    float wheel = GetMouseWheelMove();
+                    if (std::fabs(wheel) > 0.001f) curOrtho = std::clamp(curOrtho * (1.0f - wheel * 0.1f), 2.5f, 95.0f);
+                }
+                else if (camMode == 1)
+                {
+                    if (IsKeyDown(KEY_Q)) viewYaw += 85.0f * dt;
+                    if (IsKeyDown(KEY_E)) viewYaw -= 85.0f * dt;
+                    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+                    {
+                        viewYaw -= mDelta.x * 0.35f;
+                        tpsPitch = std::clamp(tpsPitch + mDelta.y * 0.25f, 6.0f, 68.0f);
+                    }
+                    float wheel = GetMouseWheelMove();
+                    if (std::fabs(wheel) > 0.001f) tpsDist = std::clamp(tpsDist * (1.0f - wheel * 0.1f), 2.2f, 16.0f);
+                }
+                else // FPS Eye-Level
+                {
+                    if (IsKeyDown(KEY_Q)) viewYaw += 90.0f * dt;
+                    if (IsKeyDown(KEY_E)) viewYaw -= 90.0f * dt;
+                    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+                    {
+                        viewYaw -= mDelta.x * 0.32f;
+                        fpsPitch = std::clamp(fpsPitch - mDelta.y * 0.24f, -45.0f, 55.0f);
+                    }
+                }
+
+                // WASD / Arrow keys: Move the active character! (or pan free camera if no hero exists)
+                float inF = (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP) ? 1.0f : 0.0f) - (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN) ? 1.0f : 0.0f);
+                float inR = (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT) ? 1.0f : 0.0f) - (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT) ? 1.0f : 0.0f);
+                bool heroMoved = false;
+
+                Vector3 moveFwd{}, moveRight{};
+                if (camMode == 0)
+                {
+                    float yr = curYaw * DEG2RAD;
+                    moveFwd = { -std::sin(yr), 0.0f, -std::cos(yr) };
+                    moveRight = { std::cos(yr), 0.0f, -std::sin(yr) };
+                }
+                else
+                {
+                    float yr = viewYaw * DEG2RAD;
+                    moveFwd = { std::sin(yr), 0.0f, std::cos(yr) };
+                    moveRight = { -std::cos(yr), 0.0f, std::sin(yr) };
+                }
+
+                if (focusUnitIdx >= 0)
+                {
+                    auto& hero = riggedInsts[focusUnitIdx];
+                    if (std::fabs(inF) > 0.01f || std::fabs(inR) > 0.01f)
+                    {
+                        Vector3 dir = Vector3Add(Vector3Scale(moveFwd, inF), Vector3Scale(moveRight, inR));
+                        float dlen = Vector3Length(dir);
+                        if (dlen > 1e-4f)
+                        {
+                            dir = Vector3Scale(dir, 1.0f / dlen);
+                            float speed = (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) ? 6.2f : 3.6f;
+                            heroMoved = walkGrid.TryMove(hero.x, hero.z, hero.y, dir.x * speed * dt, dir.z * speed * dt, dt);
+                            if (camMode != 2)
+                            {
+                                float targetYaw = std::atan2(dir.x, dir.z) * RAD2DEG;
+                                hero.rotY = LerpAngleDeg(hero.rotY, targetYaw, dt * 14.0f);
+                            }
+                            quarterFreePan = false;
+                        }
+                    }
+                    if (camMode == 2)
+                    {
+                        hero.rotY = viewYaw;
+                    }
+                    // Automatic animation state machine (Attack > Walk > Idle)
+                    if (attackTimer > 0.0f) hero.clip = 2;
+                    else hero.clip = heroMoved ? 1 : 0;
+
+                    // Partner AI Follow: other party heroes smoothly follow behind the active leader!
+                    for (int hi : heroUnitIndices)
+                    {
+                        if (hi == focusUnitIdx) continue;
+                        auto& ally = riggedInsts[hi];
+                        float hRad = hero.rotY * DEG2RAD;
+                        float goalX = hero.x - std::sin(hRad) * 1.35f;
+                        float goalZ = hero.z - std::cos(hRad) * 1.35f;
+                        float dx = goalX - ally.x;
+                        float dz = goalZ - ally.z;
+                        float dist = std::hypot(dx, dz);
+                        if (dist > 0.55f)
+                        {
+                            float spd = std::min(5.8f, 2.4f + dist * 1.3f);
+                            bool aMoved = walkGrid.TryMove(ally.x, ally.z, ally.y, (dx / dist) * spd * dt, (dz / dist) * spd * dt, dt);
+                            if (aMoved)
+                            {
+                                float aYaw = std::atan2(dx, dz) * RAD2DEG;
+                                ally.rotY = LerpAngleDeg(ally.rotY, aYaw, dt * 10.0f);
+                                ally.clip = 1;
+                            }
+                            else
+                            {
+                                ally.clip = 0;
+                            }
+                        }
+                        else
+                        {
+                            ally.clip = 0;
+                        }
+                    }
+
+                    // Quarter-View camera smoothly tracks the moving character (unless user right-dragged to peek elsewhere)
+                    if (camMode == 0 && !quarterFreePan)
+                    {
+                        Vector3 desired = { hero.x, hero.y + 0.7f, hero.z };
+                        float followK = std::min(1.0f, dt * 7.5f);
+                        curTarget = Vector3Lerp(curTarget, desired, followK);
+                    }
+                }
+                else
+                {
+                    float panSpeed = curOrtho * 0.55f * dt;
+                    curTarget = Vector3Add(curTarget, Vector3Scale(moveFwd, inF * panSpeed));
+                    curTarget = Vector3Add(curTarget, Vector3Scale(moveRight, inR * panSpeed));
+                }
+
+                // Build active camera & clip planes for the selected view mode
+                Vector3 heroFoot = (focusUnitIdx >= 0)
+                    ? Vector3{ riggedInsts[focusUnitIdx].x, riggedInsts[focusUnitIdx].y, riggedInsts[focusUnitIdx].z }
+                    : curTarget;
+                Vector3 focusWorld = { heroFoot.x, heroFoot.y + 0.85f, heroFoot.z };
+                float casterYaw = (focusUnitIdx >= 0) ? riggedInsts[focusUnitIdx].rotY : viewYaw;
+
+                Camera3D liveCam{};
+                float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
+                float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
+                int skipRig = -1;
+                float overrideDofDist = -1.0f;
+
+                if (camMode == 0)
+                {
+                    liveCam = MakeQuarterViewCamera(curTarget, curOrtho, curYaw, curPitch);
+                }
+                else if (camMode == 1)
+                {
+                    liveCam = MakeTpsCamera(heroFoot, viewYaw, tpsPitch, tpsDist);
+                    zNear = 0.10f; zFar = 220.0f;
+                }
+                else
+                {
+                    liveCam = MakeFpsCamera(heroFoot, viewYaw, fpsPitch);
+                    zNear = 0.08f; zFar = 180.0f;
+                    skipRig = focusUnitIdx;
+                    overrideDofDist = 4.6f;
+                }
+
+                if (vfxOn)
+                {
+                    sceneVfx.Step(dt, heroFoot, casterYaw);
+                    if (!sceneVfx.active) vfxOn = false;
+                    shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
+                                           sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+                }
+                else if (caveMood)
+                {
+                    float flk = 0.94f + 0.06f * std::sin(animT * 11.0f);
+                    Vector3 aimPt = Vector3Add(heroFoot, { std::sin(casterYaw * DEG2RAD) * 2.5f, 1.3f, std::cos(casterYaw * DEG2RAD) * 2.5f });
+                    shaders.SetPointLights(
+                        { focusWorld.x, focusWorld.y + 0.9f, focusWorld.z }, { 1.0f, 0.74f, 0.42f }, 2.25f * flk,
+                        aimPt, { 0.45f, 0.78f, 1.0f }, 1.15f);
+                }
+                else
+                {
+                    shaders.ClearPointLights();
+                }
+
+                Color bgCol = caveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
+                int dc = 0, vis = 0;
+                long long visTris = 0;
+
+                // Pass 1: Real-time tracking 2048px shadow map centered on active hero / target
+                if (shadowOn)
+                {
+                    Vector3 shadowCenter = (camMode == 0 && quarterFreePan) ? curTarget : heroFoot;
+                    float shadowSpan = (camMode == 0) ? std::clamp(curOrtho * 1.65f, 18.0f, 52.0f) : 26.0f;
+                    renderShadowPass(shadowCenter, shadowSpan, animT);
+                    shaders.SetShadowEnabled(true);
+                    shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+                }
+                else
+                {
+                    shaders.SetShadowEnabled(false);
+                }
+
+                bool needPost = (dofLevel > 0 || hazeOn) && sceneRt.loaded;
+
+                // Pass 2: Main 3D scene (exact view-projection frustum culling for ALL 3 camera modes!)
+                auto drawMainScene3D = [&]() {
+                    rlSetClipPlanes(zNear, zFar);
+                    ClearBackground(bgCol);
+                    BeginMode3D(liveCam);
+                    if (useInstancing)
+                    {
+                        CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                        drawStaticBatches(liveCam, useCulling ? &cfr : nullptr, useFaceCull, dc, vis, visTris);
+                        drawRiggedInsts(animT, dc, vis, visTris, skipRig);
+                    }
+                    else
+                    {
+                        drawLegacySingleAll(dc, vis, visTris);
+                    }
+                    if (focusUnitIdx >= 0 && camMode != 2)
+                    {
+                        DrawFlatRing3D(heroFoot.x, heroFoot.y + 0.03f, heroFoot.z, 0.34f, 0.42f, { 95, 225, 255, 220 });
+                    }
+                    if (vfxOn)
+                    {
+                        sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, lightingOn, liveCam);
+                    }
+                    EndMode3D();
+                    rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+                };
+
+                if (needPost)
+                {
+                    BeginTextureMode(sceneRt.rt);
+                    drawMainScene3D();
+                    EndTextureMode();
+                }
+
+                if (shadowOn)
+                {
+                    rlActiveTextureSlot(1);
+                    rlDisableTexture();
+                    rlActiveTextureSlot(0);
+                }
+
+                // Pass 3: Present (with Player-Tracking DoF + Haze) & HUD
+                BeginDrawing();
+                if (needPost)
+                {
+                    ClearBackground(bgCol);
+                    Vector3 dofAnchor = (camMode == 0 && quarterFreePan && Vector3Distance(curTarget, focusWorld) > 10.0f) ? curTarget : focusWorld;
+                    presentSceneWithDoF(sceneRt, liveCam, dofAnchor, dofLevel, hazeOn, zNear, zFar, overrideDofDist);
+                }
+                else
+                {
+                    drawMainScene3D();
+                }
+
+                static const char* kCamLabels[3] = { "QUARTER (Ortho)", "TPS (Follow)", "FPS (Eye-Level)" };
+                static const char* kDofLabels[4] = { "OFF", "Low", "Mid", "High" };
+                std::string focusName = (focusUnitIdx >= 0)
+                    ? fs::path(riggedInsts[focusUnitIdx].path).stem().string()
+                    : "Camera";
+                DrawRectangle(12, 12, 1080, 114, { 10, 14, 22, 222 });
+                DrawText(TextFormat("Cam [P]: %s | Hero [Tab]: %s (%.1f, %.1f) | FPS: %d (%.2f ms) | Mood [M]: %s",
+                    kCamLabels[camMode], focusName.c_str(), heroFoot.x, heroFoot.z, GetFPS(), dt * 1000.0f, caveMood ? "CAVE" : "DAY"), 22, 18, 16, RAYWHITE);
+                DrawText(TextFormat("Shadow [G]: %s | DoF [D]: %s | VFX [1-4/V/B]: %s | VFX Vox: %d (%d DC) | Total DC: %d",
+                    shadowOn ? "ON" : "OFF", kDofLabels[dofLevel],
+                    vfxOn ? GetSceneVfxName(curVfxKind) : "OFF",
+                    sceneVfx.activeVoxelCount, sceneVfx.lastDrawCalls, dc + sceneVfx.lastDrawCalls), 22, 44, 15, { 150, 225, 185, 255 });
+                DrawText("1: Oni 1x3 | 2: Oni 3x3 | 3: Oni 5x5 | 4: Oni 9x9 | Space: One-Shot+Attack | V: Toggle VFX | B: Next VFX | U: Uncap FPS", 22, 70, 14, { 255, 200, 140, 255 });
+                DrawText("WASD/Arrows: Move (+Shift Dash) | L-Drag/Q,E: Look/Orbit | Wheel: Zoom | P: Quarter/TPS/FPS | Tab: Switch Hero | O: Chest | R: Reset", 22, 94, 14, { 180, 200, 225, 255 });
+                EndDrawing();
+            }
+            shaders.SetCaveMood(false);
+            shaders.SetShadowEnabled(false);
+            shaders.ClearPointLights();
+        }
+
+        // Unload GPU resources BEFORE closing OpenGL context
+        sceneVfx.Unload();
+        sceneRt.Unload();
+        shadowMap.Unload();
+        staticBatches.clear();
         for (auto& kv : cache) kv.second.Unload();
+        UnloadGlobalRenderCaches();
         shaders.Unload();
         CloseWindow();
         return 0;
@@ -1043,7 +3960,35 @@ int main(int argc, char** argv)
 
         const int n = static_cast<int>(lineupAssets.size());
         float ortho = (lineupOrtho > 0.1f) ? lineupOrtho : std::max(3.6f, n * lineupSpacing * 0.62f + 1.8f);
-        Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.85f, 0.0f }, ortho, lineupCamYaw, lineupCamPitch);
+        Vector3 lineupTarget = hasCamTargetArg ? camTargetArg : Vector3{ 0.0f, 0.85f, 0.0f };
+        Camera3D cam = MakeQuarterViewCamera(lineupTarget, ortho, lineupCamYaw, lineupCamPitch);
+
+        // --anim-frame N は N / --anim-fps 秒で監査フレーム番号と一致させる。--frame-time が明示されていればそちらを優先 (priority)
+        if (lineupFrameTime < 0.0f && lineupAnimFrame >= 0) lineupFrameTime = static_cast<float>(lineupAnimFrame) / lineupAnimFps;
+        const bool useFrameTime = (lineupFrameTime >= 0.0f);
+        std::vector<bool> frameTimeLogged(static_cast<size_t>(std::max(0, n)), false);
+
+        int vfxPreset = ParseVfxPresetIndex(vfxModeArg);
+        BreathVfxSystem vfx;
+        if (vfxPreset >= 0 && n > 0)
+        {
+            vfx.Init();
+            vfx.presetIdx = vfxPreset;
+            LoadedAsset& a0 = lineupAssets[0];
+            float startX = -0.5f * (n - 1) * lineupSpacing;
+            Matrix rot = MatrixRotateY(lineupModelYaw * DEG2RAD);
+            Matrix pos = MatrixTranslate(startX, 0.0f, 0.0f);
+            Matrix full0 = MatrixMultiply(a0.baseTransform, MatrixMultiply(rot, pos));
+            const ModelAnimation* animPtr = (a0.animCount > 0) ? &a0.anims[std::clamp(lineupClip, 0, a0.animCount - 1)] : nullptr;
+            float durSec = (animPtr != nullptr && animPtr->frameCount > 1) ? ((animPtr->frameCount - 1) / 60.0f) : 3.75f;
+            float vfxFrac = lineupAnimFrac;
+            if (useFrameTime && animPtr != nullptr && animPtr->frameCount > 1)
+                vfxFrac = std::clamp(lineupFrameTime / ((animPtr->frameCount - 1) * gAnimBakeDtSec), 0.0f, 1.0f);
+            vfx.SimulateToFraction(a0.model, animPtr, vfxFrac, full0, durSec);
+            shaders.SetPointLights(
+                vfx.mouthLightPos, vfx.mouthLightColor, vfx.mouthLightPower,
+                vfx.groundLightPos, vfx.groundLightColor, vfx.groundLightPower);
+        }
 
         std::string sub = subtitleArg;
         if (sub.empty())
@@ -1051,13 +3996,26 @@ int main(int argc, char** argv)
             std::ostringstream oss;
             const char* cnames[] = { "Idle", "Walk", "Attack" };
             oss << n << " models | Clip " << lineupClip << " ("
-                << ((lineupClip >= 0 && lineupClip < 3) ? cnames[lineupClip] : "Custom")
-                << ") @ " << std::fixed << std::setprecision(0) << (lineupAnimFrac * 100.0f)
-                << "% | Cel + 2px 3D Ink Outline";
+                << ((lineupClip >= 0 && lineupClip < 3) ? cnames[lineupClip] : "Custom") << ") @ ";
+            if (useFrameTime) oss << std::fixed << std::setprecision(4) << lineupFrameTime << "s";
+            else oss << std::fixed << std::setprecision(0) << (lineupAnimFrac * 100.0f) << "%";
+            oss << " | Cel + 2px 3D Ink Outline"
+                << (vfxPreset >= 0 ? (std::string(" | VFX: ") + GetVfxPreset(vfxPreset).name) : "");
             sub = oss.str();
         }
         std::string outPath = outPngArg.empty() ? (repoRoot / "outputs/renders/lineup_capture.png").string() : outPngArg;
         fs::create_directories(fs::path(outPath).parent_path());
+
+        std::function<void()> afterOutline = nullptr;
+        if (vfxPreset >= 0)
+        {
+            afterOutline = [&]() {
+                vfx.DrawVoxelsInstanced(shaders.instanced, shaders.instUseSkinningLoc, shaders.instEnableLightingLoc, true);
+                shaders.cachedInstSkin = 0;
+                shaders.cachedInstEnable = 1;
+                vfx.DrawAdditiveGlows(cam);
+            };
+        }
 
         RenderAndCaptureOutlined(capRt, chrRt, shaders, outPath, titleArg, sub, cam,
             std::max(7.0f, n * lineupSpacing * 0.75f), 1.0f, 2.0f, false, [&]() {
@@ -1070,32 +4028,58 @@ int main(int argc, char** argv)
                     {
                         int cIdx = std::clamp(lineupClip, 0, a.animCount - 1);
                         int fc = std::max(1, a.anims[cIdx].frameCount);
-                        int fr = std::clamp(static_cast<int>(std::round(lineupAnimFrac * (fc - 1))), 0, fc - 1);
-                        UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                        if (useFrameTime)
+                        {
+                            // 厳密時刻撮影: 解決結果を 1 行出力し、呼び出し側 render_contact_sheet.py が 0 フレームずれを機械検証する (exact)
+                            FrameTimeSample s = PoseModelAtTime(a.model, a.anims[cIdx], lineupFrameTime);
+                            if (!frameTimeLogged[i])
+                            {
+                                std::cout << "[frame-time] model=" << i << " clip=" << cIdx << " req_t=" << std::fixed << std::setprecision(6)
+                                          << lineupFrameTime << " fc=" << s.frameCount << " bake_dt=" << gAnimBakeDtSec
+                                          << " f0=" << s.f0 << " f1=" << s.f1 << " alpha=" << s.alpha << " t_eff=" << s.tEff << std::endl;
+                                frameTimeLogged[i] = true;
+                            }
+                        }
+                        else
+                        {
+                            int fr = std::clamp(static_cast<int>(std::round(lineupAnimFrac * (fc - 1))), 0, fc - 1);
+                            UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
+                        }
                     }
                     Matrix rot = MatrixRotateY(lineupModelYaw * DEG2RAD);
                     Matrix pos = MatrixTranslate(startX + i * lineupSpacing, 0.0f, 0.0f);
-                    Matrix world = MatrixMultiply(MatrixMultiply(a.baseTransform, rot), pos);
+                    Matrix world = MatrixMultiply(rot, pos);
                     DrawAssetSingle(a, shaders, world, useSkin);
                 }
-            });
+            }, afterOutline, vfxPreset >= 0);
+
+        if (vfxPreset >= 0)
+        {
+            shaders.ClearPointLights();
+            vfx.Unload();
+        }
 
         UnloadRenderTexture(capRt);
         UnloadRenderTexture(chrRt);
         for (auto& a : lineupAssets) a.Unload();
+        UnloadGlobalRenderCaches();
         shaders.Unload();
         CloseWindow();
         return 0;
     }
 
     LoadedAsset chibiV2, chibiV2Ao, charGreedy, charAo, charRanger, charLod32, chestAtlas, customAsset;
-    chibiV2.Load("chibi_v2_greedy_single", "Chibi v2 HQ (32px, 5.9k tris, 21b)", (repoRoot / "outputs/glb/phase8/chibi_v2_greedy_single.glb").string(), 1.85f);
-    chibiV2Ao.Load("chibi_v2_greedy_ao", "Chibi v2 HQ+AO (32px, 7.7k tris, 21b)", (repoRoot / "outputs/glb/phase8/chibi_v2_greedy_ao.glb").string(), 1.85f);
-    charGreedy.Load("char_greedy_single", "Char1 v1 Greedy (64px, 16k tris, 19b)", (repoRoot / "outputs/glb/phase6/char_greedy_single.glb").string(), 1.85f);
-    charAo.Load("char_greedy_ao", "Char1 v1 Greedy+AO (64px, 19.6k tris)", (repoRoot / "outputs/glb/phase6/char_greedy_ao.glb").string(), 1.85f);
-    charRanger.Load("emerald_ranger", "Char2 Emerald Ranger (19b)", (repoRoot / "outputs/glb/phase5_emerald_ranger_rigged.glb").string(), 1.85f);
-    charLod32.Load("char_lod_32px_static", "Char1 LOD 32px Static", (repoRoot / "outputs/glb/phase6/char_lod_32px_static.glb").string(), 1.85f);
-    chestAtlas.Load("chest_greedy_color_atlas", "Chest ColorAtlas (208 tris)", (repoRoot / "outputs/glb/phase6/chest_greedy_color_atlas.glb").string(), 1.05f);
+    const bool loadLegacyDefaults = customModelPath.empty() || autoPhase7 || autoPhase8 || tacticsDemo;
+    if (loadLegacyDefaults)
+    {
+        chibiV2.Load("chibi_v2_greedy_single", "Chibi v2 HQ (32px, 5.9k tris, 21b)", (repoRoot / "outputs/glb/phase8/chibi_v2_greedy_single.glb").string(), 1.85f);
+        chibiV2Ao.Load("chibi_v2_greedy_ao", "Chibi v2 HQ+AO (32px, 7.7k tris, 21b)", (repoRoot / "outputs/glb/phase8/chibi_v2_greedy_ao.glb").string(), 1.85f);
+        charGreedy.Load("char_greedy_single", "Char1 v1 Greedy (64px, 16k tris, 19b)", (repoRoot / "outputs/glb/phase6/char_greedy_single.glb").string(), 1.85f);
+        charAo.Load("char_greedy_ao", "Char1 v1 Greedy+AO (64px, 19.6k tris)", (repoRoot / "outputs/glb/phase6/char_greedy_ao.glb").string(), 1.85f);
+        charRanger.Load("emerald_ranger", "Char2 Emerald Ranger (19b)", (repoRoot / "outputs/glb/phase5_emerald_ranger_rigged.glb").string(), 1.85f);
+        charLod32.Load("char_lod_32px_static", "Char1 LOD 32px Static", (repoRoot / "outputs/glb/phase6/char_lod_32px_static.glb").string(), 1.85f);
+        chestAtlas.Load("chest_greedy_color_atlas", "Chest ColorAtlas (208 tris)", (repoRoot / "outputs/glb/phase6/chest_greedy_color_atlas.glb").string(), 1.05f);
+    }
 
     std::vector<LoadedAsset*> assets;
     if (!customModelPath.empty() && customAsset.Load("custom", fs::path(customModelPath).filename().string(), customModelPath, 1.85f))
@@ -1113,6 +4097,7 @@ int main(int argc, char** argv)
     if (assets.empty())
     {
         std::cerr << "[ERROR] No GLB assets loaded.\n";
+        UnloadGlobalRenderCaches();
         shaders.Unload();
         CloseWindow();
         return 1;
@@ -1307,21 +4292,28 @@ int main(int argc, char** argv)
                 }
             }
 
+            PersistentInstanceBuffer terrainBufs[kTileCount];
+            for (int b = 0; b < kTileCount; ++b)
+            {
+                if (!batches[b].empty()) terrainBufs[b].Upload(batches[b], false);
+            }
+
             Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.55f, 0.0f }, orthoSize, camYaw, camPitch);
 
             auto drawTerrain = [&]() {
-                int noSkin = 0;
-                SetShaderValue(shaders.instanced, shaders.instUseSkinningLoc, &noSkin, SHADER_UNIFORM_INT);
+                shaders.SetInstSkinning(0);
+                InstancedDrawPass pass;
+                pass.Begin(shaders.instanced);
                 for (int b = 0; b < kTileCount; ++b)
                 {
                     if (batches[b].empty()) continue;
                     for (int mi = 0; mi < tileModels[b].meshCount; ++mi)
                     {
-                        Material mat = tileModels[b].materials[tileModels[b].meshMaterial[mi]];
-                        mat.shader = shaders.instanced;
-                        DrawMeshInstanced(tileModels[b].meshes[mi], mat, batches[b].data(), static_cast<int>(batches[b].size()));
+                        Material& mat = tileModels[b].materials[tileModels[b].meshMaterial[mi]];
+                        pass.DrawMeshPersistent(tileModels[b].meshes[mi], mat, terrainBufs[b]);
                     }
                 }
+                pass.End();
                 for (const auto& u : m.units)
                 {
                     float wx = static_cast<float>(u.gx) - cx;
@@ -1540,7 +4532,7 @@ int main(int argc, char** argv)
 
             Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.90f, 0.0f }, 4.2f, 38.0f, 32.0f);
             RenderAndCapture(
-                captureRt,
+                captureRt, shaders,
                 (capDir / "01_quarterview_showcase.png").string(),
                 "Phase 7 C++ Quarter-View Showcase (raylib 5.5 / OpenGL 3.3 Ortho)",
                 "Left->Right: Char1 Greedy (16k tris, 1DC) | Char1 Greedy+AO | Char2 Ranger (shared rig) | Chest Atlas (208 tris)",
@@ -1567,7 +4559,7 @@ int main(int argc, char** argv)
                 int f = static_cast<int>(charGreedy.anims[s.clip].frameCount * s.frac) % charGreedy.anims[s.clip].frameCount;
                 UpdateModelAnimationBones(charGreedy.model, charGreedy.anims[s.clip], f);
                 RenderAndCapture(
-                    captureRt,
+                    captureRt, shaders,
                     (capDir / s.fname).string(),
                     s.title, s.sub, cam, 3.0f, 0.75f,
                     [&]() {
@@ -1585,7 +4577,7 @@ int main(int argc, char** argv)
                 Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.85f, 0.0f }, orthoSize, 45.0f, 35.264f);
                 auto xforms = BuildGridTransforms(asset.baseTransform, n, spacing, 0.0f, true);
                 RenderAndCapture(
-                    captureRt,
+                    captureRt, shaders,
                     (capDir / fname).string(),
                     title, sub, cam, std::max(8.0f, cols * spacing * 0.65f), 1.5f,
                     [&]() {
@@ -1665,6 +4657,12 @@ int main(int argc, char** argv)
         bool lightingEnabled = true;
         bool celEnabled = true;
         bool outlineEnabled = true;
+        int initVfxPreset = ParseVfxPresetIndex(vfxModeArg);
+        bool vfxEnabled = (initVfxPreset >= 0);
+        BreathVfxSystem interactiveVfx;
+        interactiveVfx.Init();
+        interactiveVfx.presetIdx = (initVfxPreset >= 0) ? initVfxPreset : 0;
+        interactiveVfx.Reset();
         shaders.SetCelShading(celEnabled);
         RenderTexture2D interactiveCharRt = LoadRenderTexture(screenW, screenH);
         int skinMode = 2; // 0=Static, 1=CPU Skin, 2=GPU Skin, 3=GPU Instanced 4-Phase
@@ -1676,6 +4674,14 @@ int main(int argc, char** argv)
         float orthoSize = 3.6f;
         float animTime = 0.0f;
 
+        // Cached instance transform arrays (eliminates per-frame heap alloc & matrix rebuilds)
+        int cachedGridAsset = -1;
+        int cachedGridN = -1;
+        float cachedGridYaw = 1e9f;
+        std::vector<Matrix> worldOnly;
+        std::vector<Matrix> fullXforms;
+        std::vector<Matrix> phaseBuckets[4];
+
         while (!WindowShouldClose())
         {
             float dt = GetFrameTime();
@@ -1685,6 +4691,12 @@ int main(int argc, char** argv)
             if (IsKeyPressed(KEY_ONE) && asset->animCount >= 1) activeClip = 0;
             if (IsKeyPressed(KEY_TWO) && asset->animCount >= 2) activeClip = 1;
             if (IsKeyPressed(KEY_THREE) && asset->animCount >= 3) activeClip = 2;
+            if (IsKeyPressed(KEY_FOUR) && asset->animCount >= 4) activeClip = 3;
+            if (IsKeyPressed(KEY_FIVE) && asset->animCount >= 5) activeClip = 4;
+            if (IsKeyPressed(KEY_SIX) && asset->animCount >= 6) activeClip = 5;
+            if (IsKeyPressed(KEY_SEVEN) && asset->animCount >= 7) activeClip = 6;
+            if (IsKeyPressed(KEY_V)) { vfxEnabled = !vfxEnabled; if (!vfxEnabled) { interactiveVfx.Reset(); shaders.ClearPointLights(); } }
+            if (IsKeyPressed(KEY_B)) { interactiveVfx.presetIdx = (interactiveVfx.presetIdx + 1) % 4; }
             if (IsKeyPressed(KEY_SPACE)) animPlaying = !animPlaying;
             if (IsKeyPressed(KEY_R)) autoRotate = !autoRotate;
             if (IsKeyPressed(KEY_L)) { lightingEnabled = !lightingEnabled; shaders.SetLighting(lightingEnabled); }
@@ -1717,10 +4729,36 @@ int main(int argc, char** argv)
             int n = counts[countIdx];
             Camera3D cam = MakeQuarterViewCamera({ 0.0f, 0.9f, 0.0f }, orthoSize, camYaw, camPitch);
             int fc = (asset->animCount > 0) ? std::max(1, asset->anims[activeClip].frameCount) : 1;
-            int curFrame = static_cast<int>(animTime * 60.0f) % fc;
+            float clipFps = 60.0f;
+            float clipDur = std::max(0.25f, static_cast<float>(std::max(1, fc - 1)) / clipFps);
+            float clipT = std::fmod(animTime, clipDur);
+            int curFrame = static_cast<int>(clipT * clipFps) % fc;
 
-            auto worldOnly = BuildGridTransforms(asset->baseTransform, n, 1.75f, modelYaw, false);
-            auto fullXforms = BuildGridTransforms(asset->baseTransform, n, 1.75f, modelYaw, true);
+            if (cachedGridAsset != activeAsset || cachedGridN != n || std::fabs(cachedGridYaw - modelYaw) > 1e-5f)
+            {
+                cachedGridAsset = activeAsset;
+                cachedGridN = n;
+                cachedGridYaw = modelYaw;
+                worldOnly = BuildGridTransforms(asset->baseTransform, n, 1.75f, modelYaw, false);
+                fullXforms = BuildGridTransforms(asset->baseTransform, n, 1.75f, modelYaw, true);
+                for (int b = 0; b < 4; ++b) phaseBuckets[b].clear();
+                for (int i = 0; i < n; ++i) phaseBuckets[i % 4].push_back(fullXforms[i]);
+            }
+
+            if (vfxEnabled && n == 1)
+            {
+                Vector3 mOrigin{}, mDir{};
+                const ModelAnimation* animPtr = (asset->animCount > 0) ? &asset->anims[activeClip] : nullptr;
+                BreathVfxSystem::GetMuzzleFromBone(asset->model, animPtr, curFrame, fullXforms[0], mOrigin, mDir);
+                if (animPlaying) interactiveVfx.Step(std::min(dt, 0.05f), mOrigin, mDir, clipT, clipDur, true);
+                shaders.SetPointLights(
+                    interactiveVfx.mouthLightPos, interactiveVfx.mouthLightColor, interactiveVfx.mouthLightPower,
+                    interactiveVfx.groundLightPos, interactiveVfx.groundLightColor, interactiveVfx.groundLightPower);
+            }
+            else
+            {
+                shaders.ClearPointLights();
+            }
 
             auto drawModelsFn = [&]() {
                 if (skinMode == 0 || asset->animCount == 0)
@@ -1747,13 +4785,11 @@ int main(int argc, char** argv)
                 }
                 else
                 {
-                    std::vector<Matrix> buckets[4];
-                    for (int i = 0; i < n; ++i) buckets[i % 4].push_back(fullXforms[i]);
                     for (int b = 0; b < 4; ++b)
                     {
-                        if (buckets[b].empty()) continue;
+                        if (phaseBuckets[b].empty()) continue;
                         UpdateModelAnimationBones(asset->model, asset->anims[activeClip], (curFrame + (b * fc) / 4) % fc);
-                        DrawAssetInstanced(*asset, shaders, buckets[b], true);
+                        DrawAssetInstanced(*asset, shaders, phaseBuckets[b], true);
                     }
                 }
             };
@@ -1771,8 +4807,19 @@ int main(int argc, char** argv)
             BeginDrawing();
             ClearBackground({ 28, 34, 46, 255 });
             BeginMode3D(cam);
-            DrawQuarterGround(std::max(6.0f, orthoSize * 0.7f), 1.0f);
-            if (!outlineEnabled) drawModelsFn();
+            if (vfxEnabled && n == 1) DrawQuarterGroundLit(shaders, std::max(6.0f, orthoSize * 0.7f), 1.0f);
+            else DrawQuarterGround(shaders, std::max(6.0f, orthoSize * 0.7f), 1.0f);
+            if (!outlineEnabled)
+            {
+                drawModelsFn();
+                if (vfxEnabled && n == 1)
+                {
+                    interactiveVfx.DrawVoxelsInstanced(shaders.instanced, shaders.instUseSkinningLoc, shaders.instEnableLightingLoc, lightingEnabled);
+                    shaders.cachedInstSkin = 0;
+                    shaders.cachedInstEnable = lightingEnabled ? 1 : 0;
+                    interactiveVfx.DrawAdditiveGlows(cam);
+                }
+            }
             EndMode3D();
 
             if (outlineEnabled)
@@ -1785,27 +4832,46 @@ int main(int argc, char** argv)
                 Rectangle srcRec = { 0.0f, 0.0f, static_cast<float>(interactiveCharRt.texture.width), -static_cast<float>(interactiveCharRt.texture.height) };
                 DrawTextureRec(interactiveCharRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
                 EndShaderMode();
+
+                if (vfxEnabled && n == 1)
+                {
+                    BeginMode3D(cam);
+                    rlDrawRenderBatchActive();
+                    rlColorMask(false, false, false, false);
+                    drawModelsFn();
+                    rlDrawRenderBatchActive();
+                    rlColorMask(true, true, true, true);
+                    interactiveVfx.DrawVoxelsInstanced(shaders.instanced, shaders.instUseSkinningLoc, shaders.instEnableLightingLoc, lightingEnabled);
+                    shaders.cachedInstSkin = 0;
+                    shaders.cachedInstEnable = lightingEnabled ? 1 : 0;
+                    interactiveVfx.DrawAdditiveGlows(cam);
+                    EndMode3D();
+                }
             }
 
             const char* modeNames[] = { "Static Instanced", "CPU Skin", "GPU Skin", "GPU Instanced 4-Phase" };
-            const char* clipNames[] = { "Idle", "Walk", "Attack" };
-            DrawRectangle(12, 12, 610, 108, { 14, 18, 26, 215 });
+            std::string activeClipName = (asset->animCount > 0 && activeClip < asset->animCount && asset->anims[activeClip].name[0] != '\0')
+                ? std::string(asset->anims[activeClip].name)
+                : (asset->animCount > 0 ? ("Clip " + std::to_string(activeClip + 1)) : "None");
+            DrawRectangle(12, 12, 680, 108, { 14, 18, 26, 215 });
             DrawText(TextFormat("Asset [M]: %s", asset->label.c_str()), 22, 20, 18, RAYWHITE);
             DrawText(TextFormat("FPS: %d (%.2f ms) | Instances [C]: %d | Tris: %lld",
                 GetFPS(), dt * 1000.0f, n, static_cast<long long>(asset->totalTriangles) * n), 22, 44, 16, { 140, 225, 175, 255 });
-            DrawText(TextFormat("Skin [G]: %s | Clip [1-3]: %s | Cel [T]: %s | Outline [O]: %s",
+            DrawText(TextFormat("Skin [G]: %s | Clip [1-7]: %s | VFX [V/B]: %s | Outline [O]: %s",
                 modeNames[skinMode],
-                (asset->animCount > 0 && activeClip < 3) ? clipNames[activeClip] : "None",
-                celEnabled ? "ON" : "OFF",
+                activeClipName.c_str(),
+                vfxEnabled ? GetVfxPreset(interactiveVfx.presetIdx).name : "OFF",
                 outlineEnabled ? "ON" : "OFF"), 22, 68, 15, LIGHTGRAY);
-            DrawText("A/D: Rotate | R: AutoRot | Q/E: Orbit | Wheel: Zoom | Space: Play | L: Lit", 22, 92, 14, GRAY);
+            DrawText("A/D: Rotate | R: AutoRot | Q/E: Orbit | Wheel: Zoom | Space: Play | L: Lit | T: Cel", 22, 92, 14, GRAY);
 
             EndDrawing();
         }
+        interactiveVfx.Unload();
         UnloadRenderTexture(interactiveCharRt);
     }
 
     for (auto* a : assets) a->Unload();
+    UnloadGlobalRenderCaches();
     shaders.Unload();
     CloseWindow();
     return 0;

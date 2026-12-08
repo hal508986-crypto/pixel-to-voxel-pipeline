@@ -24,29 +24,21 @@ void main()
         discard;
     }
 
-    // Crisp 8-direction + 2-ring pixel-art silhouette outline (#120A16)
-    float maxA = 0.0;
+    // Crisp 8-direction + 2-ring pixel-art silhouette outline (#120A16) with early-exit on first opaque neighbor
     int r = int(clamp(round(outlineRadius), 1.0, 3.0));
-    for (int dy = -3; dy <= 3; ++dy)
+    for (int dy = -r; dy <= r; ++dy)
     {
-        if (abs(dy) > r) continue;
-        for (int dx = -3; dx <= 3; ++dx)
+        for (int dx = -r; dx <= r; ++dx)
         {
-            if (abs(dx) > r) continue;
             if (dx == 0 && dy == 0) continue;
             // Octagonal pixel-art kernel (avoids boxy outer corners at radius >= 2)
             if (r >= 2 && (abs(dx) + abs(dy) > r + 1)) continue;
-            float a = texture(texture0, fragTexCoord + vec2(float(dx), float(dy)) * texelSize).a;
-            maxA = max(maxA, a);
+            if (texture(texture0, fragTexCoord + vec2(float(dx), float(dy)) * texelSize).a > 0.5)
+            {
+                finalColor = outlineColor;
+                return;
+            }
         }
     }
-
-    if (maxA > 0.5)
-    {
-        finalColor = outlineColor;
-    }
-    else
-    {
-        discard;
-    }
+    discard;
 }
