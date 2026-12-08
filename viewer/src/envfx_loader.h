@@ -11,17 +11,20 @@
 
 namespace envfx {
 
-enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2 };
+enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3 };
 
 struct EnvFxMaterialParams {
     std::array<float, 4> p0{0.4f, 0.65f, 0.2f, 0.25f};  // 発光、周波数、振幅、鏡面
-    std::array<float, 4> p1{4.0f, 0.9f, 24.0f, 0.0f};   // 階調数、輝度上限、量子化、予備
+    std::array<float, 4> p1{4.0f, 0.9f, 24.0f, 0.0f};   // 階調数、輝度上限、量子化、品質
+    std::array<float, 4> p2{0.22f, 0.60f, 1.37f, 0.14f}; // 流速、地殻率、セル密度、割れ目幅
+    std::array<float, 4> p3{1.0f, 0.0f, 8.0f, 0.0f};    // 流向 XZ、時刻量子化 Hz、予備
     std::array<float, 3> tint{1.0f, 1.0f, 1.0f};
 };
 
 struct Surface {
     EnvFxMaterialClass kind = EnvFxMaterialClass::Static;
     EnvFxMaterialParams params;
+    bool flatMagma = false; // ロード後にメッシュの頂点と法線から判定する。
 };
 
 using glb_vfx::JsonParser;
@@ -100,6 +103,9 @@ inline bool ReadParams(const JsonVal& json, EnvFxMaterialParams& params) {
         {"pulse_amp", 0, 0.5, params.p0[2]}, {"specular_strength", 0, 1, params.p0[3]},
         {"specular_steps", 2, 6, params.p1[0]}, {"max_luminance", 0.5, 1.0, params.p1[1]},
         {"world_quantize_vox", 1, 64, params.p1[2]},
+        {"flow_speed", 0, 2, params.p2[0]}, {"crust_ratio", 0, 1, params.p2[1]},
+        {"voronoi_scale", 0.5, 4, params.p2[2]}, {"edge_width", 0.02, 0.4, params.p2[3]},
+        {"time_quantize_hz", 1, 30, params.p3[2]},
     };
     const auto read = [](const JsonVal& value, double min, double max, float& dest) {
         if (!value.IsNumber() || !Finite(value.num) || value.num < min || value.num > max) return false;
@@ -107,6 +113,20 @@ inline bool ReadParams(const JsonVal& json, EnvFxMaterialParams& params) {
         return true;
     };
     for (const auto& [key, value] : json.obj) {
+        if (key == "flow_dir") {
+            if (!value.IsArray() || value.arr.size() != 2 ||
+                !read(value.arr[0], -1, 1, params.p3[0]) ||
+                !read(value.arr[1], -1, 1, params.p3[1])) return false;
+            const double x = value.arr[0].num, z = value.arr[1].num;
+            const double magnitude = std::max(std::abs(x), std::abs(z));
+            if (magnitude == 0.0) return false;
+            // 正規化前に float へ落とすと極小の方向がゼロになる。
+            if (magnitude < std::numeric_limits<float>::min()) {
+                params.p3[0] = static_cast<float>(x / magnitude);
+                params.p3[1] = static_cast<float>(z / magnitude);
+            }
+            continue;
+        }
         if (key == "tint") {
             if (!value.IsArray() || value.arr.size() != params.tint.size()) return false;
             for (size_t i = 0; i < params.tint.size(); ++i)
@@ -136,7 +156,8 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
             layout[m].push_back({{}, !mode || (mode->IsNumber() && mode->num == 4)});
         }
     }
-    bool hasEmission = false;
+    const std::string effect = material == "magma" ? "magma_surface" : material;
+    bool hasEffect = false;
     for (const auto& binding : bindings.arr) {
         size_t m, p;
         if (binding.obj.size() != 3 || !Index(binding.Get("mesh"), layout.size(), m) ||
@@ -146,12 +167,14 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
         primitive.bound = true;
         const std::string semantic = binding.GetString("semantic");
         if (semantic == "solid_rock") continue;
-        if (material == "static" || semantic != material) return false;
-        primitive.surface.kind = semantic == "emissive_ore" ? EnvFxMaterialClass::EmissiveOre : EnvFxMaterialClass::EmissiveCrystal;
+        if (material == "static" || semantic != effect) return false;
+        if (semantic == "magma_surface") primitive.surface.kind = EnvFxMaterialClass::Magma;
+        else if (semantic == "emissive_ore") primitive.surface.kind = EnvFxMaterialClass::EmissiveOre;
+        else primitive.surface.kind = EnvFxMaterialClass::EmissiveCrystal;
         primitive.surface.params = params;
-        hasEmission = true;
+        hasEffect = true;
     }
-    if (material != "static" && !hasEmission) return false;
+    if (material != "static" && !hasEffect) return false;
 
     // raylib 5.5 は全ノードを配列順にたどり、各ノードの三角形プリミティブを順に展開する。
     // 同一 glTF メッシュを参照する複数ノードには同じ分類を割り当てる。
@@ -313,7 +336,8 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
     const auto* version = json.Get("schema_version");
     if (!version || !version->IsNumber() || !Finite(version->num) || version->num != 1.0) return "unsupported schema_version";
     const auto material = json.GetString("material_class");
-    if (material != "static" && material != "emissive_ore" && material != "emissive_crystal")
+    if (material != "static" && material != "emissive_ore" && material != "emissive_crystal" &&
+        material != "magma")
         return "unknown material_class";
     const auto* density = json.Get("voxel_density");
     const auto* bindings = json.Get("surface_bindings");

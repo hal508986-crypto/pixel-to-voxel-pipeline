@@ -1,6 +1,9 @@
 """環境 FX sidecar の検証と GLSL の数値参照。"""
 
 from dataclasses import dataclass
+from bisect import bisect_left
+from functools import lru_cache
+from itertools import accumulate
 import json
 import math
 from pathlib import Path
@@ -104,6 +107,8 @@ def _validate_fields(value, rules, field):
     if "items" in rules:
         for i, entry in enumerate(value):
             _validate_fields(entry, rules["items"], f"{field}[{i}]")
+    if "not" in rules and value == rules["not"]["const"]:
+        raise ValueError(f"{field}: forbidden value")
 
 
 STATE_CLIPS = {"Closed": ("Closed", 0.8), "Opening": ("Open", 0.8),
@@ -193,17 +198,18 @@ def validate_envfx_sidecar(data, glb_path=None):
     _check_finite(data, "sidecar")
 
     material = data["material_class"]
+    effect = "magma_surface" if material == "magma" else material
     bindings = {}
     for binding in data["surface_bindings"]:
         key = (int(binding["mesh"]), int(binding["primitive"]))
         semantic = binding["semantic"]
         if key in bindings:
             raise ValueError(f"duplicate mesh/primitive binding: {key}")
-        if semantic != "solid_rock" and semantic != material:
+        if semantic != "solid_rock" and semantic != effect:
             raise ValueError(f"invalid binding semantic {semantic} for {material}")
         bindings[key] = semantic
-    if material != "static" and material not in bindings.values():
-        raise ValueError(f"missing {material} binding")
+    if material != "static" and effect not in bindings.values():
+        raise ValueError(f"missing {effect} binding")
     layout = read_glb_json(glb_path) if glb_path is not None else None
     if layout is not None:
         _validate_layout(bindings, layout)
@@ -275,3 +281,127 @@ def soft_knee(rgb, cap):
     excess = peak - knee
     compressed = knee + (cap - knee) * (excess / (cap - knee + excess))
     return tuple(value * compressed / peak for value in rgb)
+
+
+MAGMA_DEFAULTS = {
+    name: rule["default"]
+    for name, rule in SCHEMA["properties"]["parameters"]["properties"].items()
+    if name in {"flow_speed", "flow_dir", "crust_ratio", "voronoi_scale", "edge_width",
+                "time_quantize_hz", "world_quantize_vox"}
+}
+
+
+MAGMA_TEXTURE_SIZE = 256
+MAGMA_PERIOD = 16
+
+
+def _magma_random(x, z, salt, period):
+    mask = period - 1
+    key = (x & mask) + (z & mask) * 4096 + salt * 16777216
+    state = (key * 747796405 + 2891336453) & 0xffffffff
+    word = (((state >> ((state >> 28) + 4)) ^ state) * 277803737) & 0xffffffff
+    return (((word >> 22) ^ word) >> 8) / 16777216
+
+
+def _magma_voronoi(x, z):
+    ix, iz = math.floor(x), math.floor(z)
+    nearest, second, phase = 16, 16, 0
+    for j in range(iz - 1, iz + 2):
+        for i in range(ix - 1, ix + 2):
+            dx = i + 0.5 + 0.85 * (_magma_random(i, j, 0, MAGMA_PERIOD) - 0.5) - x
+            dz = j + 0.5 + 0.85 * (_magma_random(i, j, 1, MAGMA_PERIOD) - 0.5) - z
+            d = dx * dx + dz * dz
+            second = min(second, max(d, nearest))
+            if d < nearest:
+                nearest = d
+                cell = (i & (MAGMA_PERIOD - 1)) + (j & (MAGMA_PERIOD - 1)) * MAGMA_PERIOD
+                cell = (cell * 157 + 53) & 255
+                cell ^= cell >> 4
+                phase = (cell * 197 + 123) & 255
+    return math.sqrt(second) - math.sqrt(nearest), phase
+
+
+def _magma_noise(x, z, salt):
+    ix, iz = math.floor(x), math.floor(z)
+    fx, fz = x - ix, z - iz
+    wx, wz = (f * f * (3 - 2 * f) for f in (fx, fz))
+    a, b, c, d = (_magma_random(ix + dx, iz + dz, salt, 4)
+                  for dx, dz in ((0, 0), (1, 0), (0, 1), (1, 1)))
+    return (1 - wz) * (a + (b - a) * wx) + wz * (c + (d - c) * wx)
+
+
+@lru_cache(maxsize=1)
+def _magma_texture():
+    pixels = bytearray()
+    histogram = [0] * 256
+    for z in range(MAGMA_TEXTURE_SIZE):
+        for x in range(MAGMA_TEXTURE_SIZE):
+            px, pz = ((v + 0.5) * MAGMA_PERIOD / MAGMA_TEXTURE_SIZE for v in (x, z))
+            edge, phase = _magma_voronoi(px, pz)
+            channels = [edge, _magma_noise(px / 4, pz / 4, 3), _magma_noise(px / 4, pz / 4, 4)]
+            packed = [math.floor(min(1, max(0, v)) * 255 + 0.5) for v in channels]
+            packed.insert(1, phase)
+            pixels.extend(packed)
+            histogram[packed[0]] += 1
+    return pixels, tuple(accumulate(histogram))
+
+
+def _magma_texel(x, z):
+    pixels, _ = _magma_texture()
+    u, v = (math.floor(axis * MAGMA_TEXTURE_SIZE / MAGMA_PERIOD) % MAGMA_TEXTURE_SIZE for axis in (x, z))
+    offset = (v * MAGMA_TEXTURE_SIZE + u) * 4
+    return tuple(channel / 255 for channel in pixels[offset:offset + 4])
+
+
+@lru_cache(maxsize=128)
+def _magma_cutoffs(ratio, edge_width):
+    _, cdf = _magma_texture()
+    hot, width = 1 - ratio, edge_width / 0.14
+    fractions = (hot, hot * min(0.94, 0.66 * width), hot * min(0.88, 0.25 * width))
+    return tuple((bisect_left(cdf, int(fraction * MAGMA_TEXTURE_SIZE**2)) + 0.5) / 255
+                 for fraction in fractions)
+
+
+def magma_sample(position, time, parameters=None, quality=1):
+    """近景の温度段を返す。0 は地殻、1 は深紅、2 は鮮橙、3 は黄。"""
+    params = MAGMA_DEFAULTS | (parameters or {})
+    ratio = params["crust_ratio"]
+    if ratio >= 1:
+        return 0
+    if ratio <= 0:
+        return 3
+
+    def f32(value):
+        return struct.unpack("<f", struct.pack("<f", value))[0]
+
+    speed, scale, hz = (f32(params[key]) for key in ("flow_speed", "voronoi_scale", "time_quantize_hz"))
+    tq = math.floor(time * hz) / hz if time <= sys.float_info.max / hz else time
+    dx, dz = params["flow_dir"]
+    largest = max(abs(dx), abs(dz))
+    if largest < 1.1754943508222875e-38:
+        dx, dz = dx / largest, dz / largest
+    dx, dz = f32(dx), f32(dz)
+    rate = speed * scale / math.hypot(dx, dz)
+    q_vox = params["world_quantize_vox"]
+
+    def advect(world, direction):
+        q = (math.floor(world * q_vox + 1e-4) + 0.5) / q_vox
+        velocity = rate * direction
+        travel = f32(math.fmod(tq, MAGMA_PERIOD / abs(velocity)) * velocity) if velocity else 0
+        return q * scale - travel, travel
+
+    (x, tx), (z, tz) = advect(position[0], dx), advect(position[2], dz)
+    edge, phase, b, a = _magma_texel(x, z)
+    if quality >= 1:
+        wx, wz = 0.30 * (b - 0.5), 0.30 * (a - 0.5)
+        cx, cz = 0.035 * (a - 0.5), 0.035 * (b - 0.5)
+        warped, phase, _, _ = _magma_texel(x + wx + cx, z + wz + cz)
+        edge = 0.88 * warped + 0.12 * edge
+        if quality >= 2:
+            second, _, _, _ = _magma_texel(x + 2 * (tx + wx), z + 2 * (tz + wz))
+            fissure, _, _, _ = _magma_texel(x * 2 + 7.1 - 2 * wx, z * 2 + 5.3 - 2 * wz)
+            f = min(1, fissure / 0.10)
+            edge = 0.76 * edge + 0.24 * second - 0.055 * (1 - f * f * (3 - 2 * f))
+    pulse = math.sin(math.tau * (math.fmod(tq, 1.75) / 1.75 + phase * (255 / 256)))
+    edge += 0.025 * pulse * (1 - abs(2 * ratio - 1))
+    return sum(edge <= cutoff for cutoff in _magma_cutoffs(ratio, params["edge_width"]))

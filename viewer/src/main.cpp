@@ -9,6 +9,7 @@
 #include "action_lab.h"
 #include "envfx_bench.h"
 #include "envfx_chest.h"
+#include "envfx_magma_noise.h"
 
 #include <algorithm>
 #include <chrono>
@@ -163,10 +164,36 @@ struct LoadedAsset
     }
 };
 
+static bool IsFlatMagmaMesh(const Mesh& mesh)
+{
+    if (!mesh.vertices || !mesh.normals || mesh.vertexCount == 0) return false;
+    const float height = mesh.vertices[1];
+    for (int i = 0; i < mesh.vertexCount; ++i)
+    {
+        const float* n = &mesh.normals[i * 3];
+        if (mesh.vertices[i * 3 + 1] != height || n[0] != 0 || n[1] != 1 || n[2] != 0) return false;
+    }
+    return true;
+}
+
 struct ShaderBundle
 {
     int envfxEnabledLoc = -1, envfxClassLoc = -1, envfxTimeLoc = -1;
     int envfxParams0Loc = -1, envfxParams1Loc = -1, envfxTintLoc = -1, envfxViewLoc = -1;
+    Shader instancedStaticEnvfx{};
+    struct MagmaShader {
+        Shader shader{};
+        int noise = -1, shape = -1, motion = -1, cutoffs = -1, light = -1;
+    };
+    MagmaShader instancedStaticMagma, instancedStaticMagmaFar;
+    envfx::MagmaNoise magmaNoise;
+    bool envfxLive = false;
+    struct FxLighting {
+        Shader shader;
+        int enabled, cel, cave, shadow, vp, shadowMap, shadowTexel;
+        std::array<int, 6> points;
+    };
+    std::vector<FxLighting> fxLighting;
 
     void SetEnvfxFrame(const Camera3D& camera, float elapsed) const
     {
@@ -177,12 +204,13 @@ struct ShaderBundle
         rlSetUniform(envfxViewLoc, view, SHADER_UNIFORM_VEC4, 1);
     }
 
-    // 対話モード用: EnvFX の ON/OFF をシェーダーのユニフォームで即時切替する（再コンパイル不要）。
-    void SetEnvfxEnabled(bool on) const
+    // 対話モード用にマグマのシェーダー選択と鉱石・水晶の描画を切り替える。
+    void SetEnvfxEnabled(bool on)
     {
+        envfxLive = on;
         if (envfxEnabledLoc < 0) return;
         const int v = on ? 1 : 0;
-        SetShaderValue(instancedStatic, envfxEnabledLoc, &v, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStaticEnvfx, envfxEnabledLoc, &v, SHADER_UNIFORM_INT);
     }
 
     void SetEnvfxSurface(const envfx::Surface* surface, float quality) const
@@ -197,6 +225,42 @@ struct ShaderBundle
         rlSetUniform(envfxTintLoc, surface->params.tint.data(), SHADER_UNIFORM_VEC3, 1);
     }
 
+    void SetMagmaSurface(const MagmaShader& shader, const envfx::Surface& surface, float quality, double elapsed) const
+    {
+        const auto& params = surface.params;
+        const auto& p2 = params.p2;
+        const auto& p3 = params.p3;
+        const double hz = p3[2];
+        const double tq = elapsed <= std::numeric_limits<double>::max() / hz
+            ? std::floor(elapsed * hz) / hz : elapsed;
+        const double rate = double(p2[0]) * p2[2] / std::hypot(double(p3[0]), double(p3[1]));
+        // 倍精度で周期内に折り返す。移流と脈動は独立した時計を使う。
+        const auto travel = [tq](double speed) {
+            return speed == 0.0 ? 0.0f : float(std::fmod(tq, envfx::MagmaNoise::Period / std::abs(speed)) * speed);
+        };
+        const float motion[]{travel(rate * p3[0]), travel(rate * p3[1]), float(std::fmod(tq, 1.75) / 1.75)};
+        const float shape[]{p2[1], p2[2], params.p1[2], quality};
+        const float light[]{params.p0[0] * (0.2126f * params.tint[0] + 0.7152f * params.tint[1] +
+            0.0722f * params.tint[2]), params.p1[1]};
+        rlSetUniform(shader.shape, shape, SHADER_UNIFORM_VEC4, 1);
+        rlSetUniform(shader.motion, motion, SHADER_UNIFORM_VEC3, 1);
+        rlSetUniform(shader.light, light, SHADER_UNIFORM_VEC2, 1);
+        if (shader.cutoffs >= 0)
+        {
+            const auto cutoffs = magmaNoise.Cutoffs(p2[1], p2[3]);
+            rlSetUniform(shader.cutoffs, cutoffs.data(), SHADER_UNIFORM_VEC3, 1);
+        }
+    }
+
+    void BindMagmaNoise(const MagmaShader& shader) const
+    {
+        constexpr int slot = 2;  // 0 は GLB パレット、1 はシャドウマップ。
+        rlActiveTextureSlot(slot);
+        rlEnableTexture(magmaNoise.texture.id);
+        rlActiveTextureSlot(0);
+        rlSetUniform(shader.noise, &slot, SHADER_UNIFORM_INT, 1);
+    }
+
     Shader lit{};
     int litUseSkinningLoc = -1;
     int litEnableLightingLoc = -1;
@@ -205,7 +269,7 @@ struct ShaderBundle
     int litPtPos0Loc = -1, litPtCol0Loc = -1, litPtPow0Loc = -1;
     int litPtPos1Loc = -1, litPtCol1Loc = -1, litPtPow1Loc = -1;
     struct PointLightExtra { int radius0, radius1, caveFill; };
-    std::array<PointLightExtra, 3> pointLightExtras{};
+    std::vector<PointLightExtra> pointLightExtras;
     std::array<float, 2> cachedLightRadii{};
     std::array<float, 16> cachedCaveFill{};
     int litEnableShadowLoc = -1, litLightVPLoc = -1, litShadowMapLoc = -1, litShadowTexelLoc = -1, litCaveMoodLoc = -1;
@@ -319,32 +383,54 @@ struct ShaderBundle
         instShadowTexelLoc = GetShaderLocation(instanced, "shadowTexelSize");
         instCaveMoodLoc = GetShaderLocation(instanced, "caveMood");
 
+        instancedStatic = LoadShader(instStaticVs.c_str(), litFs.c_str());
         if (envfxEnabled)
         {
             char* vs = LoadFileText(instStaticVs.c_str());
             char* fsText = LoadFileText(litFs.c_str());
-            std::string source = fsText ? fsText : "";
+            const std::string source = fsText ? fsText : "";
             const auto firstLine = source.find('\n');
             if (vs && firstLine != std::string::npos)
             {
-                // OFF 時は既存シェーダーをそのままコンパイルし、フラグメント分岐も追加しない。
-                source.insert(firstLine + 1, "#define ENVFX 1\n");
-                instancedStatic = LoadShaderFromMemory(vs, source.c_str());
+                auto loadFx = [&](const char* define) {
+                    auto variant = source;
+                    variant.insert(firstLine + 1, define);
+                    return LoadShaderFromMemory(vs, variant.c_str());
+                };
+                instancedStaticEnvfx = loadFx("#define ENVFX 1\n");
+                instancedStaticMagma.shader = loadFx("#define ENVFX_MAGMA 1\n");
+                instancedStaticMagmaFar.shader = loadFx("#define ENVFX_MAGMA 1\n#define ENVFX_MAGMA_FAR 1\n");
             }
             if (vs) UnloadFileText(vs);
             if (fsText) UnloadFileText(fsText);
-            if (!instancedStatic.id || instancedStatic.id == rlGetShaderIdDefault()) return false;
-            envfxEnabledLoc = GetShaderLocation(instancedStatic, "envfxEnabled");
-            envfxClassLoc = GetShaderLocation(instancedStatic, "envfxMaterialClass");
-            envfxTimeLoc = GetShaderLocation(instancedStatic, "envfxTime");
-            envfxParams0Loc = GetShaderLocation(instancedStatic, "envfxParams0");
-            envfxParams1Loc = GetShaderLocation(instancedStatic, "envfxParams1");
-            envfxTintLoc = GetShaderLocation(instancedStatic, "envfxTint");
-            envfxViewLoc = GetShaderLocation(instancedStatic, "envfxView");
-            const int enabled = 1;
-            SetShaderValue(instancedStatic, envfxEnabledLoc, &enabled, SHADER_UNIFORM_INT);
+            for (auto& shader : {instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader})
+            {
+                if (!shader.id || shader.id == rlGetShaderIdDefault()) return false;
+                auto location = [&](const char* name) { return GetShaderLocation(shader, name); };
+                shader.locs[SHADER_LOC_MATRIX_MVP] = location("mvp");
+                shader.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib(shader, "instanceTransform");
+                fxLighting.push_back({shader, location("enableLighting"), location("celShading"), location("caveMood"),
+                    location("enableShadow"), location("lightVP"), location("shadowMap"), location("shadowTexelSize"),
+                    {location("pointLightPos0"), location("pointLightColor0"), location("pointLightPower0"),
+                     location("pointLightPos1"), location("pointLightColor1"), location("pointLightPower1")}});
+            }
+            envfxEnabledLoc = GetShaderLocation(instancedStaticEnvfx, "envfxEnabled");
+            envfxClassLoc = GetShaderLocation(instancedStaticEnvfx, "envfxMaterialClass");
+            envfxTimeLoc = GetShaderLocation(instancedStaticEnvfx, "envfxTime");
+            envfxParams0Loc = GetShaderLocation(instancedStaticEnvfx, "envfxParams0");
+            envfxParams1Loc = GetShaderLocation(instancedStaticEnvfx, "envfxParams1");
+            envfxTintLoc = GetShaderLocation(instancedStaticEnvfx, "envfxTint");
+            envfxViewLoc = GetShaderLocation(instancedStaticEnvfx, "envfxView");
+            for (auto* magma : {&instancedStaticMagma, &instancedStaticMagmaFar})
+            {
+                magma->noise = GetShaderLocation(magma->shader, "magmaNoiseTex");
+                magma->shape = GetShaderLocation(magma->shader, "magmaShape");
+                magma->motion = GetShaderLocation(magma->shader, "magmaMotion");
+                magma->light = GetShaderLocation(magma->shader, "magmaLight");
+            }
+            instancedStaticMagma.cutoffs = GetShaderLocation(instancedStaticMagma.shader, "magmaCutoffs");
+            SetEnvfxEnabled(true);
         }
-        else instancedStatic = LoadShader(instStaticVs.c_str(), litFs.c_str());
         instancedStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(instancedStatic, "mvp");
         instancedStatic.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib(instancedStatic, "instanceTransform");
         instStatEnableLightingLoc = GetShaderLocation(instancedStatic, "enableLighting");
@@ -361,10 +447,12 @@ struct ShaderBundle
         instStatShadowMapLoc = GetShaderLocation(instancedStatic, "shadowMap");
         instStatShadowTexelLoc = GetShaderLocation(instancedStatic, "shadowTexelSize");
         instStatCaveMoodLoc = GetShaderLocation(instancedStatic, "caveMood");
-        size_t shaderIndex = 0;
-        for (const auto& shader : {lit, instanced, instancedStatic})
-            pointLightExtras[shaderIndex++] = {GetShaderLocation(shader, "pointLightRadius0"),
-                GetShaderLocation(shader, "pointLightRadius1"), GetShaderLocation(shader, "caveFillLights[0]")};
+        auto locateLightExtras = [&](Shader shader) {
+            pointLightExtras.push_back({GetShaderLocation(shader, "pointLightRadius0"),
+                GetShaderLocation(shader, "pointLightRadius1"), GetShaderLocation(shader, "caveFillLights[0]")});
+        };
+        for (const auto& shader : {lit, instanced, instancedStatic}) locateLightExtras(shader);
+        for (const auto& fx : fxLighting) locateLightExtras(fx.shader);
 
         shadowDepthStatic = LoadShader(shadowStatVs.c_str(), shadowFs.c_str());
         shadowDepthStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(shadowDepthStatic, "mvp");
@@ -429,6 +517,13 @@ struct ShaderBundle
         SetShaderValue(instancedStatic, instStatShadowMapLoc, &shadowSlot, SHADER_UNIFORM_INT);
         SetShaderValue(instancedStatic, instStatShadowTexelLoc, &defShadowTexel, SHADER_UNIFORM_FLOAT);
         SetShaderValue(instancedStatic, instStatCaveMoodLoc, &off, SHADER_UNIFORM_INT);
+        for (const auto& fx : fxLighting)
+        {
+            SetShaderValue(fx.shader, GetShaderLocation(fx.shader, "lightDir"), lightDir, SHADER_UNIFORM_VEC3);
+            SetShaderValue(fx.shader, fx.enabled, &on, SHADER_UNIFORM_INT);
+            SetShaderValue(fx.shader, fx.shadowMap, &shadowSlot, SHADER_UNIFORM_INT);
+            SetShaderValue(fx.shader, fx.shadowTexel, &defShadowTexel, SHADER_UNIFORM_FLOAT);
+        }
 
         int depthSlot = 1;
         float hazeCol[3] = { 0.42f, 0.50f, 0.64f };
@@ -459,7 +554,7 @@ struct ShaderBundle
         float c0[3] = { col0.x, col0.y, col0.z };
         float p1[3] = { pos1.x, pos1.y, pos1.z };
         float c1[3] = { col1.x, col1.y, col1.z };
-        auto apply = [&](Shader& sh, int lp0, int lc0, int lpw0, int lp1, int lc1, int lpw1) {
+        auto apply = [&](Shader sh, int lp0, int lc0, int lpw0, int lp1, int lc1, int lpw1) {
             if (lp0 >= 0) SetShaderValue(sh, lp0, p0, SHADER_UNIFORM_VEC3);
             if (lc0 >= 0) SetShaderValue(sh, lc0, c0, SHADER_UNIFORM_VEC3);
             if (lpw0 >= 0) SetShaderValue(sh, lpw0, &pow0, SHADER_UNIFORM_FLOAT);
@@ -470,6 +565,11 @@ struct ShaderBundle
         apply(lit, litPtPos0Loc, litPtCol0Loc, litPtPow0Loc, litPtPos1Loc, litPtCol1Loc, litPtPow1Loc);
         apply(instanced, instPtPos0Loc, instPtCol0Loc, instPtPow0Loc, instPtPos1Loc, instPtCol1Loc, instPtPow1Loc);
         apply(instancedStatic, instStatPtPos0Loc, instStatPtCol0Loc, instStatPtPow0Loc, instStatPtPos1Loc, instStatPtCol1Loc, instStatPtPow1Loc);
+        for (const auto& fx : fxLighting)
+        {
+            const auto& p = fx.points;
+            apply(fx.shader, p[0], p[1], p[2], p[3], p[4], p[5]);
+        }
 
         const std::array<float, 2> radii{radius0, radius1};
         const auto& a = cave[0];
@@ -479,8 +579,7 @@ struct ShaderBundle
             b.color.x, b.color.y, b.color.z, 0};
         if (radii == cachedLightRadii && fill == cachedCaveFill) return;
         size_t shaderIndex = 0;
-        for (const auto& shader : {lit, instanced, instancedStatic})
-        {
+        auto applyExtra = [&](Shader shader) {
             const auto loc = pointLightExtras[shaderIndex++];
             if (radii != cachedLightRadii)
             {
@@ -489,7 +588,9 @@ struct ShaderBundle
             }
             if (fill != cachedCaveFill)
                 SetShaderValueV(shader, loc.caveFill, fill.data(), SHADER_UNIFORM_VEC4, 4);
-        }
+        };
+        for (const auto& shader : {lit, instanced, instancedStatic}) applyExtra(shader);
+        for (const auto& fx : fxLighting) applyExtra(fx.shader);
         cachedLightRadii = radii;
         cachedCaveFill = fill;
     }
@@ -534,6 +635,7 @@ struct ShaderBundle
             cachedInstEnable = val;
             SetShaderValue(instanced, instEnableLightingLoc, &val, SHADER_UNIFORM_INT);
             SetShaderValue(instancedStatic, instStatEnableLightingLoc, &val, SHADER_UNIFORM_INT);
+            for (const auto& fx : fxLighting) SetShaderValue(fx.shader, fx.enabled, &val, SHADER_UNIFORM_INT);
         }
     }
 
@@ -545,6 +647,7 @@ struct ShaderBundle
         SetShaderValue(lit, litCelShadingLoc, &val, SHADER_UNIFORM_INT);
         SetShaderValue(instanced, instCelShadingLoc, &val, SHADER_UNIFORM_INT);
         SetShaderValue(instancedStatic, instStatCelShadingLoc, &val, SHADER_UNIFORM_INT);
+        for (const auto& fx : fxLighting) SetShaderValue(fx.shader, fx.cel, &val, SHADER_UNIFORM_INT);
     }
 
     void SetCaveMood(bool cave)
@@ -553,6 +656,7 @@ struct ShaderBundle
         if (litCaveMoodLoc >= 0) SetShaderValue(lit, litCaveMoodLoc, &val, SHADER_UNIFORM_INT);
         if (instCaveMoodLoc >= 0) SetShaderValue(instanced, instCaveMoodLoc, &val, SHADER_UNIFORM_INT);
         if (instStatCaveMoodLoc >= 0) SetShaderValue(instancedStatic, instStatCaveMoodLoc, &val, SHADER_UNIFORM_INT);
+        for (const auto& fx : fxLighting) SetShaderValue(fx.shader, fx.cave, &val, SHADER_UNIFORM_INT);
         float hazeCol[3] = { cave ? 0.045f : 0.42f, cave ? 0.055f : 0.50f, cave ? 0.095f : 0.64f };
         if (dofHazeColorLoc >= 0) SetShaderValue(dofPost, dofHazeColorLoc, hazeCol, SHADER_UNIFORM_VEC3);
     }
@@ -565,6 +669,7 @@ struct ShaderBundle
         if (litEnableShadowLoc >= 0) SetShaderValue(lit, litEnableShadowLoc, &val, SHADER_UNIFORM_INT);
         if (instEnableShadowLoc >= 0) SetShaderValue(instanced, instEnableShadowLoc, &val, SHADER_UNIFORM_INT);
         if (instStatEnableShadowLoc >= 0) SetShaderValue(instancedStatic, instStatEnableShadowLoc, &val, SHADER_UNIFORM_INT);
+        for (const auto& fx : fxLighting) SetShaderValue(fx.shader, fx.shadow, &val, SHADER_UNIFORM_INT);
     }
 
     void BindShadowMap(const Matrix& lightVP, unsigned int depthTexId, int mapSize)
@@ -575,7 +680,7 @@ struct ShaderBundle
         rlEnableTexture(depthTexId);
         rlActiveTextureSlot(0);
 
-        auto upload = [&](Shader& sh, int vpLoc, int mapLoc, int texLoc) {
+        auto upload = [&](Shader sh, int vpLoc, int mapLoc, int texLoc) {
             if (vpLoc >= 0) SetShaderValueMatrix(sh, vpLoc, lightVP);
             if (mapLoc >= 0) SetShaderValue(sh, mapLoc, &slot, SHADER_UNIFORM_INT);
             if (texLoc >= 0) SetShaderValue(sh, texLoc, &texel, SHADER_UNIFORM_FLOAT);
@@ -583,6 +688,7 @@ struct ShaderBundle
         upload(lit, litLightVPLoc, litShadowMapLoc, litShadowTexelLoc);
         upload(instanced, instLightVPLoc, instShadowMapLoc, instShadowTexelLoc);
         upload(instancedStatic, instStatLightVPLoc, instStatShadowMapLoc, instStatShadowTexelLoc);
+        for (const auto& fx : fxLighting) upload(fx.shader, fx.vp, fx.shadowMap, fx.shadowTexel);
     }
 
     void Unload()
@@ -590,6 +696,10 @@ struct ShaderBundle
         if (lit.id > 0) UnloadShader(lit);
         if (instanced.id > 0) UnloadShader(instanced);
         if (instancedStatic.id > 0) UnloadShader(instancedStatic);
+        if (instancedStaticEnvfx.id > 0) UnloadShader(instancedStaticEnvfx);
+        if (instancedStaticMagma.shader.id > 0) UnloadShader(instancedStaticMagma.shader);
+        if (instancedStaticMagmaFar.shader.id > 0) UnloadShader(instancedStaticMagmaFar.shader);
+        if (magmaNoise.texture.id > 0) UnloadTexture(magmaNoise.texture);
         if (shadowDepthStatic.id > 0) UnloadShader(shadowDepthStatic);
         if (shadowDepthSkin.id > 0) UnloadShader(shadowDepthSkin);
         if (dofPost.id > 0) UnloadShader(dofPost);
@@ -2794,6 +2904,7 @@ int main(int argc, char** argv)
             PoseModelAtTime(model, clip, time);
         };
         bool sceneHasEnvfx = false;
+        bool sceneHasMagma = false;
         std::vector<std::string> pathOrder;
         Vector3 minPt{ 1e9f, 1e9f, 1e9f };
         Vector3 maxPt{ -1e9f, -1e9f, -1e9f };
@@ -2832,6 +2943,13 @@ int main(int argc, char** argv)
                 else if (envOptions.enabled && !rigged)
                 {
                     la.envfxSurfaces = envfx::LoadSurfaces(p, repoRoot, la.model.meshCount);
+                    for (size_t i = 0; i < la.envfxSurfaces.size(); ++i)
+                    {
+                        auto& surface = la.envfxSurfaces[i];
+                        if (surface.kind != envfx::EnvFxMaterialClass::Magma) continue;
+                        sceneHasMagma = true;
+                        surface.flatMagma = IsFlatMagmaMesh(la.model.meshes[i]);
+                    }
                     sceneHasEnvfx |= std::any_of(la.envfxSurfaces.begin(), la.envfxSurfaces.end(), [](const auto& surface) {
                         return surface.kind != envfx::EnvFxMaterialClass::Static;
                     });
@@ -2839,6 +2957,16 @@ int main(int argc, char** argv)
                 pathOrder.push_back(si.path);
                 cache.emplace(si.path, std::move(la));
             }
+        }
+
+        if (sceneHasMagma && !shaders.magmaNoise.Load())
+        {
+            std::cerr << "[ERROR] Could not create shared magma noise texture\n";
+            for (auto& kv : cache) kv.second.Unload();
+            UnloadGlobalRenderCaches();
+            shaders.Unload();
+            CloseWindow();
+            return 1;
         }
 
         // Build persistent GPU-instanced static batches + rigged instance list (100% lossless!)
@@ -3002,17 +3130,24 @@ int main(int argc, char** argv)
         };
         auto drawStaticBatches = [&](const Camera3D& activeCam, const CameraFrustum* frustum, bool faceCull,
                                      int& outDC, int& outVisInsts, long long& outVisTris, envfx::DrawCounts* counts = nullptr,
-                                     float captureTime = -1.0f) {
+                                     double captureTime = -1.0) {
             // 6-direction parallel face culling is exact for orthographic cameras; perspective cameras rely on hardware backface culling!
             bool effectiveFaceCull = faceCull && (activeCam.projection == CAMERA_ORTHOGRAPHIC);
             InstancedDrawPass pass;
-            pass.Begin(shaders.instancedStatic);
             const envfx::Surface* currentSurface = nullptr;
-            if (sceneHasEnvfx)
+            double time = 0;
+            float flatPixelSize = 0.0f;
+            if (sceneHasEnvfx && shaders.envfxLive)
             {
-                const float time = captureTime >= 0 ? captureTime :
-                    (envOptions.fixedTime >= 0 ? envOptions.fixedTime : static_cast<float>(GetTime()));
-                shaders.SetEnvfxFrame(activeCam, time);
+                time = captureTime >= 0 ? captureTime :
+                    (envOptions.fixedTime >= 0 ? envOptions.fixedTime : GetTime());
+                // 正投影の水平面では、画面縦方向のワールド幅が最大になる。
+                if (sceneHasMagma && activeCam.projection == CAMERA_ORTHOGRAPHIC && activeCam.up.x == 0 && activeCam.up.z == 0)
+                {
+                    const Vector3 view = Vector3Normalize(Vector3Subtract(activeCam.position, activeCam.target));
+                    if (std::abs(view.y) > 1e-4f)
+                        flatPixelSize = activeCam.fovy / (std::max(1, rlGetFramebufferHeight()) * std::abs(view.y));
+                }
             }
             for (auto& sb : staticBatches)
             {
@@ -3050,30 +3185,44 @@ int main(int argc, char** argv)
                 uint8_t visMask = effectiveFaceCull ? VoxelFaceBuckets::ComputeVisibleMask(activeCam, sb.uniformRotY, sb.batchRotYDeg) : 0x7Fu;
                 for (int m = 0; m < a.model.meshCount; ++m)
                 {
-                    if (sceneHasEnvfx)
+                    const auto* surface = shaders.envfxLive && !a.envfxSurfaces.empty() ? &a.envfxSurfaces[m] : nullptr;
+                    if (surface && surface->kind == envfx::EnvFxMaterialClass::Static) surface = nullptr;
+                    const bool magma = surface && surface->kind == envfx::EnvFxMaterialClass::Magma;
+                    // GLSL の縮退点 1.65 より余裕を持たせ、切替点の浮動小数点誤差を吸収する。
+                    const bool magmaFar = magma && surface->flatMagma && flatPixelSize * surface->params.p1[2] >= 1.70f;
+                    const auto& magmaShader = magmaFar ? shaders.instancedStaticMagmaFar : shaders.instancedStaticMagma;
+                    const Shader& shader = magma ? magmaShader.shader :
+                        surface ? shaders.instancedStaticEnvfx : shaders.instancedStatic;
+                    if (pass.shader != &shader)
                     {
-                        const auto* surface = a.envfxSurfaces.empty() ? nullptr : &a.envfxSurfaces[m];
-                        if (surface && surface->kind == envfx::EnvFxMaterialClass::Static) surface = nullptr;
-                        if (surface != currentSurface)
-                        {
-                            shaders.SetEnvfxSurface(surface, envQuality);
-                            currentSurface = surface;
-                        }
+                        if (pass.shader) pass.End();
+                        pass.Begin(shader);
+                        if (magma) shaders.BindMagmaNoise(magmaShader);
+                        else if (surface) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
+                    if (surface && surface != currentSurface)
+                    {
+                        if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
+                        else shaders.SetEnvfxSurface(surface, envQuality);
+                    }
+                    currentSurface = surface;
                     Material& mat = a.model.materials[a.model.meshMaterial[m]];
                     const VoxelFaceBuckets* fb = (effectiveFaceCull && static_cast<size_t>(m) < a.faceBuckets.size() && a.faceBuckets[static_cast<size_t>(m)].valid)
                         ? &a.faceBuckets[static_cast<size_t>(m)]
                         : nullptr;
                     int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
-                    if (counts) (currentSurface ? counts->envfx : counts->opaque) += issued;
+                    if (counts)
+                    {
+                        (currentSurface ? counts->envfx : counts->opaque) += issued;
+                        if (magmaFar) counts->magmaFar += issued;
+                    }
                     outDC += issued;
                     long long meshTris = (fb != nullptr) ? fb->CountVisibleTriangles(visMask) : a.model.meshes[m].triangleCount;
                     outVisTris += static_cast<long long>(drawCount) * meshTris;
                 }
                 outVisInsts += drawCount;
             }
-            if (currentSurface) shaders.SetEnvfxSurface(nullptr, envQuality);
-            pass.End();
+            if (pass.shader) pass.End();
         };
 
         auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1) {
@@ -3503,6 +3652,7 @@ int main(int argc, char** argv)
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
 
             envfx::MemoryEstimate memory;
+            memory.AddTexture(shaders.magmaNoise.texture);
             memory.cpu = insts.capacity() * sizeof(SceneInst) + riggedInsts.capacity() * sizeof(SceneInst)
                 + staticBatches.capacity() * sizeof(StaticBatch);
             for (const auto& [path, asset] : cache)
@@ -3563,7 +3713,8 @@ int main(int argc, char** argv)
                     {"camera_mode", num(cliCamMode)}}},
                 {"cpu_submit_ms", Report::Stats(submitMs)}, {"gpu_ms", std::move(gpu)}, {"frame_ms", Report::Stats(frameMs)},
                 {"draw_calls", {{"shadow_pass", num(measuredCounts.shadow)}, {"opaque_static", num(measuredCounts.opaque)},
-                    {"envfx_static", num(measuredCounts.envfx)}, {"rigged", num(measuredCounts.rigged)},
+                    {"envfx_static", num(measuredCounts.envfx)}, {"magma_far_static", num(measuredCounts.magmaFar)},
+                    {"rigged", num(measuredCounts.rigged)},
                     {"chest_static", num(measuredCounts.chestStatic)}, {"chest_dynamic", num(measuredCounts.chestDynamic)},
                     {"envfx_particles", num(measuredCounts.particles)},
                     {"postprocess", num(measuredCounts.postprocess)}, {"total", num(measuredCounts.Total())}}},
@@ -3977,7 +4128,7 @@ int main(int argc, char** argv)
                 BeginMode3D(capCam);
                 CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                 drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris,
-                                  nullptr, envOptions.captureFrames ? static_cast<float>(envTime) : -1.0f);
+                                  nullptr, envOptions.captureFrames ? envTime : -1.0);
                 drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
                 if (hasChests) drawChestFrame(capCam, cfr, true, dc, vis, visTris);
                 if (vfxKind >= 0)

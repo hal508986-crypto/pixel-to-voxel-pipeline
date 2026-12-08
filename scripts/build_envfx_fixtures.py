@@ -1,4 +1,4 @@
-"""24 vox の鉱石・水晶を二つのプリミティブを持つ GLB に焼き込む。"""
+"""24 vox の鉱石・水晶・マグマを二つのプリミティブを持つ GLB に焼き込む。"""
 
 import argparse
 from io import BytesIO
@@ -15,8 +15,14 @@ from run_phase6_mesh_opt import _read_accessor_np, inspect_glb_deep
 
 FIXTURE_DIR = ROOT / "outputs/envfx/fixtures"
 SIZE = 24
-ASSET_IDS = {"cobalt": "envfx_ore_cobalt", "amber": "envfx_ore_amber", "cyan": "envfx_crystal_cyan"}
+ASSET_IDS = {"cobalt": "envfx_ore_cobalt", "amber": "envfx_ore_amber", "cyan": "envfx_crystal_cyan",
+             "magma": "envfx_magma_tile"}
 ROCK = ((40, 43, 57), (52, 57, 73), (65, 70, 87), (82, 88, 102), (103, 108, 120))
+MAGMA_ROCK = ((31, 22, 27), (42, 26, 32), (51, 31, 37), (62, 35, 38), (78, 43, 39))
+MAGMA_TOP = ((77, 37, 34), (106, 44, 32), (136, 54, 29), (156, 67, 30), (171, 82, 34))
+# cave_lava_chasm.glb のシーン変換適用後の実測値。
+MAGMA_BOTTOM_Y = -0.5
+MAGMA_HEIGHT = 9
 ORE = {
     "cobalt": ((23, 48, 99), (26, 76, 139), (24, 114, 169), (32, 150, 190), (92, 204, 217)),
     "amber": ((109, 44, 25), (145, 62, 27), (181, 90, 30), (209, 122, 37), (222, 162, 66)),
@@ -159,13 +165,26 @@ def _exposed_colors(grid, axis, sign):
     return np.where(exposed, 4 * (oriented.astype(int) - 1) + ao + 1, 0)
 
 
-def mesh_surfaces(grid):
+def shape_magma():
+    grid = np.zeros((SIZE,) * 3, dtype=np.uint8)
+    grid[:, :MAGMA_HEIGHT, :] = np.repeat((1, 2, 3, 2, 4), (2, 2, 2, 2, 1))[None, :, None]
+    x, z = np.indices((SIZE, SIZE))
+    # OFF 用に太い温度帯を焼く。上面の形状は全セルで同じ高さ。
+    bands = ((x // 6 + z // 4 + (z // 8) * (x // 8)) % 5).astype(np.uint8)
+    return grid, 6 + bands
+
+
+def mesh_surfaces(grid, magma_top=None, bottom_y=0):
     surfaces = [([], [], [], []), ([], [], [], [])]
     for axis in range(3):
         u_axis, v_axis = (axis + 1) % 3, (axis + 2) % 3
         for sign in (-1, 1):
             normal = [int(i == axis) * sign for i in range(3)]
-            for plane, mask in enumerate(_exposed_colors(grid, axis, sign)):
+            masks = _exposed_colors(grid, axis, sign)
+            if magma_top is not None and axis == 1 and sign == 1:
+                # Y 面のマスク軸順序は Z, X。
+                masks[MAGMA_HEIGHT - 1] = 4 * (magma_top.T - 1) + 1
+            for plane, mask in enumerate(masks):
                 for u, v, end_u, end_v, value in greedy_rectangles(mask):
                     vertices, normals, uv, indices = surfaces[(value - 1) // 20]
                     corners = [(u, v), (end_u, v), (end_u, end_v), (u, end_v)]
@@ -177,7 +196,7 @@ def mesh_surfaces(grid):
                         point[axis] = plane + (sign > 0)
                         point[u_axis], point[v_axis] = corner_u, corner_v
                         px, py, pz = point
-                        vertices.append(((px - SIZE / 2) / SIZE, py / SIZE, (pz - SIZE / 2) / SIZE))
+                        vertices.append(((px - SIZE / 2) / SIZE, py / SIZE + bottom_y, (pz - SIZE / 2) / SIZE))
                         normals.append(normal)
                         uv.append(((value - 0.5) / 40, 0.5))
                     indices.extend(start + i for i in (0, 1, 2, 0, 2, 3))
@@ -185,8 +204,9 @@ def mesh_surfaces(grid):
 
 
 def _palette_png(variant):
+    colors = MAGMA_ROCK + MAGMA_TOP if variant == "magma" else ROCK + ORE[variant]
     palette = [tuple(round(channel * scale) for channel in color)
-               for color in ROCK + ORE[variant] for scale in (1, 0.91, 0.81, 0.70)]
+               for color in colors for scale in (1, 0.91, 0.81, 0.70)]
     image = Image.new("RGB", (len(palette), 1))
     image.putdata(palette)
     stream = BytesIO()
@@ -219,7 +239,12 @@ def write_fixture(path, variant):
         return len(accessors) - 1
 
     primitives = []
-    for material, (vertices, normals, uv, indices) in enumerate(mesh_surfaces(shape_ore(variant))):
+    if variant == "magma":
+        grid, top = shape_magma()
+        surfaces = mesh_surfaces(grid, top, MAGMA_BOTTOM_Y)
+    else:
+        surfaces = mesh_surfaces(shape_ore(variant))
+    for material, (vertices, normals, uv, indices) in enumerate(surfaces):
         if not indices or max(indices) >= 65535:
             raise ValueError("fixture indices exceed the usable u16 range or are empty")
         attributes = dict(POSITION=accessor(vertices, "VEC3", bounds=True),
@@ -246,6 +271,8 @@ def write_fixture(path, variant):
 
 
 def fixture_semantics(variant):
+    if variant == "magma":
+        return ("solid_rock", "magma_surface")
     return ("solid_rock", "emissive_crystal" if variant == "cyan" else "emissive_ore")
 
 
@@ -277,9 +304,15 @@ def verify_fixture(path, variant):
         positions.append(points)
     points = np.concatenate(positions)
     bbox = np.stack((points.min(0), points.max(0)))
+    if variant == "magma":
+        bounds = ((-0.5, MAGMA_BOTTOM_Y, -0.5), (0.5, MAGMA_BOTTOM_Y + MAGMA_HEIGHT / SIZE, 0.5))
+        min_tris, max_tris = 50, 300
+    else:
+        bounds = ((-10 / SIZE, 0, -10 / SIZE), (10 / SIZE, 1, 10 / SIZE))
+        min_tris, max_tris = 1, 1500
     if (report["khronos_errors"] or report["khronos_warnings"] or not report["normals_valid"]
-            or not np.allclose(bbox, ((-10 / SIZE, 0, -10 / SIZE), (10 / SIZE, 1, 10 / SIZE)), atol=1e-6)
-            or not 0 < report["triangles"] <= 1500 or not report["glb_bytes"]):
+            or not np.allclose(bbox, bounds, atol=1e-6)
+            or not min_tris <= report["triangles"] <= max_tris or not report["glb_bytes"]):
         raise ValueError(f"{path.name}: invalid geometry: {report}, bbox={bbox.tolist()}")
     config = CONFIG_DIR / path.with_suffix(".envfx.json").name
     sidecar = json.loads(config.read_text(encoding="utf-8"))

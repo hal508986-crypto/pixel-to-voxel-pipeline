@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "asset_id": "envfx_magma_tile",
+  "material_class": "magma",
+  "voxel_density": 24,
+  "parameters": {"crust_ratio": 0.60, "voronoi_scale": 1.37},
+  "surface_bindings": [
+    {"mesh": 0, "primitive": 0, "semantic": "solid_rock"},
+    {"mesh": 0, "primitive": 1, "semantic": "magma_surface"}
+  ],
+  "anchors": [],
+  "events": []
+}

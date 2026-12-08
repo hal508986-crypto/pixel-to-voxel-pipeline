@@ -81,6 +81,94 @@ vec3 applyEnvfx(vec3 lit, vec3 base, vec3 n, float ndotl, vec3 offColor, float g
     color = min(color, vec3(knee)) + (faceCap - knee) * excess / (vec3(faceCap - knee) + excess);
     return max(color, clamp(offColor, 0.0, 1.0));
 }
+
+#endif
+
+#ifdef ENVFX_MAGMA
+uniform sampler2D magmaNoiseTex;
+uniform vec4 magmaShape;  // 地殻率、セル密度、ワールド量子化、品質
+uniform vec3 magmaMotion; // 周期内の移流 XZ と脈動位相（周期 1.75 秒）
+uniform vec3 magmaCutoffs;
+uniform vec2 magmaLight;  // 色を保つ発光係数と最大成分の上限
+
+vec3 magmaSwell(vec2 cell, vec3 crust, vec3 molten, float ratio)
+{
+    // 遠景の周期を伸ばして回転し、近景のセルと同じ間隔で模様が反復するのを避ける。
+    vec2 farCell = mat2(0.37, 0.19, -0.19, 0.37) * cell + vec2(3.0, 2.0) - magmaMotion.xy;
+    vec2 swell = texture(magmaNoiseTex, farCell * (1.0 / 16.0)).ba;
+    float wave = dot(swell, vec2(0.65, 0.35));
+    float level = step(0.52, wave) + step(0.65, wave) - 0.714;
+    float extent = min(ratio, 1.0 - ratio);
+    return mix(crust, molten, (1.0 - ratio) + 0.53 * extent * level);
+}
+
+vec3 applyMagma(vec3 shade, vec3 n)
+{
+    const vec3 basalt = vec3(42, 26, 32) / 255.0;
+    const vec3 red = vec3(184, 38, 20) / 255.0;
+    const vec3 orange = vec3(244, 112, 28) / 255.0;
+    const vec3 yellow = vec3(255, 214, 88) / 255.0;
+    const vec2 inversePeriod = vec2(1.0 / 16.0);
+    const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+    float illumination = dot(shade, luma);
+    vec3 crust = basalt * min(illumination, magmaLight.y / basalt.r);
+    float ratio = magmaShape.x;
+    vec2 world = fragPosition.xz;
+#ifndef ENVFX_MAGMA_FAR
+    float footprint = max(length(dFdx(world)), length(dFdy(world))) * magmaShape.z;
+#endif
+    if (n.y < 0.7 || ratio >= 1.0) return crust;
+
+    float glow = illumination + magmaLight.x;
+    // ピークだけを圧縮し、温度ランプの RGB 比を保つ。
+    float peak = max(glow, 1e-5);
+    float cap = magmaLight.y;
+    float knee = cap * 0.85;
+    float excess = max(peak - knee, 0.0);
+    glow = min(peak, knee) + (cap - knee) * excess / (cap - knee + excess);
+    if (ratio <= 0.0) return yellow * glow;
+
+    vec2 q = (floor(world * magmaShape.z + 1e-4) + 0.5) / magmaShape.z;
+    vec2 cell = q * magmaShape.y;
+    vec3 molten = (0.34 * red + 0.41 * orange + 0.25 * yellow) * glow;
+    // 遠景は割れ目の面積平均に、低周波の三段階のうねりを重ねる。
+#ifdef ENVFX_MAGMA_FAR
+    return magmaSwell(cell, crust, molten, ratio);
+#else
+    float detail = 1.0 - smoothstep(0.7, 1.65, footprint);
+    vec3 farColor = crust;
+    if (detail < 1.0)
+    {
+        farColor = magmaSwell(cell, crust, molten, ratio);
+        if (detail <= 0.0) return farColor;
+    }
+
+    cell -= magmaMotion.xy;
+    vec4 flow = texture(magmaNoiseTex, cell * inversePeriod);
+    vec4 cells = flow;
+    if (magmaShape.w >= 0.5)
+    {
+        // B/A を流れの横ずれとして使い、二つの移流サンプルを弱く重ねる。
+        vec2 warp = 0.30 * (flow.ba - 0.5);
+        cells = texture(magmaNoiseTex, (cell + warp + 0.035 * (flow.ab - 0.5)) * inversePeriod);
+        cells.r = mix(cells.r, flow.r, 0.12);
+        if (magmaShape.w >= 1.5)
+        {
+            vec4 counter = texture(magmaNoiseTex, (cell + 2.0 * magmaMotion.xy + 2.0 * warp) * inversePeriod);
+            float fissures = texture(magmaNoiseTex, (cell * 2.0 + vec2(7.1, 5.3) - 2.0 * warp) * inversePeriod).r;
+            cells.r = mix(cells.r, counter.r, 0.24) - 0.055 * (1.0 - smoothstep(0.0, 0.10, fissures));
+        }
+    }
+    // G はセル単位の位相。移流が止まっても、割れ目の温度が独立して脈動する。
+    float pulse = sin(6.2831853 * (magmaMotion.z + cells.g * (255.0 / 256.0)));
+    float edge = cells.r + 0.025 * pulse * (1.0 - abs(2.0 * ratio - 1.0));
+    vec3 color = crust;
+    if (edge <= magmaCutoffs.x) color = red * glow;
+    if (edge <= magmaCutoffs.y) color = orange * glow;
+    if (edge <= magmaCutoffs.z) color = yellow * glow;
+    return mix(farColor, color, detail);
+#endif
+}
 #endif
 
 out vec4 finalColor;
@@ -149,7 +237,12 @@ void main()
         return;
     }
 
+#ifdef ENVFX_MAGMA_FAR
+    // CPU で頂点の Y と上向き法線が一定のメッシュだけを選ぶ。
+    vec3 n = vec3(0.0, 1.0, 0.0);
+#else
     vec3 n = normalize(fragNormal);
+#endif
     float ndotl = dot(n, lightDir);
     float shadowVis = evalShadowPCF(fragPosition, n, ndotl);
     vec3 ptLight = vec3(0.0);
@@ -162,6 +255,32 @@ void main()
         ptLight += fill;
     }
 
+#ifdef ENVFX_MAGMA
+    vec3 magmaShade;
+    if (celShading != 0)
+    {
+        bool top = ndotl > 0.38 || n.y > 0.7;
+        bool middle = ndotl > -0.05;
+        if (caveMood != 0)
+        {
+            vec3 shade = top ? vec3(0.76, 0.79, 0.89) : middle ? vec3(0.60, 0.63, 0.74) : vec3(0.42, 0.45, 0.56);
+            magmaShade = mix(vec3(0.32, 0.34, 0.46), shade, shadowVis) + ptLight;
+        }
+        else
+        {
+            vec3 shade = top ? vec3(1.03, 1.02, 1.00) : middle ? vec3(0.91, 0.90, 0.94) : vec3(0.74, 0.72, 0.80);
+            magmaShade = mix(vec3(0.66, 0.68, 0.80), shade, shadowVis) + ptLight;
+        }
+    }
+    else
+    {
+        vec3 ambient = mix(vec3(0.46, 0.48, 0.56), vec3(0.66, 0.68, 0.72), 0.5 * n.y + 0.5);
+        vec3 key = vec3(0.56, 0.54, 0.50) * (max(ndotl, 0.0) * shadowVis);
+        vec3 fill = vec3(0.14, 0.16, 0.22) * max(dot(n, normalize(vec3(-0.6, 0.35, -0.7))), 0.0);
+        magmaShade = clamp(ambient + key + fill + ptLight, 0.0, 1.45);
+    }
+    finalColor = vec4(applyMagma(magmaShade, n), base.a);
+#else
     if (celShading != 0)
     {
         if (caveMood != 0)
@@ -233,9 +352,11 @@ void main()
     vec3 fillDir = normalize(vec3(-0.6, 0.35, -0.7));
     vec3 fillLight = vec3(0.14, 0.16, 0.22) * max(dot(n, fillDir), 0.0);
 
-    vec3 lit = base.rgb * clamp(ambient + keyLight + fillLight + ptLight, vec3(0.0), vec3(1.45));
+    vec3 shade = clamp(ambient + keyLight + fillLight + ptLight, vec3(0.0), vec3(1.45));
+    vec3 lit = base.rgb * shade;
 #ifdef ENVFX
     if (envfxActive()) lit = applyEnvfx(lit, base.rgb, n, ndotl, lit, 1.0, 0.0);
 #endif
     finalColor = vec4(lit, base.a);
+#endif
 }

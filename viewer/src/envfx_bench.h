@@ -23,7 +23,7 @@ namespace envfx {
 
 struct Options {
     bool enabled = false, noHud = false, bench = false, vsync = false;
-    float fixedTime = -1.0f;
+    double fixedTime = -1.0;
     std::string quality = "medium", mode = "persistent";
     int warmup = 120, frames = 600;
     std::filesystem::path jsonPath, csvPath;
@@ -178,6 +178,7 @@ private:
 
 struct DrawCounts {
     int shadow = 0, opaque = 0, envfx = 0, rigged = 0, postprocess = 0;
+    int magmaFar = 0; // envfx の内数。
     int chestStatic = 0, chestDynamic = 0, particles = 0, duplicateDraws = 0;
     int Total() const { return shadow + opaque + envfx + rigged + postprocess + chestStatic + chestDynamic + particles; }
 };

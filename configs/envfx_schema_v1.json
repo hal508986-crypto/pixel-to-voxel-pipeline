@@ -25,7 +25,8 @@
       "enum": [
         "static",
         "emissive_ore",
-        "emissive_crystal"
+        "emissive_crystal",
+        "magma"
       ]
     },
     "voxel_density": {
@@ -78,6 +79,19 @@
           "maximum": 64,
           "default": 24
         },
+        "flow_speed": {"type": "number", "minimum": 0, "maximum": 2, "default": 0.22},
+        "flow_dir": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "number", "minimum": -1, "maximum": 1},
+          "not": {"const": [0, 0]},
+          "default": [1, 0]
+        },
+        "crust_ratio": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.60},
+        "voronoi_scale": {"type": "number", "minimum": 0.5, "maximum": 4, "default": 1.37},
+        "edge_width": {"type": "number", "minimum": 0.02, "maximum": 0.4, "default": 0.14},
+        "time_quantize_hz": {"type": "number", "minimum": 1, "maximum": 30, "default": 8},
         "tint": {
           "type": "array",
           "minItems": 3,
@@ -108,7 +122,8 @@
             "enum": [
               "solid_rock",
               "emissive_ore",
-              "emissive_crystal"
+              "emissive_crystal",
+              "magma_surface"
             ]
           },
           "mesh": {
@@ -377,6 +392,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"material_class": {"const": "magma"}}},
+      "then": {
+        "properties": {
+          "surface_bindings": {
+            "contains": {"properties": {"semantic": {"const": "magma_surface"}}},
+            "items": {"properties": {"semantic": {"enum": ["solid_rock", "magma_surface"]}}}
           }
         }
       }
