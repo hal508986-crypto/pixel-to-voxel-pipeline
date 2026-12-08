@@ -37,3 +37,9 @@ scripts/export_tactics_demo_maps.py
 *.jpg
 *.jpeg
 *.mp4
+
+# Local distribution bundles & packaged viewer outputs (built by viewer/build_model_viewer.ps1 etc.)
+viewer/dist/
+dist/
+*.zip
+*.7z
