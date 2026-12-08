@@ -111,3 +111,30 @@ foreach(target IN ITEMS hd2d_hybrid_viewer hd2d_hybrid_viewer_dgpu)
     )
 endforeach()
 target_compile_definitions(hd2d_hybrid_viewer_dgpu PRIVATE HD2D_HYBRID_REQUEST_DGPU)
+
+foreach(target IN ITEMS hd2d_enemy_viewer hd2d_enemy_viewer_dgpu)
+    add_executable(${target} src/hd2d_enemy_viewer.cpp)
+    target_include_directories(${target} PRIVATE "${RAYLIB_DIR}/include")
+    target_link_directories(${target} PRIVATE "${RAYLIB_DIR}/lib")
+    target_link_libraries(${target} PRIVATE raylibdll opengl32 bcrypt)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /utf-8 /W4)
+    endif()
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${RAYLIB_DIR}/lib/raylib.dll" "$<TARGET_FILE_DIR:${target}>/raylib.dll"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${target}>/shaders"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_sprite.vs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_sprite.fs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_vfx.fs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_model.fs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_post.vs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_post.fs"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hd2d_enemy_lighting.glsl"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/relight_lighting.glsl"
+            "${CMAKE_CURRENT_SOURCE_DIR}/shaders/sprite_bake.vs"
+            "$<TARGET_FILE_DIR:${target}>/shaders"
+    )
+endforeach()
+target_compile_definitions(hd2d_enemy_viewer_dgpu PRIVATE HD2D_REQUEST_DGPU)

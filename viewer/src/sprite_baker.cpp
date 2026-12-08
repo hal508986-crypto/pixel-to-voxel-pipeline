@@ -51,6 +51,7 @@ struct Options {
     std::vector<std::string> maps;
     std::optional<std::string> aoBaked;
     float depthNear = 4, depthFar = 12;
+    float cameraDistance = 8;
     int width = 64, height = 64, supersample = 1;
     float ppm = 45, elevation = 30;
     std::vector<float> yaws{0, 90, 180, 270};
@@ -782,7 +783,7 @@ View makeView(const Options &o, double azimuth) {
     const auto target = Vector3Add(
         Vector3Scale(right, ((o.width - 1) * .5f - o.pivot->x) / o.ppm),
         Vector3Scale(up, (o.pivot->y - (o.height - 1) * .5f) / o.ppm));
-    const auto position = Vector3Add(target, Vector3Scale(backward, 8));
+    const auto position = Vector3Add(target, Vector3Scale(backward, o.cameraDistance));
     const auto forward = Vector3Normalize(Vector3Subtract(target, position));
     const auto actualRight = Vector3Normalize(Vector3CrossProduct(forward, worldUp));
     const auto actualUp = Vector3CrossProduct(actualRight, forward);
@@ -1340,6 +1341,7 @@ struct BatchSpec {
     Options options;
     fs::path base;
     bool autoCanvas = false;
+    bool autoDepth = false;
     int margin = 4;
     std::vector<BatchClip> clips;
     std::string weaponBone;
@@ -1415,6 +1417,9 @@ BatchSpec readBatchSpec(const fs::path &path) {
     if (const auto *value = spec.find("margin_px")) batch.margin = value->asInt();
     require(batch.margin >= 0, "margin_px must be non-negative");
     if (spec.find("auto_canvas")) batch.autoCanvas = spec.field("auto_canvas", Json::Bool).boolean;
+    if (spec.find("auto_depth")) batch.autoDepth = spec.field("auto_depth", Json::Bool).boolean;
+    require(!batch.autoDepth || (batch.autoCanvas && !spec.find("depthNear") && !spec.find("depthFar")),
+            "auto_depth requires auto_canvas and no explicit depth bounds");
     if (batch.autoCanvas) {
         require(!spec.find("width") && !spec.find("height") && !spec.find("pivot_xy"),
                 "Choose auto_canvas or an explicit canvas");
@@ -1469,19 +1474,22 @@ double yawRadians(float yaw) {
 struct BatchPose {
     const BatchSpec &batch;
     Asset &asset;
-    const ModelAnimation &animation;
     const BatchClip &clip;
-    const ClipInfo &info;
+    const Animations &animations;
+    const std::vector<ClipInfo> &info;
     Matrix baseTransform;
     double sampledTime = -1;
     Pose pose;
 
     bool sample(double time, float yaw) {
         asset.model.transform = baseTransform;
+        if (clip.index < 0) return false;
+        const auto &animation = animations.data[clip.index];
+        const auto &clipInfo = info[clip.index];
         const auto edit = batch.overrides.find({clip.name, yaw});
         const float strength = edit == batch.overrides.end() ? 0 : edit->second.strength(time);
         if (strength == 0) {
-            if (sampledTime != time) pose = sampleTime(asset, animation, clip.index, info, time);
+            if (sampledTime != time) pose = sampleTime(asset, animation, clip.index, clipInfo, time);
             sampledTime = time;
             return false;
         }
@@ -1490,7 +1498,7 @@ struct BatchPose {
             asset.model.transform = MatrixMultiply(baseTransform,
                 MatrixRotateY(edit->second.rootYaw * strength * float(radiansPerDegree)));
         }
-        pose = sampleTime(asset, animation, clip.index, info, time, &edit->second.bones, strength);
+        pose = sampleTime(asset, animation, clip.index, clipInfo, time, &edit->second.bones, strength);
         return true;
     }
 };
@@ -1503,7 +1511,12 @@ struct Projection {
     }
 };
 
-Projection measureTrajectory(const BatchSpec &batch, Asset &asset, const Animations &animations,
+struct Trajectory {
+    Projection projection;
+    Range depth;
+};
+
+Trajectory measureTrajectory(const BatchSpec &batch, Asset &asset, const Animations &animations,
                              const std::vector<ClipInfo> &info) {
     // キャンバス寸法から独立した、原点に対する画素オフセットを測る。
     auto probe = batch.options;
@@ -1511,24 +1524,41 @@ Projection measureTrajectory(const BatchSpec &batch, Asset &asset, const Animati
     probe.pivot = Vector2{0, 0};
     std::vector<View> views;
     for (const auto yaw : probe.yaws) views.push_back(makeView(probe, yawRadians(yaw)));
-    Projection bounds;
+    Trajectory bounds;
     const auto baseTransform = asset.model.transform;
     for (const auto &clip : batch.clips) {
-        BatchPose sampler{batch, asset, animations.data[clip.index], clip, info[clip.index], baseTransform};
+        BatchPose sampler{batch, asset, clip, animations, info, baseTransform};
         for (const auto time : clip.times) {
             std::vector<Vector3> basePoints;
             for (size_t dir = 0; dir < views.size(); ++dir) {
+                const auto &view = views[dir];
+                const auto include = [&](Vector3 point) {
+                    bounds.projection.include(view, probe.ppm, point);
+                    if (batch.autoDepth) {
+                        bounds.depth.include(Vector3DotProduct(
+                            Vector3Subtract(point, view.camera.position), view.forward));
+                    }
+                };
                 if (sampler.sample(time, probe.yaws[dir])) {
-                    for (const auto point : posedVertices(asset.model, sampler.pose)) bounds.include(views[dir], probe.ppm, point);
+                    for (const auto point : posedVertices(asset.model, sampler.pose)) include(point);
                 } else {
                     if (basePoints.empty()) basePoints = posedVertices(asset.model, sampler.pose);
-                    for (const auto point : basePoints) bounds.include(views[dir], probe.ppm, point);
+                    for (const auto point : basePoints) include(point);
                 }
             }
         }
     }
     asset.model.transform = baseTransform;
     return bounds;
+}
+
+void fitDepth(Options &o, Range bounds) {
+    // 全方位で共通の距離を使い、原点までの距離と量子化用の余白を確保する。
+    const auto shift = std::max(0.0, 1.0 - bounds.low);
+    const auto margin = std::max(0.125, (bounds.high - bounds.low) / 1024.0);
+    o.cameraDistance += static_cast<float>(shift);
+    o.depthNear = static_cast<float>(std::max(0.01, bounds.low + shift - margin));
+    o.depthFar = static_cast<float>(bounds.high + shift + margin);
 }
 
 void fitCanvas(Options &o, Projection bounds, int margin, int limit) {
@@ -1576,7 +1606,7 @@ void renderBatchFrames(std::ostream &out, const BatchSpec &batch, Asset &asset,
     const auto baseTransform = asset.model.transform;
     bool first = true;
     for (const auto &clip : batch.clips) {
-        BatchPose sampler{batch, asset, animations.data[clip.index], clip, info[clip.index], baseTransform};
+        BatchPose sampler{batch, asset, clip, animations, info, baseTransform};
         fs::create_directories(clip.out);
         for (size_t frame = 0; frame < clip.times.size(); ++frame) {
             const double time = clip.times[frame];
@@ -1660,6 +1690,11 @@ void bakeBatch(const fs::path &path) {
     validateClips(asset, animations, info);
     std::unordered_set<int> selected;
     for (auto &clip : batch.clips) {
+        if (info.empty() && clip.name == "bind") {
+            require(batch.clips.size() == 1 && clip.times == std::vector<double>{0} &&
+                    batch.overrides.empty(), "Static bind requires only time 0 and no overrides");
+            continue;
+        }
         clip.index = findClip(animations, clip.name, [&](int i) { return info[i].name.c_str(); });
         require(clip.index >= 0, "Invalid clip: " + clip.name);
         require(selected.insert(clip.index).second, "Duplicate batch clip: " + clip.name);
@@ -1681,7 +1716,9 @@ void bakeBatch(const fs::path &path) {
             [&](const auto &a, const auto &b) { return boneDepth(a.first) < boneDepth(b.first); });
     }
     if (batch.autoCanvas) {
-        fitCanvas(o, measureTrajectory(batch, asset, animations, info), batch.margin, gpu.logicalLimit(o.supersample));
+        const auto bounds = measureTrajectory(batch, asset, animations, info);
+        fitCanvas(o, bounds.projection, batch.margin, gpu.logicalLimit(o.supersample));
+        if (batch.autoDepth) fitDepth(o, bounds.depth);
     }
     gpu.checkCanvas(o);
     const auto directory = shaderDirectory(o.shaders);
@@ -1717,9 +1754,12 @@ void bakeBatch(const fs::path &path) {
         writeDirection(json, directions[i], i);
     }
     json << "],\"root_motion\":[";
+    bool firstAudit = true;
     for (size_t i = 0; i < batch.clips.size(); ++i) {
-        if (i) json << ',';
         const int index = batch.clips[i].index;
+        if (index < 0) continue;
+        if (!firstAudit) json << ',';
+        firstAudit = false;
         writeClipAudit(json, asset, animations.data[index], info[index], index);
     }
     json << "],\"frames\":[";
