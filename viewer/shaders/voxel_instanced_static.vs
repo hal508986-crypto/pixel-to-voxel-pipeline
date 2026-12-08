@@ -12,6 +12,10 @@ out vec2 fragTexCoord;
 out vec4 fragColor;
 out vec3 fragNormal;
 out vec3 fragPosition;
+#if defined(ENVFX_WATER) && !defined(ENVFX_WATER_FAR)
+out vec3 waterLocal;
+flat out vec2 waterAxisX;
+#endif
 
 void main()
 {
@@ -20,6 +24,11 @@ void main()
     fragTexCoord = vertexTexCoord;
     fragColor = vertexColor;
     fragNormal = normalize(mat3(instanceTransform) * vertexNormal);
+#if defined(ENVFX_WATER) && !defined(ENVFX_WATER_FAR)
+    // 頂点は既に逆変換後の座標。水平方向だけをワールドへ戻す。
+    waterLocal = vertexPosition;
+    waterAxisX = normalize(instanceTransform[0].xz);
+#endif
 
     gl_Position = mvp * worldPos;
 }

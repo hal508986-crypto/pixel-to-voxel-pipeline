@@ -177,6 +177,7 @@ struct Emitter {
     uint64_t seed = 0;
     bool platinum = false;
     float glowScale = 1;
+    Vector3 sprayAxis{};
 };
 
 inline float OpenedBreath(float age) {
@@ -223,14 +224,19 @@ void main() {
         glowLoc = GetShaderLocation(shader, "glow");
     }
 
-    void Sample(const std::vector<Emitter>& emitters, double now, Vector3 eye, const CameraFrustum& frustum) {
+    void Sample(const std::vector<Emitter>& emitters, double now, double sprayTime,
+                const Camera3D& camera, const CameraFrustum& frustum, bool sprayEnabled) {
         selected.clear();
         particles.clear();
         glows.clear();
+        sprayCount = 0;
         size_t order = 0;
         for (const auto& emitter : emitters) {
             const auto& e = *emitter.event;
-            const float age = static_cast<float>(now - emitter.start);
+            const bool spray = e.kind == EventKind::Spray;
+            const double elapsed = (spray ? sprayTime : now) - emitter.start;
+            if (spray && (!sprayEnabled || elapsed < 0 || !SprayVisible(emitter, camera, frustum))) continue;
+            const float age = spray ? 0 : static_cast<float>(elapsed);
             if (e.kind == EventKind::Glow) {
                 if (glows.size() == cap || !frustum.IntersectsSphere(emitter.position, e.radius)) continue;
                 const float remaining = std::max(0.0f, 1 - age / e.duration);
@@ -243,7 +249,7 @@ void main() {
                                      fade * e.intensity * emitter.glowScale));
                 continue;
             }
-            if (e.kind != EventKind::Burst) continue;
+            if (!spray && e.kind != EventKind::Burst) continue;
             // バーストごとに開始位置をずらし、黄金の粒子 5 個につき 1 個を白金色にする。
             const size_t platinumOffset = emitter.seed % 5;
             for (size_t i = 0; i < e.count; ++i) {
@@ -252,20 +258,25 @@ void main() {
                     return static_cast<float>(ChestHash(seed + channel) >> 40) * (1.0f / 16777216.0f);
                 };
                 const float life = e.life * (0.76f + 0.24f * random(1));
-                if (age >= life) continue;
+                const float t = spray ? static_cast<float>(std::fmod(std::fmod(elapsed, e.period) +
+                    e.period * (i + random(6)) / e.count, e.period)) : age;
+                if (t >= life) continue;
                 const float theta = random(2) * 2 * PI;
                 const float spread = e.spread * (0.2f + 0.8f * random(3));
-                const float wiggle = 0.035f * age * std::sin(age * 11 + theta);
+                const float wiggle = 0.035f * t * std::sin(t * 11 + theta);
                 Vector3 p = Vector3Add(emitter.position, {
-                    std::cos(theta) * spread * age + wiggle,
-                    e.speed * (0.5f + 0.5f * random(4)) * age + 0.5f * e.gravity * age * age,
-                    std::sin(theta) * spread * age - wiggle});
-                const float fade = 1 - age / life;
-                const float size = std::max(std::min(e.radius, 0.030f),
-                    e.radius * (0.85f + 0.35f * random(5)) * std::sqrt(fade));
+                    std::cos(theta) * spread * t + wiggle,
+                    e.speed * (0.5f + 0.5f * random(4)) * t + 0.5f * e.gravity * t * t,
+                    std::sin(theta) * spread * t - wiggle});
+                if (spray) p = Vector3Add(p, Vector3Scale(emitter.sprayAxis, (random(7) - 0.5f) * 0.42f));
+                const float fade = 1 - t / life;
+                const float size = spray ? e.radius * (0.72f + 0.45f * random(5)) :
+                    std::max(std::min(e.radius, 0.030f), e.radius * (0.85f + 0.35f * random(5)) * std::sqrt(fade));
                 if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z) || !Finite(size)) continue;
+                const bool outside = !frustum.IntersectsSphere(p, size);
+                if (spray && (outside || p.y < emitter.position.y - 0.13f)) continue;
                 // ワーストの粒子を先頭に置き、選外の粒子でバッファを増やさない。
-                const Priority priority{!frustum.IntersectsSphere(p, size), Vector3DistanceSqr(p, eye),
+                const Priority priority{spray, outside, Vector3DistanceSqr(p, camera.position),
                                         -emitter.start, order++};
                 if (selected.size() == cap) {
                     if (!(priority < selected.front().priority)) continue;
@@ -279,7 +290,10 @@ void main() {
             }
         }
         std::sort_heap(selected.begin(), selected.end());
-        for (const auto& particle : selected) particles.push_back(particle.transform);
+        for (const auto& particle : selected) {
+            particles.push_back(particle.transform);
+            sprayCount += std::get<0>(particle.priority);
+        }
         particleBuf.UploadFloat16(particles);
         glowBuf.UploadFloat16(glows);
     }
@@ -303,6 +317,7 @@ void main() {
     }
 
     size_t Count() const { return particles.size(); }
+    size_t SprayCount() const { return sprayCount; }
     size_t Bytes() const {
         return selected.capacity() * sizeof(Candidate) +
             sizeof(float16) * (particles.capacity() + glows.capacity() + particleBuf.Capacity() + glowBuf.Capacity());
@@ -311,6 +326,7 @@ void main() {
         selected.clear();
         particles.clear();
         glows.clear();
+        sprayCount = 0;
         particleBuf.UploadFloat16(particles);
         glowBuf.UploadFloat16(glows);
     }
@@ -326,7 +342,16 @@ void main() {
     }
 
 private:
-    using Priority = std::tuple<bool, float, double, size_t>;
+    static bool SprayVisible(const Emitter& emitter, const Camera3D& camera, const CameraFrustum& frustum) {
+        const auto& e = *emitter.event;
+        const float reach = 0.3f + (e.spread + e.speed) * e.life + e.radius;
+        const float distance = Vector3DistanceSqr(emitter.position, camera.position);
+        const bool near = camera.projection == CAMERA_ORTHOGRAPHIC
+            ? camera.fovy < e.radius * GetRenderHeight() * 1.2f
+            : distance < 24.0f * 24.0f;
+        return near && frustum.IntersectsSphere(emitter.position, reach);
+    }
+    using Priority = std::tuple<bool, bool, float, double, size_t>;
     struct Candidate {
         Priority priority;
         float16 transform;
@@ -336,7 +361,7 @@ private:
         return {{size.x, 0, 0, color.x, 0, size.y, 0, color.y,
                  0, 0, size.z, color.z, p.x, p.y, p.z, alpha}};
     }
-    size_t cap = 0;
+    size_t cap = 0, sprayCount = 0;
     std::vector<Candidate> selected;
     std::vector<float16> particles, glows;
     PersistentInstanceBuffer particleBuf, glowBuf;
@@ -413,6 +438,8 @@ public:
     bool Owns(Model& model) const { return assetIndex.count(&model) != 0; }
     uint64_t Epoch() const { return epoch; }
     size_t ParticleCount() const { return pool.Count(); }
+    size_t SprayCount() const { return pool.SprayCount(); }
+    bool HasSpray() const { return sprayEmitters != 0; }
     size_t PoolBytes() const { return pool.Bytes(); }
     size_t PoseBytes() const { return poseBytes; }
     // 静的キャッシュ用 GPU インスタンスバッファ（full + culled）の確保容量。
@@ -436,6 +463,20 @@ public:
         seed = sceneSeed;
         bakeDt = bakeStep;
         if (effectsEnabled) pool.Init(size_t{256} << quality);
+    }
+
+    void AddSpray(const AssetSidecar& asset, const std::string& path, Vector3 pos, float yaw, float scale,
+                  uint32_t sceneSeed) {
+        const Matrix rotation = MatrixRotateY(yaw * DEG2RAD);
+        const Vector3 axis = Vector3Transform({scale, 0, 0}, rotation);
+        for (const auto& event : asset.events) {
+            if (event.kind != EventKind::Spray) continue;
+            const Vector3 anchor = Vector3Scale(asset.anchors[event.anchor].position, scale);
+            const Vector3 origin = Vector3Add(pos, Vector3Transform(anchor, rotation));
+            const uint64_t id = ChestHash(ChestId(path, pos, yaw) ^ sceneSeed ^ event.seedSalt);
+            emitters.push_back({&event, origin, event.time, id, false, 1, axis});
+            ++sprayEmitters;
+        }
     }
 
     bool LoadScript(const Path& path) {
@@ -475,7 +516,7 @@ public:
     using PoseFn = void (*)(Model&, const ModelAnimation&, float);
     void Update(double time, PoseFn poseAtTime, bool measure = false) {
         now = time;
-        emitters.clear();
+        emitters.resize(sprayEmitters);
         staticCount = 0;
         activeRigs = 0;
         if (measure) evaluated.assign(instances.size(), false);
@@ -515,9 +556,9 @@ public:
         return lightAllocator.Allocate(combat, cave);
     }
 
-    int DrawEffects(Vector3 eye, const CameraFrustum& frustum) {
+    int DrawEffects(const Camera3D& eye, const CameraFrustum& frustum, double sprayTime, bool sprayEnabled) {
         if (!effectsEnabled) return 0;
-        pool.Sample(emitters, now, eye, frustum);
+        pool.Sample(emitters, now, sprayTime, eye, frustum, sprayEnabled);
         return pool.Draw();
     }
 
@@ -600,6 +641,7 @@ public:
         evaluated.clear();
         dynamic.clear();
         emitters.clear();
+        sprayEmitters = 0;
         intervals.clear();
         staticCount = 0;
         poseBytes = 0;
@@ -643,6 +685,7 @@ private:
     std::vector<bool> evaluated;
     std::vector<ChestInterval> intervals;
     std::vector<Emitter> emitters;
+    size_t sprayEmitters = 0;
     EnvFxParticlePool pool;
     EnvFxLightAllocator lightAllocator;
     uint64_t epoch = 0;

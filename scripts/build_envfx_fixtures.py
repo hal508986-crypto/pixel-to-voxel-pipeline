@@ -220,6 +220,15 @@ def _chunk(payload, kind, padding):
 
 
 def write_fixture(path, variant):
+    if variant == "magma":
+        grid, top = shape_magma()
+        surfaces = mesh_surfaces(grid, top, MAGMA_BOTTOM_Y)
+    else:
+        surfaces = mesh_surfaces(shape_ore(variant))
+    write_palette_glb(path, surfaces, fixture_semantics(variant), _palette_png(variant))
+
+
+def write_palette_glb(path, surfaces, semantics, palette_png):
     payload = bytearray()
     views, accessors = [], []
 
@@ -239,11 +248,6 @@ def write_fixture(path, variant):
         return len(accessors) - 1
 
     primitives = []
-    if variant == "magma":
-        grid, top = shape_magma()
-        surfaces = mesh_surfaces(grid, top, MAGMA_BOTTOM_Y)
-    else:
-        surfaces = mesh_surfaces(shape_ore(variant))
     for material, (vertices, normals, uv, indices) in enumerate(surfaces):
         if not indices or max(indices) >= 65535:
             raise ValueError("fixture indices exceed the usable u16 range or are empty")
@@ -252,14 +256,14 @@ def write_fixture(path, variant):
         primitives.append(dict(attributes=attributes, indices=accessor(indices, "SCALAR", index=True),
                                material=material, mode=4))
 
-    image = view(_palette_png(variant))
+    image = view(palette_png)
     doc = {
         "asset": {"version": "2.0", "generator": "pixel-to-voxel-pipeline"},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
         "meshes": [{"name": path.stem, "primitives": primitives}],
         "materials": [{"name": name, "pbrMetallicRoughness": {
             "baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1,
-        }} for name in fixture_semantics(variant)],
+        }} for name in semantics],
         "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
         "textures": [{"sampler": 0, "source": 0}],
         "images": [{"bufferView": image, "mimeType": "image/png"}],

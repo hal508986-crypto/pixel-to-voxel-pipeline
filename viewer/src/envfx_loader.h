@@ -11,7 +11,14 @@
 
 namespace envfx {
 
-enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3 };
+enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3, Water = 4, Waterfall = 5 };
+
+enum class WaterShape { Straight, Corner, Junction, Cross, End, Waterfall, Lake, LakeShore, LakeInner, JunctionEast };
+
+struct WaterParams {
+    WaterShape shape = WaterShape::Straight;
+    float speed = 0.15f, foamWidth = 0.08f, sign = 1.0f;
+};
 
 struct EnvFxMaterialParams {
     std::array<float, 4> p0{0.4f, 0.65f, 0.2f, 0.25f};  // 発光、周波数、振幅、鏡面
@@ -24,15 +31,20 @@ struct EnvFxMaterialParams {
 struct Surface {
     EnvFxMaterialClass kind = EnvFxMaterialClass::Static;
     EnvFxMaterialParams params;
-    bool flatMagma = false; // ロード後にメッシュの頂点と法線から判定する。
+    WaterParams water;
+    bool flatHorizontal = false; // ロード後にメッシュの頂点と法線から判定する。
 };
+
+inline bool IsWater(EnvFxMaterialClass kind) {
+    return kind == EnvFxMaterialClass::Water || kind == EnvFxMaterialClass::Waterfall;
+}
 
 using glb_vfx::JsonParser;
 using glb_vfx::JsonVal;
 using Path = std::filesystem::path;
 
 enum class ChestState { Closed, Opening, Opened, Closing };
-enum class EventKind { Glow, Burst, Light };
+enum class EventKind { Glow, Burst, Light, Spray };
 inline constexpr std::array<const char*, 4> StateNames{"Closed", "Opening", "Opened", "Closing"};
 inline constexpr std::array<const char*, 4> ClipNames{"Closed", "Open", "Opened", "Close"};
 inline constexpr std::array<double, 4> ClipDurations{0.8, 0.8, 1.6, 0.56};
@@ -140,8 +152,29 @@ inline bool ReadParams(const JsonVal& json, EnvFxMaterialParams& params) {
     return true;
 }
 
+inline bool ReadWaterParams(const JsonVal& json, WaterParams& params) {
+    if (!json.IsObject()) return false;
+    constexpr std::array<const char*, 10> names{"river_straight", "river_corner", "river_t_junction",
+        "river_cross", "river_end", "river_waterfall", "lake_water_deep", "lake_water_shore_straight",
+        "lake_water_shore_inner", "river_t_merge_east"};
+    const auto shape = json.GetString("water_shape");
+    const auto found = std::find(names.begin(), names.end(), shape);
+    if (found == names.end()) return false;
+    params.shape = static_cast<WaterShape>(found - names.begin());
+    for (const auto& [key, value] : json.obj) {
+        if (key == "water_shape") continue;
+        if (!value.IsNumber() || !Finite(value.num)) return false;
+        const double v = value.num;
+        if (key == "flow_speed_mps" && v >= 0 && v <= 2) params.speed = float(v);
+        else if (key == "shore_foam_width_m" && v >= 0 && v <= 0.25) params.foamWidth = float(v);
+        else if (key == "flow_sign" && (v == -1 || v == 1)) params.sign = float(v);
+        else if (key != "wave_amp_m" || v != 0) return false;
+    }
+    return params.shape != WaterShape::Waterfall || params.sign == 1;
+}
+
 inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std::string& material,
-                         const EnvFxMaterialParams& params, std::vector<Surface>& dest) {
+                         const EnvFxMaterialParams& params, const WaterParams& water, std::vector<Surface>& dest) {
     const auto* meshes = glb.Get("meshes");
     const auto* nodes = glb.Get("nodes");
     if (!meshes || !meshes->IsArray() || !nodes || !nodes->IsArray()) return false;
@@ -156,8 +189,10 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
             layout[m].push_back({{}, !mode || (mode->IsNumber() && mode->num == 4)});
         }
     }
-    const std::string effect = material == "magma" ? "magma_surface" : material;
-    bool hasEffect = false;
+    const bool isWater = material == "water";
+    const bool waterfall = isWater && water.shape == WaterShape::Waterfall;
+    const std::string effect = isWater ? "water_surface" : material == "magma" ? "magma_surface" : material;
+    bool hasEffect = false, hasCurtain = false;
     for (const auto& binding : bindings.arr) {
         size_t m, p;
         if (binding.obj.size() != 3 || !Index(binding.Get("mesh"), layout.size(), m) ||
@@ -166,15 +201,24 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
         if (!primitive.triangle || primitive.bound) return false;
         primitive.bound = true;
         const std::string semantic = binding.GetString("semantic");
-        if (semantic == "solid_rock") continue;
+        if (semantic == (isWater ? "solid_bank" : "solid_rock")) continue;
+        if (waterfall && semantic == "waterfall_surface") {
+            primitive.surface.kind = EnvFxMaterialClass::Waterfall;
+            primitive.surface.water = water;
+            hasCurtain = true;
+            continue;
+        }
         if (material == "static" || semantic != effect) return false;
         if (semantic == "magma_surface") primitive.surface.kind = EnvFxMaterialClass::Magma;
         else if (semantic == "emissive_ore") primitive.surface.kind = EnvFxMaterialClass::EmissiveOre;
+        else if (isWater) primitive.surface.kind = EnvFxMaterialClass::Water;
         else primitive.surface.kind = EnvFxMaterialClass::EmissiveCrystal;
         primitive.surface.params = params;
+        primitive.surface.water = water;
         hasEffect = true;
     }
     if (material != "static" && !hasEffect) return false;
+    if (waterfall && !hasCurtain) return false;
 
     // raylib 5.5 は全ノードを配列順にたどり、各ノードの三角形プリミティブを順に展開する。
     // 同一 glTF メッシュを参照する複数ノードには同じ分類を割り当てる。
@@ -269,8 +313,8 @@ inline bool ReadAnchors(const JsonVal& data, const JsonVal& glb, std::vector<Anc
     return true;
 }
 
-inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& sidecar) {
-    static constexpr std::array<const char*, 3> kinds{"glow", "burst", "light"};
+inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& sidecar, bool waterfall) {
+    static constexpr std::array<const char*, 4> kinds{"glow", "burst", "light", "spray"};
     std::unordered_set<std::string> ids;
     for (const auto& entry : data.arr) {
         Event ev;
@@ -286,16 +330,24 @@ inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& si
         const auto kind = entry.GetString("kind");
         const auto s = std::find(StateNames.begin(), StateNames.end(), state);
         const auto k = std::find(kinds.begin(), kinds.end(), kind);
-        if (ev.id.empty() || !ids.insert(ev.id).second || s == StateNames.end() || k == kinds.end()) return false;
-        ev.state = static_cast<ChestState>(s - StateNames.begin());
+        if (ev.id.empty() || !ids.insert(ev.id).second || k == kinds.end()) return false;
         ev.kind = static_cast<EventKind>(k - kinds.begin());
         ev.anchor = static_cast<size_t>(anchor - sidecar.anchors.begin());
         ev.time = time->num;
         const auto* clip = entry.Get("clip");
-        ev.clip = clip ? entry.GetString("clip") : ClipNames[static_cast<size_t>(ev.state)];
-        const double duration = ClipDuration(glb, ev.clip);
-        if (ev.clip.empty() || duration <= 0 || ev.time > duration) return false;
-        ev.period = duration;
+        const bool spray = ev.kind == EventKind::Spray;
+        const auto* period = entry.Get("period");
+        if (spray) {
+            if (!waterfall || anchor->boneLocal || !anchor->bone.empty() || clip || entry.Get("state") ||
+                !period || !period->IsNumber() || !Finite(period->num) || period->num <= 0) return false;
+            ev.period = period->num;
+        } else {
+            if (s == StateNames.end() || period) return false;
+            ev.state = static_cast<ChestState>(s - StateNames.begin());
+            ev.clip = clip ? entry.GetString("clip") : ClipNames[static_cast<size_t>(ev.state)];
+            ev.period = ClipDuration(glb, ev.clip);
+            if (ev.clip.empty() || ev.period <= 0 || ev.time > ev.period) return false;
+        }
         struct Field { const char* name; float& out; bool positive; bool signedValue = false; };
         const Field fields[] = {
             {"duration", ev.duration, true}, {"life", ev.life, true}, {"radius", ev.radius, true},
@@ -303,7 +355,8 @@ inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& si
             {"spread", ev.spread, false}, {"gravity", ev.gravity, false, true},
         };
         for (const auto& [key, value] : entry.obj) {
-            if (key == "id" || key == "state" || key == "kind" || key == "anchor" || key == "time" || key == "clip") continue;
+            if (key == "id" || key == "state" || key == "kind" || key == "anchor" ||
+                key == "time" || key == "clip" || key == "period") continue;
             if (key == "color") {
                 if (!ReadVector(&value, ev.color)) return false;
             } else if (key == "loop") {
@@ -325,6 +378,7 @@ inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& si
                 f->out = static_cast<float>(value.num);
             }
         }
+        if (spray && (!ev.loop || ev.life > static_cast<float>(ev.period))) return false;
         sidecar.events.push_back(std::move(ev));
     }
     return true;
@@ -337,7 +391,7 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
     if (!version || !version->IsNumber() || !Finite(version->num) || version->num != 1.0) return "unsupported schema_version";
     const auto material = json.GetString("material_class");
     if (material != "static" && material != "emissive_ore" && material != "emissive_crystal" &&
-        material != "magma")
+        material != "magma" && material != "water")
         return "unknown material_class";
     const auto* density = json.Get("voxel_density");
     const auto* bindings = json.Get("surface_bindings");
@@ -353,18 +407,25 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
         !objectArray(bindings) || !objectArray(anchors) || !objectArray(events))
         return "invalid sidecar fields";
     EnvFxMaterialParams params;
-    if (!parameters || !ReadParams(*parameters, params)) return "invalid material parameters";
+    WaterParams water;
+    if (!parameters || (material == "water"
+        ? density->num != 24 || !ReadWaterParams(*parameters, water)
+        : !ReadParams(*parameters, params))) return "invalid material parameters";
     candidate.surfaces.resize(static_cast<size_t>(std::max(0, rayMeshCount)));
-    if (!BindSurfaces(glb, *bindings, material, params, candidate.surfaces))
+    if (!BindSurfaces(glb, *bindings, material, params, water, candidate.surfaces))
         return "surface bindings do not match GLB primitives";
-    if (!ReadAnchors(*anchors, glb, candidate.anchors) || !ReadEvents(*events, glb, candidate))
+    if (!ReadAnchors(*anchors, glb, candidate.anchors) ||
+        !ReadEvents(*events, glb, candidate, material == "water" && water.shape == WaterShape::Waterfall))
         return "anchor or event does not match the schema or GLB";
     out = std::move(candidate);
     return nullptr;
 }
 
-inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayMeshCount, bool warnMissing = true) {
-    auto name = glb.stem();
+inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayMeshCount, bool warnMissing = true,
+                                    const std::string& assetId = {}) {
+    if (assetId.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") !=
+        std::string::npos) return {};
+    auto name = assetId.empty() ? glb.stem() : Path(assetId);
     name += ".envfx.json";
     Path sidecar = glb.parent_path() / name;
     std::error_code ec;
@@ -385,6 +446,8 @@ inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayM
     JsonVal glbJson;
     if (!ReadGlbJson(glb, glbJson)) return warn("invalid GLB JSON");
     AssetSidecar result;
+    if (!assetId.empty() && (json.GetString("asset_id") != assetId || json.GetString("material_class") != "water"))
+        return warn("incorrect water asset variant");
     if (const auto* error = ParseSidecar(json, glbJson, rayMeshCount, result)) return warn(error);
     return result;
 }

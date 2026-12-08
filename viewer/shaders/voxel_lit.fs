@@ -225,6 +225,228 @@ vec3 evalPointLight(vec3 p, vec3 n, vec3 lp, vec3 lc, float power, float radius)
     return lc * (ndl * att);
 }
 
+#ifdef ENVFX_WATER
+uniform sampler2D magmaNoiseTex; // E3 と同じ周期テクスチャを共有する。
+uniform vec4 waterShape; // 形状、符号、岸フォーム幅、水面移流の有無
+uniform vec4 waterTime;  // 二相移流位相、遠景の位相、滝の下降距離、正投影の水平面フットプリント
+
+// srpg_terrain_builder.SRPG_PALETTE と procedural_lakeside_tiles の照明前 RGB。
+const vec3 riverRamp[4] = vec3[4](vec3(24, 72, 122), vec3(38, 114, 168),
+                                vec3(74, 164, 212), vec3(194, 236, 248));
+const vec3 lakeRamp[4] = vec3[4](vec3(32, 106, 146), vec3(44, 134, 168),
+                               vec3(58, 158, 178), vec3(156, 222, 232));
+
+vec4 waterNoise(vec2 uv)
+{
+#ifdef ENVFX_WATER_DEEP
+    // 共有ノイズは 1 mip。深水面ではテクスチャ座標の暗黙の微分も省く。
+    return textureLod(magmaNoiseTex, uv, 0.0);
+#else
+    return texture(magmaNoiseTex, uv);
+#endif
+}
+
+// 遠景・中距離の平均色。OFF の GLB に焼かれた面積比（川: 暗 32.9 / 中 48.5 / 明 15.2 / 泡 3.4 %、
+// 湖: #216c92 29.5 / #2d89a8 32.8 / #3ca1b2 21.4 / #5bbabc 8.6 / #a1e2e8 7.0 %）から求めた面積加重平均。
+// 近景の 4 色ランプも同じ面積比へ合わせてあるので、ズームしても平均色は動かない。
+const vec3 riverMean = vec3(44.2, 111.9, 162.2);
+const vec3 lakeMean = vec3(56.0, 142.0, 168.0);
+// 岸の 1 vox 泡線が占める面積の目安。泡線を別に描く距離では、水面側からその分を引いて平均を保つ。
+const float riverFoamShare = 0.10;
+const float lakeFoamShare = 0.03;
+
+// 洞窟 mood の平均発光（OFF の発光式 × 面積加重、0.52 込み）。川・湖の順。
+const vec3 waterMeanGlow[2] = vec3[2](vec3(0.0261, 0.0643, 0.0876), vec3(0.0104, 0.0297, 0.0347));
+
+vec3 waterSwell(bool lake, vec2 world)
+{
+    float swell = waterNoise(world * (0.52 / 16.0) + vec2(waterTime.y, 0.0)).b;
+    // 遠景では 1 vox の模様を平均色へ落とし、低周波のうねりだけを残す。
+    return (lake ? lakeMean : riverMean) * (0.95 + 0.09 * swell);
+}
+
+#ifndef ENVFX_WATER_FAR
+// 岸の泡線を別に描く距離（footprint < 1.65）で、模様が溶けていく先の水色。
+vec3 waterBody(bool lake, vec2 world, vec3 foam, float footprint)
+{
+    float share = lake ? lakeFoamShare : riverFoamShare;
+    vec3 swell = waterSwell(lake, world);
+    return mix(swell, (swell - share * foam) / (1.0 - share), 1.0 - smoothstep(1.61, 1.65, footprint));
+}
+
+// 二相の移流を混ぜるとき、B（低周波）は分散を保って閾値が位相に依存しないようにする。
+// R（割れ目距離）は 0 付近に偏るため、正規化すると負になる。単純に混ぜる。
+vec2 waterBlend(vec2 a, vec2 b, float w)
+{
+    const float muB = 0.5351;  // 共有ノイズ B の平均（256² から計算）
+    float blendedB = (mix(a.y, b.y, w) - muB) / sqrt(w * w + (1.0 - w) * (1.0 - w)) + muB;
+    return vec2(mix(a.x, b.x, w), clamp(blendedB, 0.0, 1.0));
+}
+
+// 川の模様の周期（1 周期 0.667 m）を 4 m 以内で繰り返さないよう、量子化済みの座標を非整合な周期で歪める。
+vec2 waterWarp(vec2 q)
+{
+    const float tau = 6.2831853;
+    return 0.125 * vec2(sin(tau * (q.x / 3.1 + q.y / 4.7) + 0.7), sin(tau * (q.x / 5.3 - q.y / 3.7) + 2.1));
+}
+#endif
+
+#ifndef ENVFX_WATER_FAR
+in vec3 waterLocal;
+flat in vec2 waterAxisX;
+
+vec3 waterfallColor()
+{
+    // 滝の幅方向は段の奥行きから独立させ、縦長の筋を一相で流す。
+    vec2 world = vec2(dot(fragPosition.xz, waterAxisX), fragPosition.y);
+    vec2 q = floor(world * 24.0 + 1e-4) / 24.0;
+    float fall = waterNoise((q + vec2(0.0, waterTime.z)) * vec2(14.0, 5.5) / 16.0).r;
+    // 上下 1 vox は SRPG_PALETTE の白泡で固定する。
+    if (waterLocal.y >= 0.375 - 1.0/24.0 || waterLocal.y <= -0.125 + 1.0/24.0 || fall >= 0.28)
+        return vec3(238, 250, 255);
+    return fall < 0.12 ? riverRamp[2] : riverRamp[3];
+}
+
+// 北・東・南・西。河川の開口は最外周 3 vox で断面も速度も隣のタイルと揃える。
+const vec2 riverEdges[4] = vec2[4](vec2(0,-1), vec2(1,0), vec2(0,1), vec2(-1,0));
+const int riverMasks[6] = int[6](5, 3, 11, 15, 4, 5);
+const int riverInflows[6] = int[6](1, 1, 1, 9, 0, 1);
+
+vec2 riverField(int shape, vec2 p, out float bank)
+{
+    // T 字の N/W 合流 → E。断面は既存の T 字を共有する。
+    bool mergeEast = shape == 9;
+    if (mergeEast) shape = 2;
+    if (shape == 0 || shape == 5)
+    {
+        bank = 0.25 - abs(p.x);
+        return vec2(0, 1);
+    }
+    int mask = riverMasks[shape], inflow = mergeEast ? 9 : riverInflows[shape];
+    float nearest = 2.0, edgeAlong = -1.0, edgeSide = 0.0;
+    vec2 blended = vec2(0), edgeFlow = vec2(0);
+    float weightSum = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        int bit = 1 << i;
+        if ((mask & bit) == 0) continue;
+        vec2 edge = riverEdges[i];
+        float along = dot(p, edge), across = abs(dot(p, vec2(-edge.y, edge.x)));
+        nearest = min(nearest, length(vec2(across, min(0.0, along))));
+        vec2 flow = (inflow & bit) != 0 ? -edge : edge;
+        // 合流点では開口までの距離の逆二乗で方向を混ぜ、中央の速度を落とす。
+        vec2 toEdge = p - 0.5 * edge;
+        float weight = 1.0 / (0.015625 + dot(toEdge, toEdge));
+        blended += weight * flow;
+        weightSum += weight;
+        if (along > edgeAlong) { edgeAlong = along; edgeFlow = flow; edgeSide = across; }
+    }
+    if (edgeAlong >= 0.375)
+    {
+        bank = 0.25 - edgeSide;
+        return edgeFlow;
+    }
+    vec2 flow = vec2(0, 1);
+    if (shape == 1)
+    {
+        vec2 arc = p - vec2(0.5, -0.5);
+        nearest = abs(length(arc) - 0.5);
+        flow = normalize(vec2(arc.y, -arc.x));
+    }
+    else if (shape == 2 || shape == 3)
+        flow = blended / weightSum * smoothstep(0.04, 0.27, length(p));
+    else if (shape == 4)
+        flow = p / max(length(p), 1e-5) * smoothstep(0.015, 0.12, length(p));
+    float edgeBlend = smoothstep(0.26, 0.375, edgeAlong);
+    // 曲がりの岸は実際の円弧で測る。直線への切替は開口の最外周に限る。
+    bank = shape == 1 ? 0.25 - nearest : mix(0.25 - nearest, 0.25 - edgeSide, edgeBlend);
+    return mix(flow, edgeFlow, edgeBlend);
+}
+
+float lakeBank(int shape, vec2 p)
+{
+    if (shape == 6) return 1.0;
+    // 湖岸ビルダーの 24 vox 距離場。外縁の距離は接続する岸と共有する。
+    vec2 cell = vec2(p.x + 0.5, 0.5 - p.y) * 24.0 - 0.5;
+    float edge = min(min(cell.x, cell.y), 23.0 - max(cell.x, cell.y));
+    float wiggle = clamp(edge / 4.0, 0.0, 1.0) *
+        (0.95 * sin(cell.x * 0.42 + cell.y * 0.29) + 0.65 * cos(cell.y * 0.37 - cell.x * 0.21));
+    float distance = shape == 7 ? p.y : 0.5 - length(p - vec2(0.5, 0.5));
+    if (shape == 8 && p.x >= 0.375) distance = mix(distance, p.y, smoothstep(0.375, 0.475, p.x));
+    if (shape == 8 && p.y >= 0.375) distance = mix(distance, p.x, smoothstep(0.375, 0.475, p.y));
+    return distance - wiggle / 24.0;
+}
+
+vec3 waterDetail(bool lake, vec2 world)
+{
+#ifndef ENVFX_WATER_DEEP
+    if (waterTime.z >= 0.0) return waterfallColor();
+#endif
+    float footprint = waterTime.w;
+    if (footprint <= 0.0)
+        footprint = 24.0 * max(length(dFdx(world)), length(dFdy(world)));
+    if (footprint >= 1.65) return waterSwell(lake, world);
+    vec2 q = floor(world * 24.0 + 1e-4) / 24.0;
+#ifdef ENVFX_WATER_DEEP
+    // 岸を持たない水平湖面は、湖岸・河川の距離場を評価しない。
+    float bank = 1.0;
+    vec2 flow = vec2(0.8, 0.6) * waterShape.y;
+#else
+    int shape = int(waterShape.x);
+    vec2 p = (floor(clamp(waterLocal.xz, vec2(-0.49999), vec2(0.49999)) * 24.0 + 1e-4) + 0.5) / 24.0;
+    float bank;
+    vec2 flow;
+    if (lake)
+    {
+        flow = vec2(0.8, 0.6) * waterShape.y;
+        bank = lakeBank(shape, p);
+    }
+    else
+    {
+        vec2 localFlow = riverField(shape, p, bank) * waterShape.y;
+        flow = mat2(waterAxisX, vec2(-waterAxisX.y, waterAxisX.x)) * localFlow;
+    }
+#endif
+    if (bank < 1.0/24.0)
+    {
+        vec3 foam = lake ? vec3(206, 240, 246) : riverRamp[3];
+        // 1 vox の泡線は footprint 1.61 まで色を保ち、1.65 で平均色へ溶かす（ortho 約 24 まで線として残る）。
+        return mix(foam, waterSwell(lake, world), smoothstep(1.61, 1.65, footprint));
+    }
+    // 湖は横長のグリントになるよう、奥行き方向を細かく読む。
+    vec2 frequency = (lake ? vec2(1.55, 6.2) : vec2(28.8)) / 16.0;
+    // 細い川でもテクスチャ全体を横切るよう、川の模様は 31° 回して読む（面積比が位置に依存しない）。
+    mat2 turn = lake ? mat2(1.0, 0.0, 0.0, 1.0) : mat2(0.857, 0.515, -0.515, 0.857);
+    vec2 uv = turn * (q * frequency + (lake ? vec2(0.0) : waterWarp(q)));
+    vec2 noise;
+    if (waterShape.w < 0.5)
+        noise = waterNoise(uv).rb;
+    else
+    {
+        float a = waterTime.x, b = fract(a + 0.5);
+        vec2 travel = turn * (flow * frequency * 0.5);
+        noise = waterBlend(waterNoise(uv - a * travel).rb, waterNoise(uv - b * travel).rb, abs(2.0 * a - 1.0));
+    }
+    float dark = lake ? 0.55 : 0.38;
+    float bright = lake ? 0.60 : 0.85;
+    vec3 nearColor;
+    // 湖岸は設定幅の内側を割れ目距離で間引いた泡にする。川は岸の 1 vox 線だけ。
+    bool foam = lake && bank < waterShape.z && noise.x < 0.12;
+    if (foam || noise.x > (lake ? 0.62 : 0.90))
+        nearColor = lake ? lakeRamp[3] : riverRamp[3];
+    else if (noise.y < dark)
+        nearColor = lake ? lakeRamp[0] : riverRamp[0];
+    else if (noise.y < bright)
+        nearColor = lake ? lakeRamp[1] : riverRamp[1];
+    else
+        nearColor = lake ? lakeRamp[2] : riverRamp[2];
+    if (footprint <= 0.85) return nearColor;
+    vec3 foamColor = lake ? vec3(206, 240, 246) : riverRamp[3];
+    return mix(nearColor, waterBody(lake, world, foamColor, footprint), smoothstep(0.85, 1.65, footprint));
+}
+#endif
+#endif
+
 void main()
 {
     vec4 texel = texture(texture0, fragTexCoord);
@@ -243,6 +465,19 @@ void main()
 #else
     vec3 n = normalize(fragNormal);
 #endif
+#ifdef ENVFX_WATER
+#ifdef ENVFX_WATER_DEEP
+    bool lake = true;
+#else
+    bool lake = waterShape.x >= 6.0 && waterShape.x <= 8.0;
+#endif
+#ifdef ENVFX_WATER_FAR
+    base.rgb = waterSwell(lake, fragPosition.xz) / 255.0;
+#else
+    base.rgb = waterDetail(lake, fragPosition.xz) / 255.0;
+#endif
+    base.a = 1.0;
+#endif
     float ndotl = dot(n, lightDir);
     float shadowVis = evalShadowPCF(fragPosition, n, ndotl);
     vec3 ptLight = vec3(0.0);
@@ -255,7 +490,48 @@ void main()
         ptLight += fill;
     }
 
-#ifdef ENVFX_MAGMA
+#ifdef ENVFX_WATER
+    bool top = ndotl > 0.38 || n.y > 0.7;
+    bool middle = ndotl > -0.05;
+    vec3 shade;
+    if (caveMood != 0)
+    {
+        shade = top ? vec3(0.76, 0.79, 0.89) : middle ? vec3(0.60, 0.63, 0.74) : vec3(0.42, 0.45, 0.56);
+        shade = mix(vec3(0.32, 0.34, 0.46), shade, shadowVis) + ptLight;
+    }
+    else
+    {
+        shade = top ? vec3(1.03, 1.02, 1.00) : middle ? vec3(0.91, 0.90, 0.94) : vec3(0.74, 0.72, 0.80);
+        shade = mix(vec3(0.66, 0.68, 0.80), shade, shadowVis) + ptLight;
+    }
+    vec3 waterLit = base.rgb * shade;
+    if (caveMood != 0)
+    {
+        // OFF の洞窟照明と同じ発光項を、ランプで選んだ色へ当てる（明るく鮮やかな色ほど強く光る）。
+        float maxC = max(base.r, max(base.g, base.b));
+        float sat = maxC - min(base.r, min(base.g, base.b));
+        vec3 glow = base.rgb * (smoothstep(0.36, 0.62, sat) * smoothstep(0.55, 0.82, maxC) * 0.52);
+        // 近景は色ごとの発光。平均色へ溶ける距離では、4〜5 色の面積加重で求めた平均発光へ寄せる
+        // （平均色にかけた発光は、各色の発光の平均より小さくなるため）。滝は近景のまま。
+        float glowBlend = 1.0;
+#ifndef ENVFX_WATER_FAR
+        float glowFootprint = waterTime.w;
+        if (glowFootprint <= 0.0)
+            glowFootprint = 24.0 * max(length(dFdx(fragPosition.xz)), length(dFdy(fragPosition.xz)));
+        glowBlend = smoothstep(0.85, 1.65, glowFootprint);
+#ifndef ENVFX_WATER_DEEP
+        if (waterTime.z >= 0.0) glowBlend = 0.0;
+#endif
+#endif
+        waterLit += mix(glow, lake ? waterMeanGlow[1] : waterMeanGlow[0], glowBlend);
+        // 白飛び（いずれかのチャンネル ≥ 250）を出さないよう、成分ごとのソフトニーで 0.975 未満に収める。
+        // 明部は OFF の発光より少し抑えられるが、knee 以下の色と滝の白（輝度 215 超）は変わらない。
+        const float waterCap = 0.975, waterKnee = 0.88;
+        vec3 waterExcess = max(waterLit - vec3(waterKnee), vec3(0.0));
+        waterLit = min(waterLit, vec3(waterKnee)) + (waterCap - waterKnee) * waterExcess / (vec3(waterCap - waterKnee) + waterExcess);
+    }
+    finalColor = vec4(clamp(waterLit, 0.0, 1.0), 1.0);
+#elif defined(ENVFX_MAGMA)
     vec3 magmaShade;
     if (celShading != 0)
     {

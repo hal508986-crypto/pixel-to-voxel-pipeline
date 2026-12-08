@@ -14,6 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = ROOT / "configs/envfx"
 SCHEMA = json.loads((ROOT / "configs/envfx_schema_v1.json").read_text(encoding="utf-8"))
+WATER_PARAMETERS = frozenset(("water_shape", "flow_speed_mps", "wave_amp_m", "shore_foam_width_m", "flow_sign"))
 SIDECAR_LIMIT = 256 * 1024
 GLB_JSON_LIMIT = 16 * 1024 * 1024
 
@@ -126,7 +127,7 @@ def _animation_durations(layout):
     }
 
 
-def _validate_anchors(anchors, events, layout):
+def _validate_anchors(anchors, events, layout, waterfall):
     names = set()
     bones = set()
     durations = {}
@@ -154,6 +155,16 @@ def _validate_anchors(anchors, events, layout):
         if event["id"] in ids:
             raise ValueError("events.id: expected a unique id")
         ids.add(event["id"])
+        if event["kind"] == "spray":
+            anchor = next(anchor for anchor in anchors if anchor["name"] == event["anchor"])
+            if (not waterfall or "bone" in anchor or not event.get("loop")
+                    or not _number(event.get("period")) or event["period"] <= 0
+                    or event.get("life", 0.8) > event["period"]
+                    or "state" in event or "clip" in event):
+                raise ValueError("events.spray: expected a looping waterfall event with a model-space anchor")
+            continue
+        if "state" not in event or "period" in event:
+            raise ValueError("events.state: expected an animation state")
         default_clip, default_duration = STATE_CLIPS[event["state"]]
         clip = event.get("clip", default_clip)
         duration = durations.get(clip) if layout is not None else (
@@ -198,22 +209,37 @@ def validate_envfx_sidecar(data, glb_path=None):
     _check_finite(data, "sidecar")
 
     material = data["material_class"]
-    effect = "magma_surface" if material == "magma" else material
+    effect = {"magma": "magma_surface", "water": "water_surface"}.get(material, material)
+    parameters = data["parameters"]
+    if material == "water":
+        if (data["voxel_density"] != 24 or "water_shape" not in parameters
+                or parameters.keys() - WATER_PARAMETERS):
+            raise ValueError("invalid water parameters or voxel density")
+    elif parameters.keys() & WATER_PARAMETERS:
+        raise ValueError("water parameters require the water material")
+    waterfall = parameters.get("water_shape") == "river_waterfall"
+    allowed = {effect, "solid_bank" if material == "water" else "solid_rock"}
+    if waterfall:
+        allowed.add("waterfall_surface")
+        if parameters.get("flow_sign", 1) != 1:
+            raise ValueError("waterfall flow must be downstream")
     bindings = {}
     for binding in data["surface_bindings"]:
         key = (int(binding["mesh"]), int(binding["primitive"]))
         semantic = binding["semantic"]
         if key in bindings:
             raise ValueError(f"duplicate mesh/primitive binding: {key}")
-        if semantic != "solid_rock" and semantic != effect:
+        if semantic not in allowed:
             raise ValueError(f"invalid binding semantic {semantic} for {material}")
         bindings[key] = semantic
     if material != "static" and effect not in bindings.values():
         raise ValueError(f"missing {effect} binding")
+    if waterfall and "waterfall_surface" not in bindings.values():
+        raise ValueError("missing waterfall_surface binding")
     layout = read_glb_json(glb_path) if glb_path is not None else None
     if layout is not None:
         _validate_layout(bindings, layout)
-    _validate_anchors(data["anchors"], data["events"], layout)
+    _validate_anchors(data["anchors"], data["events"], layout, waterfall)
 
 
 @dataclass(frozen=True)

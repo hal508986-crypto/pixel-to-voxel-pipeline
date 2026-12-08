@@ -26,7 +26,8 @@
         "static",
         "emissive_ore",
         "emissive_crystal",
-        "magma"
+        "magma",
+        "water"
       ]
     },
     "voxel_density": {
@@ -92,6 +93,13 @@
         "voronoi_scale": {"type": "number", "minimum": 0.5, "maximum": 4, "default": 1.37},
         "edge_width": {"type": "number", "minimum": 0.02, "maximum": 0.4, "default": 0.14},
         "time_quantize_hz": {"type": "number", "minimum": 1, "maximum": 30, "default": 8},
+        "water_shape": {"enum": ["river_straight", "river_corner", "river_t_junction", "river_cross",
+                                 "river_end", "river_waterfall", "lake_water_deep",
+                                 "lake_water_shore_straight", "lake_water_shore_inner", "river_t_merge_east"]},
+        "flow_speed_mps": {"type": "number", "minimum": 0, "maximum": 2, "default": 0.15},
+        "wave_amp_m": {"type": "number", "minimum": 0, "maximum": 0, "default": 0},
+        "shore_foam_width_m": {"type": "number", "minimum": 0, "maximum": 0.25, "default": 0.08},
+        "flow_sign": {"type": "integer", "enum": [-1, 1], "default": 1},
         "tint": {
           "type": "array",
           "minItems": 3,
@@ -123,7 +131,10 @@
               "solid_rock",
               "emissive_ore",
               "emissive_crystal",
-              "magma_surface"
+              "magma_surface",
+              "solid_bank",
+              "water_surface",
+              "waterfall_surface"
             ]
           },
           "mesh": {
@@ -200,7 +211,6 @@
             "additionalProperties": false,
             "required": [
               "id",
-              "state",
               "anchor",
               "time",
               "kind"
@@ -234,7 +244,8 @@
                 "enum": [
                   "glow",
                   "burst",
-                  "light"
+                  "light",
+                  "spray"
                 ]
               },
               "duration": {
@@ -279,10 +290,22 @@
               "loop": {
                 "type": "boolean"
               },
+              "period": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
               "seed_salt": {
                 "type": "integer"
               }
-            }
+            },
+            "allOf": [{
+              "if": {"properties": {"kind": {"const": "spray"}}},
+              "then": {
+                "required": ["loop", "period"],
+                "properties": {"loop": {"const": true}, "state": false, "clip": false}
+              },
+              "else": {"required": ["state"], "properties": {"period": false}}
+            }]
           },
           {
             "description": "E1 の時刻メタデータ。ランタイムでは発火しない。",
@@ -404,6 +427,43 @@
             "contains": {"properties": {"semantic": {"const": "magma_surface"}}},
             "items": {"properties": {"semantic": {"enum": ["solid_rock", "magma_surface"]}}}
           }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"material_class": {"const": "water"}}},
+      "then": {
+        "properties": {
+          "voxel_density": {"const": 24},
+          "parameters": {
+            "required": ["water_shape"],
+            "propertyNames": {"enum": ["water_shape", "flow_speed_mps", "wave_amp_m", "shore_foam_width_m", "flow_sign"]}
+          },
+          "surface_bindings": {
+            "contains": {"properties": {"semantic": {"const": "water_surface"}}},
+            "items": {"properties": {"semantic": {"enum": ["solid_bank", "water_surface", "waterfall_surface"]}}}
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "parameters": {
+            "propertyNames": {"not": {"enum": ["water_shape", "flow_speed_mps", "wave_amp_m", "shore_foam_width_m", "flow_sign"]}}
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"parameters": {"required": ["water_shape"], "properties": {"water_shape": {"const": "river_waterfall"}}}}},
+      "then": {
+        "properties": {
+          "parameters": {"properties": {"flow_sign": {"const": 1}}},
+          "surface_bindings": {"contains": {"properties": {"semantic": {"const": "waterfall_surface"}}}}
+        }
+      },
+      "else": {
+        "properties": {
+          "surface_bindings": {"items": {"properties": {"semantic": {"not": {"const": "waterfall_surface"}}}}}
         }
       }
     }

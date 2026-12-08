@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_set>
 
 namespace envfx {
@@ -109,21 +110,21 @@ inline int SetBenchVsync(bool enabled) {
 
 class GpuTimer {
 public:
-    static constexpr int Delay = 12;
+    static constexpr int Delay = 12;  // 計測終了後に余分に回すフレーム数（報告値）
+    static constexpr int Slots = 128; // iGPU のコマンドキューは結果到着が 30 フレーム超遅れるため十分に確保する
 
     GpuTimer() {
         const auto gen = Proc<void (__stdcall*)(int, unsigned*)>("glGenQueries");
         submitted.fill(-1);
-        if (gen && destroy && begin && end && available && result) gen(Delay, ids.data());
+        if (gen && destroy && begin && end && available && result) gen(Slots, ids.data());
     }
-    ~GpuTimer() { if (Supported()) destroy(Delay, ids.data()); }
+    ~GpuTimer() { if (Supported()) destroy(Slots, ids.data()); }
     GpuTimer(const GpuTimer&) = delete;
     GpuTimer& operator=(const GpuTimer&) = delete;
 
     bool Supported() const { return ids[0] != 0; }
 
-    void BeginFrame(long long frame, bool measure) {
-        if (!Supported()) return;
+    void Collect(long long frame) {
         for (size_t slot = 0; slot < submitted.size(); ++slot) {
             if (submitted[slot] < 0) continue;
             int ready = 0;
@@ -136,6 +137,20 @@ public:
                 submitted[slot] = -1;
             }
         }
+    }
+
+    // 計測区間の終了後に、未回収の結果が揃うまで待つ（描画ループの外なので計測値には影響しない）。
+    void Drain(long long frame) {
+        if (!Supported()) return;
+        for (int attempt = 0; attempt < 2000 && Pending() > 0; ++attempt) {
+            Collect(frame);
+            if (Pending() > 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
+
+    void BeginFrame(long long frame, bool measure) {
+        if (!Supported()) return;
+        Collect(frame);
         // 結果待ちのスロットは保持し、測定をスキップする。同期して再利用しない。
         if (!measure) return;
         const auto free = std::find(submitted.begin(), submitted.end(), -1LL);
@@ -164,8 +179,8 @@ private:
     static T Proc(const char* name) { return reinterpret_cast<T>(FindViewerGlProc(name)); }
 
     static constexpr unsigned TimeElapsed = 0x88BF;
-    std::array<unsigned, Delay> ids{};
-    std::array<long long, Delay> submitted;
+    std::array<unsigned, Slots> ids{};
+    std::array<long long, Slots> submitted;
     bool active = false;
     using DeleteQueries = void (__stdcall*)(int, const unsigned*);
     const DeleteQueries destroy = Proc<DeleteQueries>("glDeleteQueries");
@@ -179,6 +194,7 @@ private:
 struct DrawCounts {
     int shadow = 0, opaque = 0, envfx = 0, rigged = 0, postprocess = 0;
     int magmaFar = 0; // envfx の内数。
+    int waterFar = 0;
     int chestStatic = 0, chestDynamic = 0, particles = 0, duplicateDraws = 0;
     int Total() const { return shadow + opaque + envfx + rigged + postprocess + chestStatic + chestDynamic + particles; }
 };

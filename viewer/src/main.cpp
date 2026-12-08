@@ -164,7 +164,7 @@ struct LoadedAsset
     }
 };
 
-static bool IsFlatMagmaMesh(const Mesh& mesh)
+static bool IsFlatHorizontalMesh(const Mesh& mesh)
 {
     if (!mesh.vertices || !mesh.normals || mesh.vertexCount == 0) return false;
     const float height = mesh.vertices[1];
@@ -186,6 +186,11 @@ struct ShaderBundle
         int noise = -1, shape = -1, motion = -1, cutoffs = -1, light = -1;
     };
     MagmaShader instancedStaticMagma, instancedStaticMagmaFar;
+    struct WaterShader {
+        Shader shader{};
+        int noise = -1, shape = -1, time = -1;
+    };
+    WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
     envfx::MagmaNoise magmaNoise;
     bool envfxLive = false;
     struct FxLighting {
@@ -252,13 +257,32 @@ struct ShaderBundle
         }
     }
 
-    void BindMagmaNoise(const MagmaShader& shader) const
+    void SetWaterSurface(const WaterShader& shader, const envfx::Surface& surface, bool animated,
+                         double elapsed, float footprint) const
+    {
+        const bool curtain = surface.kind == envfx::EnvFxMaterialClass::Waterfall;
+        const auto& water = surface.water;
+        const double period = animated && !curtain && water.speed > 0.0 ? 0.5 / water.speed : 0.0;
+        const float shape[]{float(water.shape), water.sign, water.foamWidth, animated ? 1.0f : 0.0f};
+        // 周期の端で両側から同じ texel を読むよう、位相を約 1/8000 周期刻みにそろえる。
+        const double phase = period > 0.0 ? std::fmod(elapsed, period) / period : 0.0;
+        const float snappedPhase = float(std::round(phase * 8192.0) / 8192.0);
+        // 1/24 m ずつ 8 Hz で下降し、ノイズの縦周期で折り返す。
+        const float fall = curtain && animated && water.speed > 0.0
+            ? float(std::fmod(std::floor(elapsed * 8.0) / 24.0, 16.0 / 5.5)) : 0.0f;
+        const float time[]{snappedPhase, water.speed > 0.0 ? float(std::fmod(elapsed, 24.0) / 24.0) : 0.0f,
+            curtain ? fall : -1.0f, surface.flatHorizontal ? footprint : 0.0f};
+        rlSetUniform(shader.shape, shape, SHADER_UNIFORM_VEC4, 1);
+        rlSetUniform(shader.time, time, SHADER_UNIFORM_VEC4, 1);
+    }
+
+    void BindFlowNoise(int location) const
     {
         constexpr int slot = 2;  // 0 は GLB パレット、1 はシャドウマップ。
         rlActiveTextureSlot(slot);
         rlEnableTexture(magmaNoise.texture.id);
         rlActiveTextureSlot(0);
-        rlSetUniform(shader.noise, &slot, SHADER_UNIFORM_INT, 1);
+        rlSetUniform(location, &slot, SHADER_UNIFORM_INT, 1);
     }
 
     Shader lit{};
@@ -392,18 +416,24 @@ struct ShaderBundle
             const auto firstLine = source.find('\n');
             if (vs && firstLine != std::string::npos)
             {
-                auto loadFx = [&](const char* define) {
+                auto loadFx = [&](const char* define, bool vertexDefine = false) {
                     auto variant = source;
                     variant.insert(firstLine + 1, define);
-                    return LoadShaderFromMemory(vs, variant.c_str());
+                    std::string vertex = vs;
+                    if (vertexDefine) vertex.insert(vertex.find('\n') + 1, define);
+                    return LoadShaderFromMemory(vertex.c_str(), variant.c_str());
                 };
                 instancedStaticEnvfx = loadFx("#define ENVFX 1\n");
                 instancedStaticMagma.shader = loadFx("#define ENVFX_MAGMA 1\n");
                 instancedStaticMagmaFar.shader = loadFx("#define ENVFX_MAGMA 1\n#define ENVFX_MAGMA_FAR 1\n");
+                instancedStaticWater.shader = loadFx("#define ENVFX_WATER 1\n", true);
+                instancedStaticWaterDeep.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_DEEP 1\n", true);
+                instancedStaticWaterFar.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_FAR 1\n", true);
             }
             if (vs) UnloadFileText(vs);
             if (fsText) UnloadFileText(fsText);
-            for (auto& shader : {instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader})
+            for (auto& shader : {instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader,
+                                 instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader})
             {
                 if (!shader.id || shader.id == rlGetShaderIdDefault()) return false;
                 auto location = [&](const char* name) { return GetShaderLocation(shader, name); };
@@ -429,6 +459,12 @@ struct ShaderBundle
                 magma->light = GetShaderLocation(magma->shader, "magmaLight");
             }
             instancedStaticMagma.cutoffs = GetShaderLocation(instancedStaticMagma.shader, "magmaCutoffs");
+            for (auto* water : {&instancedStaticWater, &instancedStaticWaterDeep, &instancedStaticWaterFar})
+            {
+                water->noise = GetShaderLocation(water->shader, "magmaNoiseTex");
+                water->shape = GetShaderLocation(water->shader, "waterShape");
+                water->time = GetShaderLocation(water->shader, "waterTime");
+            }
             SetEnvfxEnabled(true);
         }
         instancedStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(instancedStatic, "mvp");
@@ -699,6 +735,9 @@ struct ShaderBundle
         if (instancedStaticEnvfx.id > 0) UnloadShader(instancedStaticEnvfx);
         if (instancedStaticMagma.shader.id > 0) UnloadShader(instancedStaticMagma.shader);
         if (instancedStaticMagmaFar.shader.id > 0) UnloadShader(instancedStaticMagmaFar.shader);
+        if (instancedStaticWater.shader.id > 0) UnloadShader(instancedStaticWater.shader);
+        if (instancedStaticWaterDeep.shader.id > 0) UnloadShader(instancedStaticWaterDeep.shader);
+        if (instancedStaticWaterFar.shader.id > 0) UnloadShader(instancedStaticWaterFar.shader);
         if (magmaNoise.texture.id > 0) UnloadTexture(magmaNoise.texture);
         if (shadowDepthStatic.id > 0) UnloadShader(shadowDepthStatic);
         if (shadowDepthSkin.id > 0) UnloadShader(shadowDepthSkin);
@@ -2861,6 +2900,7 @@ int main(int argc, char** argv)
         struct SceneInst
         {
             std::string path;
+            std::string waterAsset;
             float x = 0.0f, y = 0.0f, z = 0.0f;
             float rotY = 0.0f;
             float scale = 1.0f;
@@ -2891,6 +2931,9 @@ int main(int argc, char** argv)
             if (iss >> si.path >> si.x >> si.y >> si.z)
             {
                 iss >> si.rotY >> si.scale >> si.outline >> si.clip >> si.animFrac;
+                std::string extension;
+                if (envOptions.enabled && iss >> extension && extension.rfind("envfx=", 0) == 0)
+                    si.waterAsset = extension.substr(6);
                 if (si.scale <= 0.0f) si.scale = 1.0f;
                 insts.push_back(si);
             }
@@ -2898,13 +2941,30 @@ int main(int argc, char** argv)
 
         std::unordered_map<std::string, LoadedAsset> cache;
         std::unordered_map<std::string, envfx::AssetSidecar> chestSidecars;
+        std::unordered_map<std::string, envfx::AssetSidecar> waterEmitters;
+        std::unordered_map<std::string, std::vector<envfx::Surface>> waterVariants;
+        const auto variantKey = [](const SceneInst& si) { return si.path + "\n" + si.waterAsset; };
         envfx::ChestSystem chests;
         const bool evaluateChests = envOptions.enabled || !envOptions.chestScript.empty();
         const auto poseChest = +[](Model& model, const ModelAnimation& clip, float time) {
             PoseModelAtTime(model, clip, time);
         };
         bool sceneHasEnvfx = false;
-        bool sceneHasMagma = false;
+        bool sceneUsesFlowNoise = false;
+        const auto prepareSurfaces = [&](std::vector<envfx::Surface>& surfaces, const Model& model) {
+            for (size_t i = 0; i < surfaces.size(); ++i)
+            {
+                auto& surface = surfaces[i];
+                const bool magma = surface.kind == envfx::EnvFxMaterialClass::Magma;
+                const bool water = envfx::IsWater(surface.kind);
+                sceneHasEnvfx |= surface.kind != envfx::EnvFxMaterialClass::Static;
+                if (magma || water)
+                {
+                    sceneUsesFlowNoise = true;
+                    surface.flatHorizontal = IsFlatHorizontalMesh(model.meshes[i]);
+                }
+            }
+        };
         std::vector<std::string> pathOrder;
         Vector3 minPt{ 1e9f, 1e9f, 1e9f };
         Vector3 maxPt{ -1e9f, -1e9f, -1e9f };
@@ -2942,26 +3002,32 @@ int main(int argc, char** argv)
                 }
                 else if (envOptions.enabled && !rigged)
                 {
-                    la.envfxSurfaces = envfx::LoadSurfaces(p, repoRoot, la.model.meshCount);
-                    for (size_t i = 0; i < la.envfxSurfaces.size(); ++i)
-                    {
-                        auto& surface = la.envfxSurfaces[i];
-                        if (surface.kind != envfx::EnvFxMaterialClass::Magma) continue;
-                        sceneHasMagma = true;
-                        surface.flatMagma = IsFlatMagmaMesh(la.model.meshes[i]);
-                    }
-                    sceneHasEnvfx |= std::any_of(la.envfxSurfaces.begin(), la.envfxSurfaces.end(), [](const auto& surface) {
-                        return surface.kind != envfx::EnvFxMaterialClass::Static;
-                    });
+                    auto data = envfx::LoadAssetSidecar(p, repoRoot, la.model.meshCount, false);
+                    la.envfxSurfaces = std::move(data.surfaces);
+                    if (!data.events.empty()) waterEmitters.emplace(si.path + "\n", std::move(data));
+                    prepareSurfaces(la.envfxSurfaces, la.model);
                 }
                 pathOrder.push_back(si.path);
                 cache.emplace(si.path, std::move(la));
             }
+            if (!si.waterAsset.empty())
+            {
+                const auto key = variantKey(si);
+                if (waterVariants.find(key) == waterVariants.end())
+                {
+                    const auto& model = cache.at(si.path).model;
+                    const auto path = repoRoot / fs::path(si.path);
+                    auto data = envfx::LoadAssetSidecar(path, repoRoot, model.meshCount, true, si.waterAsset);
+                    prepareSurfaces(data.surfaces, model);
+                    waterVariants.emplace(key, std::move(data.surfaces));
+                    if (!data.events.empty()) waterEmitters.emplace(key, std::move(data));
+                }
+            }
         }
 
-        if (sceneHasMagma && !shaders.magmaNoise.Load())
+        if (sceneUsesFlowNoise && !shaders.magmaNoise.Load())
         {
-            std::cerr << "[ERROR] Could not create shared magma noise texture\n";
+            std::cerr << "[ERROR] Could not create shared envfx flow noise texture\n";
             for (auto& kv : cache) kv.second.Unload();
             UnloadGlobalRenderCaches();
             shaders.Unload();
@@ -2975,6 +3041,7 @@ int main(int argc, char** argv)
         struct StaticBatch
         {
             LoadedAsset* asset = nullptr;
+            const std::vector<envfx::Surface>* surfaces = nullptr;
             bool uniformRotY = false;
             float batchRotYDeg = 0.0f;
             std::vector<float16> allPacked;
@@ -3013,6 +3080,8 @@ int main(int argc, char** argv)
                 riggedInsts.push_back(si);
                 continue;
             }
+            if (const auto found = waterEmitters.find(variantKey(si)); found != waterEmitters.end())
+                chests.AddSpray(found->second, si.path, {si.x, si.y, si.z}, si.rotY, si.scale, envOptions.sceneSeed);
 
             // Detect cardinal 90-degree Y rotation for heavy static voxel meshes
             bool uniformRot = false;
@@ -3032,6 +3101,7 @@ int main(int argc, char** argv)
             }
 
             std::string batchKey = uniformRot ? (si.path + "#R" + std::to_string(rotSlot)) : si.path;
+            if (!si.waterAsset.empty()) batchKey += "\n" + si.waterAsset;
             auto it = batchIdxMap.find(batchKey);
             if (it == batchIdxMap.end())
             {
@@ -3039,6 +3109,7 @@ int main(int argc, char** argv)
                 batchIdxMap.emplace(batchKey, idx);
                 StaticBatch sb;
                 sb.asset = &a;
+                sb.surfaces = si.waterAsset.empty() ? &a.envfxSurfaces : &waterVariants.at(variantKey(si));
                 sb.uniformRotY = uniformRot;
                 sb.batchRotYDeg = uniformRot ? (rotSlot * 90.0f) : 0.0f;
                 staticBatches.push_back(std::move(sb));
@@ -3079,7 +3150,8 @@ int main(int argc, char** argv)
 
         const float envQuality = envOptions.quality == "low" ? 0.0f : (envOptions.quality == "high" ? 2.0f : 1.0f);
         const bool hasChests = !chests.Empty();
-        if (hasChests) chests.Init(envOptions.LegacyChestPath(), static_cast<int>(envQuality),
+        const bool hasEffects = hasChests || chests.HasSpray();
+        if (hasEffects) chests.Init(envOptions.LegacyChestPath(), static_cast<int>(envQuality),
                                    envOptions.sceneSeed, gAnimBakeDtSec, envOptions.enabled);
         if (evaluateChests && !chests.LoadScript(envOptions.chestScript))
         {
@@ -3107,12 +3179,11 @@ int main(int argc, char** argv)
                                    lights[0].radius, lights[1].radius, fill);
         };
         const int chestSkinLoc = hasChests ? GetShaderLocation(shaders.lit, "useSkinning") : -1;
-        const auto drawChestFrame = [&](const Camera3D& eye, const CameraFrustum& frustum, bool cull,
+        const auto drawChestFrame = [&](const Camera3D& eye, const CameraFrustum& frustum, bool cull, double time,
                                        int& dc, int& visible, long long& tris, envfx::DrawCounts* counts = nullptr) {
-            if (!hasChests) return;
-            const auto render = chests.Draw(shaders.instancedStatic, shaders.lit, chestSkinLoc,
-                                            cull ? &frustum : nullptr, poseChest, counts != nullptr);
-            const int effects = chests.DrawEffects(eye.position, frustum);
+            const auto render = hasChests ? chests.Draw(shaders.instancedStatic, shaders.lit, chestSkinLoc,
+                cull ? &frustum : nullptr, poseChest, counts != nullptr) : envfx::ChestDraw{};
+            const int effects = chests.DrawEffects(eye, frustum, time, shaders.envfxLive);
             dc += render.Calls() + effects;
             visible += render.visible;
             tris += render.triangles;
@@ -3142,7 +3213,7 @@ int main(int argc, char** argv)
                 time = captureTime >= 0 ? captureTime :
                     (envOptions.fixedTime >= 0 ? envOptions.fixedTime : GetTime());
                 // 正投影の水平面では、画面縦方向のワールド幅が最大になる。
-                if (sceneHasMagma && activeCam.projection == CAMERA_ORTHOGRAPHIC && activeCam.up.x == 0 && activeCam.up.z == 0)
+                if (sceneUsesFlowNoise && activeCam.projection == CAMERA_ORTHOGRAPHIC && activeCam.up.x == 0 && activeCam.up.z == 0)
                 {
                     const Vector3 view = Vector3Normalize(Vector3Subtract(activeCam.position, activeCam.target));
                     if (std::abs(view.y) > 1e-4f)
@@ -3185,24 +3256,32 @@ int main(int argc, char** argv)
                 uint8_t visMask = effectiveFaceCull ? VoxelFaceBuckets::ComputeVisibleMask(activeCam, sb.uniformRotY, sb.batchRotYDeg) : 0x7Fu;
                 for (int m = 0; m < a.model.meshCount; ++m)
                 {
-                    const auto* surface = shaders.envfxLive && !a.envfxSurfaces.empty() ? &a.envfxSurfaces[m] : nullptr;
+                    const auto* surface = shaders.envfxLive && !sb.surfaces->empty() ? &(*sb.surfaces)[m] : nullptr;
                     if (surface && surface->kind == envfx::EnvFxMaterialClass::Static) surface = nullptr;
                     const bool magma = surface && surface->kind == envfx::EnvFxMaterialClass::Magma;
+                    const bool water = surface && envfx::IsWater(surface->kind);
                     // GLSL の縮退点 1.65 より余裕を持たせ、切替点の浮動小数点誤差を吸収する。
-                    const bool magmaFar = magma && surface->flatMagma && flatPixelSize * surface->params.p1[2] >= 1.70f;
+                    const bool magmaFar = magma && surface->flatHorizontal && flatPixelSize * surface->params.p1[2] >= 1.70f;
                     const auto& magmaShader = magmaFar ? shaders.instancedStaticMagmaFar : shaders.instancedStaticMagma;
+                    const bool waterFar = water && surface->flatHorizontal && flatPixelSize * 24.0f >= 1.70f;
+                    const bool waterDeep = water && surface->flatHorizontal && surface->water.shape == envfx::WaterShape::Lake;
+                    const auto& waterShader = waterFar ? shaders.instancedStaticWaterFar :
+                        waterDeep ? shaders.instancedStaticWaterDeep : shaders.instancedStaticWater;
                     const Shader& shader = magma ? magmaShader.shader :
+                        water ? waterShader.shader :
                         surface ? shaders.instancedStaticEnvfx : shaders.instancedStatic;
                     if (pass.shader != &shader)
                     {
                         if (pass.shader) pass.End();
                         pass.Begin(shader);
-                        if (magma) shaders.BindMagmaNoise(magmaShader);
+                        if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
                         else if (surface) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
                     if (surface && surface != currentSurface)
                     {
                         if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
+                        else if (water)
+                            shaders.SetWaterSurface(waterShader, *surface, envQuality > 0.0f, time, flatPixelSize * 24.0f);
                         else shaders.SetEnvfxSurface(surface, envQuality);
                     }
                     currentSurface = surface;
@@ -3215,6 +3294,7 @@ int main(int argc, char** argv)
                     {
                         (currentSurface ? counts->envfx : counts->opaque) += issued;
                         if (magmaFar) counts->magmaFar += issued;
+                        if (waterFar) counts->waterFar += issued;
                     }
                     outDC += issued;
                     long long meshTris = (fb != nullptr) ? fb->CountVisibleTriangles(visMask) : a.model.meshes[m].triangleCount;
@@ -3568,7 +3648,7 @@ int main(int argc, char** argv)
             if (!timer.Supported()) std::cerr << "[ENVFX WARNING] GL_TIME_ELAPSED is unavailable\n";
             std::vector<double> frameMs, submitMs;
             envfx::DrawCounts measuredCounts;
-            size_t measuredParticles = 0, measuredPoseBytes = 0;
+            size_t measuredParticles = 0, measuredSpray = 0, measuredPoseBytes = 0;
             int measuredChestStatic = 0, measuredChestDynamic = 0, measuredLights = 0;
             int measuredChestRigs = 0;
             long long measuredTris = 0, measuredShadowTris = 0;
@@ -3609,7 +3689,8 @@ int main(int argc, char** argv)
                 const int staticDc = dc;
                 drawRiggedInsts(-1.0f, dc, visible, tris, skipRig);
                 counts.rigged = dc - staticDc;
-                if (hasChests) drawChestFrame(benchCam, frustum, true, dc, visible, tris, &counts);
+                if (hasEffects) drawChestFrame(benchCam, frustum, true, chestFrameTime(frame - envOptions.warmup),
+                                               dc, visible, tris, &counts);
                 EndMode3D();
                 if (post) EndTextureMode();
                 if (shadows)
@@ -3637,10 +3718,11 @@ int main(int argc, char** argv)
                     measuredTris = tris;
                     measuredShadowTris = shadowTris;
                     measuredVisible = visible;
+                    measuredParticles = std::max(measuredParticles, chests.ParticleCount());
+                    measuredSpray = std::max(measuredSpray, chests.SprayCount());
                     if (hasChests)
                     {
                         // 動作系の指標は計測区間のピーク値（終端フレームだけだと開閉サイクル外で 0 になる）。
-                        measuredParticles = std::max(measuredParticles, chests.ParticleCount());
                         measuredLights = std::max(measuredLights, chests.ActiveLights());
                         measuredChestStatic = chests.StaticCount();
                         measuredChestDynamic = std::max(measuredChestDynamic, chests.DynamicCount());
@@ -3650,6 +3732,7 @@ int main(int argc, char** argv)
                 }
             }
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+            timer.Drain(end);
 
             envfx::MemoryEstimate memory;
             memory.AddTexture(shaders.magmaNoise.texture);
@@ -3692,6 +3775,7 @@ int main(int argc, char** argv)
                 {"triangles", num(measuredTris + measuredShadowTris)}, {"shadow_triangles", num(measuredShadowTris)},
                 {"instances", num(insts.size())}, {"visible_instances", num(measuredVisible)}, {"unique_assets", num(cache.size())},
                 {"active_particles", num(measuredParticles)},
+                {"active_spray_particles", num(measuredSpray)},
                 {"active_rigs", num(riggedInsts.size() + measuredChestRigs - (skipRig >= 0 && !shadows ? 1 : 0))},
                 {"active_lights", num(measuredLights)}, {"chest_static", num(measuredChestStatic)},
                 {"chest_dynamic", num(measuredChestDynamic)}, {"duplicate_draws", num(measuredCounts.duplicateDraws)},
@@ -3714,6 +3798,7 @@ int main(int argc, char** argv)
                 {"cpu_submit_ms", Report::Stats(submitMs)}, {"gpu_ms", std::move(gpu)}, {"frame_ms", Report::Stats(frameMs)},
                 {"draw_calls", {{"shadow_pass", num(measuredCounts.shadow)}, {"opaque_static", num(measuredCounts.opaque)},
                     {"envfx_static", num(measuredCounts.envfx)}, {"magma_far_static", num(measuredCounts.magmaFar)},
+                    {"water_far_static", num(measuredCounts.waterFar)},
                     {"rigged", num(measuredCounts.rigged)},
                     {"chest_static", num(measuredCounts.chestStatic)}, {"chest_dynamic", num(measuredCounts.chestDynamic)},
                     {"envfx_particles", num(measuredCounts.particles)},
@@ -3828,7 +3913,7 @@ int main(int argc, char** argv)
                     CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                     drawStaticBatches(bCam, &cfr, true, dc, vis, tris);
                     drawRiggedInsts(-1.0f, dc, vis, tris);
-                    if (hasChests) drawChestFrame(bCam, cfr, true, dc, vis, tris);
+                    if (hasEffects) drawChestFrame(bCam, cfr, true, chestFrameTime(it - warmup), dc, vis, tris);
                     if (tier.vfxKind >= 0)
                     {
                         sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
@@ -3946,7 +4031,7 @@ int main(int argc, char** argv)
                         CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                         drawStaticBatches(bCam, useFrustum ? &cfr : nullptr, useFaceCull, dc, vis, tris);
                         drawRiggedInsts(-1.0f, dc, vis, tris);
-                        if (hasChests) drawChestFrame(bCam, cfr, useFrustum, dc, vis, tris);
+                        if (hasEffects) drawChestFrame(bCam, cfr, useFrustum, chestFrameTime(it - warmup), dc, vis, tris);
                         sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
                         EndMode3D();
                         EndTextureMode();
@@ -3982,10 +4067,10 @@ int main(int argc, char** argv)
                         {
                             drawLegacySingleAll(dc, vis, tris);
                         }
-                        if (hasChests)
+                        if (hasEffects)
                         {
                             const auto cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-                            drawChestFrame(bCam, cfr, useFrustum, dc, vis, tris);
+                            drawChestFrame(bCam, cfr, useFrustum, chestFrameTime(it - warmup), dc, vis, tris);
                         }
                         EndMode3D();
                         DrawRectangle(14, 14, 720, 56, { 14, 18, 26, 215 });
@@ -4130,7 +4215,7 @@ int main(int argc, char** argv)
                 drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris,
                                   nullptr, envOptions.captureFrames ? envTime : -1.0);
                 drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
-                if (hasChests) drawChestFrame(capCam, cfr, true, dc, vis, visTris);
+                if (hasEffects) drawChestFrame(capCam, cfr, true, envTime, dc, vis, visTris);
                 if (vfxKind >= 0)
                 {
                     sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, capCam);
@@ -4286,7 +4371,7 @@ int main(int argc, char** argv)
                 if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; SetTargetFPS(uncappedFps ? 0 : 60); }
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
 
-                const double envTime = hasChests ? GetTime() - chestStart : 0.0;
+                const double envTime = hasEffects ? GetTime() - chestStart : 0.0;
                 if (hasChests && IsKeyPressed(KEY_O)) chests.ToggleAll(envTime);
                 if (IsKeyPressed(KEY_O) && !chestIndices.empty())
                 {
@@ -4609,10 +4694,10 @@ int main(int argc, char** argv)
                     {
                         drawLegacySingleAll(dc, vis, visTris);
                     }
-                    if (hasChests)
+                    if (hasEffects)
                     {
                         const auto frustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-                        drawChestFrame(liveCam, frustum, useCulling, dc, vis, visTris);
+                        drawChestFrame(liveCam, frustum, useCulling, envTime, dc, vis, visTris);
                     }
                     if (focusUnitIdx >= 0 && camMode != 2)
                     {
@@ -4682,7 +4767,7 @@ int main(int argc, char** argv)
         sceneRt.Unload();
         shadowMap.Unload();
         staticBatches.clear();
-        if (hasChests) chests.Reset();
+        if (hasEffects) chests.Reset();
         for (auto& kv : cache) kv.second.Unload();
         UnloadGlobalRenderCaches();
         shaders.Unload();
