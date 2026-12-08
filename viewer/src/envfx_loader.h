@@ -4,7 +4,10 @@
 
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <iostream>
+#include <limits>
+#include <unordered_set>
 
 namespace envfx {
 
@@ -25,8 +28,47 @@ using glb_vfx::JsonParser;
 using glb_vfx::JsonVal;
 using Path = std::filesystem::path;
 
+enum class ChestState { Closed, Opening, Opened, Closing };
+enum class EventKind { Glow, Burst, Light };
+inline constexpr std::array<const char*, 4> StateNames{"Closed", "Opening", "Opened", "Closing"};
+inline constexpr std::array<const char*, 4> ClipNames{"Closed", "Open", "Opened", "Close"};
+inline constexpr std::array<double, 4> ClipDurations{0.8, 0.8, 1.6, 0.56};
+
+struct Anchor {
+    std::string name, bone;
+    Vector3 position{};
+    bool boneLocal = false;
+};
+
+struct Event {
+    std::string id, clip;
+    ChestState state{};
+    EventKind kind{};
+    size_t anchor = 0;
+    double time = 0, period = 0;
+    float duration = 0.5f, life = 0.8f, intensity = 1, radius = 0.03f;
+    float speed = 1, spread = 0.7f, gravity = -1.4f;
+    Vector3 color{1, 1, 1};
+    size_t count = 0;
+    uint32_t seedSalt = 0;
+    bool loop = false;
+};
+
+struct AssetSidecar {
+    std::vector<Surface> surfaces;
+    std::vector<Anchor> anchors;
+    std::vector<Event> events;
+};
+
+inline bool Finite(double value) {
+    // MSVC の /fp:fast でも IEEE 754 の非有限値を確実に検出する。
+    uint64_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return (bits & 0x7ff0000000000000ULL) != 0x7ff0000000000000ULL;
+}
+
 inline bool Index(const JsonVal* number, size_t limit, size_t& value) {
-    if (!number || !number->IsNumber() || number->num < 0 ||
+    if (!number || !number->IsNumber() || !Finite(number->num) || number->num < 0 ||
         number->num >= static_cast<double>(limit) || std::floor(number->num) != number->num) return false;
     value = static_cast<size_t>(number->num);
     return true;
@@ -60,7 +102,7 @@ inline bool ReadParams(const JsonVal& json, EnvFxMaterialParams& params) {
         {"world_quantize_vox", 1, 64, params.p1[2]},
     };
     const auto read = [](const JsonVal& value, double min, double max, float& dest) {
-        if (!value.IsNumber() || !std::isfinite(value.num) || value.num < min || value.num > max) return false;
+        if (!value.IsNumber() || !Finite(value.num) || value.num < min || value.num > max) return false;
         dest = static_cast<float>(value.num);
         return true;
     };
@@ -132,19 +174,183 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
     return flat == dest.size();
 }
 
-// 空配列は全プリミティブが静的であることを表す。
-inline std::vector<Surface> LoadSurfaces(const Path& glb, const Path& root, int rayMeshCount) {
+inline bool ReadVector(const JsonVal* value, Vector3& out) {
+    if (!value || !value->IsArray() || value->arr.size() != 3) return false;
+    for (const auto& axis : value->arr)
+        if (!axis.IsNumber() || !Finite(axis.num) || std::abs(axis.num) > std::numeric_limits<float>::max())
+            return false;
+    out = {float(value->arr[0].num), float(value->arr[1].num), float(value->arr[2].num)};
+    return true;
+}
+
+inline std::unordered_set<std::string> JointNames(const JsonVal& glb) {
+    std::unordered_set<std::string> result;
+    const auto* skins = glb.Get("skins");
+    const auto* nodes = glb.Get("nodes");
+    if (!skins || !skins->IsArray() || !nodes || !nodes->IsArray()) return result;
+    for (const auto& skin : skins->arr) {
+        const auto* joints = skin.Get("joints");
+        if (!joints || !joints->IsArray()) continue;
+        for (const auto& joint : joints->arr) {
+            size_t index;
+            if (Index(&joint, nodes->arr.size(), index))
+                result.insert(nodes->arr[index].GetString("name"));
+        }
+    }
+    return result;
+}
+
+inline double ClipDuration(const JsonVal& glb, const std::string& name) {
+    const auto* clips = glb.Get("animations");
+    const auto* accessors = glb.Get("accessors");
+    if (!clips || !clips->IsArray() || !accessors || !accessors->IsArray()) return 0;
+    for (const auto& clip : clips->arr) {
+        if (clip.GetString("name") != name) continue;
+        const auto* samplers = clip.Get("samplers");
+        if (!samplers || !samplers->IsArray()) return 0;
+        double duration = 0;
+        for (const auto& sampler : samplers->arr) {
+            size_t index;
+            if (!Index(sampler.Get("input"), accessors->arr.size(), index)) return 0;
+            const auto* max = accessors->arr[index].Get("max");
+            if (!max || !max->IsArray() || max->arr.size() != 1 ||
+                !max->arr[0].IsNumber() || !Finite(max->arr[0].num)) return 0;
+            duration = std::max(duration, max->arr[0].num);
+        }
+        return duration;
+    }
+    return 0;
+}
+
+inline bool ReadAnchors(const JsonVal& data, const JsonVal& glb, std::vector<Anchor>& anchors) {
+    const auto joints = JointNames(glb);
+    std::unordered_set<std::string> names;
+    for (const auto& entry : data.arr) {
+        Anchor anchor;
+        anchor.name = entry.GetString("name");
+        if (anchor.name.empty() || !names.insert(anchor.name).second ||
+            !ReadVector(entry.Get("position"), anchor.position)) return false;
+        if (const auto* bone = entry.Get("bone")) {
+            if (!bone->IsString() || bone->str.empty() || !joints.count(bone->str)) return false;
+            anchor.bone = bone->str;
+        }
+        anchor.boneLocal = !anchor.bone.empty();
+        if (const auto* space = entry.Get("space")) {
+            if (!space->IsString() || (space->str != "asset_local" && space->str != "bone_local")) return false;
+            anchor.boneLocal = space->str == "bone_local";
+        }
+        if (entry.obj.size() != 2u + bool(entry.Get("bone")) + bool(entry.Get("space")) ||
+            (anchor.boneLocal && anchor.bone.empty())) return false;
+        anchors.push_back(std::move(anchor));
+    }
+    return true;
+}
+
+inline bool ReadEvents(const JsonVal& data, const JsonVal& glb, AssetSidecar& sidecar) {
+    static constexpr std::array<const char*, 3> kinds{"glow", "burst", "light"};
+    std::unordered_set<std::string> ids;
+    for (const auto& entry : data.arr) {
+        Event ev;
+        const auto name = entry.GetString("anchor");
+        const auto anchor = std::find_if(sidecar.anchors.begin(), sidecar.anchors.end(),
+            [&](const Anchor& a) { return name == a.name; });
+        const auto* time = entry.Get("time");
+        if (anchor == sidecar.anchors.end() || !time || !time->IsNumber() || !Finite(time->num) || time->num < 0)
+            return false;
+        if (entry.obj.size() == 2) continue; // E1 の時刻メタデータ
+        ev.id = entry.GetString("id");
+        const auto state = entry.GetString("state");
+        const auto kind = entry.GetString("kind");
+        const auto s = std::find(StateNames.begin(), StateNames.end(), state);
+        const auto k = std::find(kinds.begin(), kinds.end(), kind);
+        if (ev.id.empty() || !ids.insert(ev.id).second || s == StateNames.end() || k == kinds.end()) return false;
+        ev.state = static_cast<ChestState>(s - StateNames.begin());
+        ev.kind = static_cast<EventKind>(k - kinds.begin());
+        ev.anchor = static_cast<size_t>(anchor - sidecar.anchors.begin());
+        ev.time = time->num;
+        const auto* clip = entry.Get("clip");
+        ev.clip = clip ? entry.GetString("clip") : ClipNames[static_cast<size_t>(ev.state)];
+        const double duration = ClipDuration(glb, ev.clip);
+        if (ev.clip.empty() || duration <= 0 || ev.time > duration) return false;
+        ev.period = duration;
+        struct Field { const char* name; float& out; bool positive; bool signedValue = false; };
+        const Field fields[] = {
+            {"duration", ev.duration, true}, {"life", ev.life, true}, {"radius", ev.radius, true},
+            {"intensity", ev.intensity, false}, {"speed", ev.speed, false},
+            {"spread", ev.spread, false}, {"gravity", ev.gravity, false, true},
+        };
+        for (const auto& [key, value] : entry.obj) {
+            if (key == "id" || key == "state" || key == "kind" || key == "anchor" || key == "time" || key == "clip") continue;
+            if (key == "color") {
+                if (!ReadVector(&value, ev.color)) return false;
+            } else if (key == "loop") {
+                if (!value.IsBool()) return false;
+                ev.loop = value.b;
+            } else if (key == "count" || key == "seed_salt") {
+                if (!value.IsNumber() || !Finite(value.num) || std::floor(value.num) != value.num) return false;
+                if (key == "count") {
+                    if (value.num < 0) return false;
+                    ev.count = static_cast<size_t>(std::min(value.num, 1024.0));
+                } else {
+                    ev.seedSalt = static_cast<uint32_t>(static_cast<int64_t>(std::fmod(value.num, 4294967296.0)));
+                }
+            } else {
+                const auto f = std::find_if(std::begin(fields), std::end(fields), [&](const Field& v) { return key == v.name; });
+                if (f == std::end(fields) || !value.IsNumber() || !Finite(value.num) ||
+                    std::abs(value.num) > std::numeric_limits<float>::max() ||
+                    (!f->signedValue && value.num < 0) || (f->positive && static_cast<float>(value.num) <= 0)) return false;
+                f->out = static_cast<float>(value.num);
+            }
+        }
+        sidecar.events.push_back(std::move(ev));
+    }
+    return true;
+}
+
+inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int rayMeshCount, AssetSidecar& out) {
+    out = {};
+    AssetSidecar candidate;
+    const auto* version = json.Get("schema_version");
+    if (!version || !version->IsNumber() || !Finite(version->num) || version->num != 1.0) return "unsupported schema_version";
+    const auto material = json.GetString("material_class");
+    if (material != "static" && material != "emissive_ore" && material != "emissive_crystal")
+        return "unknown material_class";
+    const auto* density = json.Get("voxel_density");
+    const auto* bindings = json.Get("surface_bindings");
+    const auto* parameters = json.Get("parameters");
+    const auto* anchors = json.Get("anchors");
+    const auto* events = json.Get("events");
+    const auto objectArray = [](const JsonVal* value) {
+        return value && value->IsArray() && std::all_of(value->arr.begin(), value->arr.end(),
+            [](const JsonVal& entry) { return entry.IsObject(); });
+    };
+    if (json.obj.size() != 8 || json.GetString("asset_id").empty() ||
+        !density || !density->IsNumber() || !Finite(density->num) || density->num <= 0 ||
+        !objectArray(bindings) || !objectArray(anchors) || !objectArray(events))
+        return "invalid sidecar fields";
+    EnvFxMaterialParams params;
+    if (!parameters || !ReadParams(*parameters, params)) return "invalid material parameters";
+    candidate.surfaces.resize(static_cast<size_t>(std::max(0, rayMeshCount)));
+    if (!BindSurfaces(glb, *bindings, material, params, candidate.surfaces))
+        return "surface bindings do not match GLB primitives";
+    if (!ReadAnchors(*anchors, glb, candidate.anchors) || !ReadEvents(*events, glb, candidate))
+        return "anchor or event does not match the schema or GLB";
+    out = std::move(candidate);
+    return nullptr;
+}
+
+inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayMeshCount, bool warnMissing = true) {
     auto name = glb.stem();
     name += ".envfx.json";
     Path sidecar = glb.parent_path() / name;
     std::error_code ec;
     const auto warn = [&](const char* reason) {
         std::cerr << "[ENVFX WARNING] " << sidecar.string() << ": " << reason << "; using static material\n";
-        return std::vector<Surface>{};
+        return AssetSidecar{};
     };
     if (!std::filesystem::exists(sidecar, ec) && !ec) {
         sidecar = root / "configs" / "envfx" / name;
-        if (!std::filesystem::exists(sidecar, ec) && !ec) return {};
+        if (!std::filesystem::exists(sidecar, ec) && !ec) return warnMissing ? warn("sidecar missing") : AssetSidecar{};
     }
     std::ifstream file(sidecar, std::ios::binary | std::ios::ate);
     if (!file) return warn("sidecar unreadable");
@@ -152,30 +358,15 @@ inline std::vector<Surface> LoadSurfaces(const Path& glb, const Path& root, int 
     JsonVal json;
     if (length <= 0 || length > 256 * 1024 || !file.seekg(0) ||
         !ReadJson(file, static_cast<size_t>(length), json) || !json.IsObject()) return warn("invalid JSON");
-    const auto* version = json.Get("schema_version");
-    if (!version || !version->IsNumber() || version->num != 1.0) return warn("unsupported schema_version");
-    const auto material = json.GetString("material_class");
-    if (material != "static" && material != "emissive_ore" && material != "emissive_crystal")
-        return warn("unknown material_class");
-    const auto* density = json.Get("voxel_density");
-    const auto* bindings = json.Get("surface_bindings");
-    const auto* parameters = json.Get("parameters");
-    const auto objectArray = [](const JsonVal* value) {
-        return value && value->IsArray() && std::all_of(value->arr.begin(), value->arr.end(),
-            [](const JsonVal& entry) { return entry.IsObject(); });
-    };
-    if (json.obj.size() != 8 || json.GetString("asset_id").empty() ||
-        !density || !density->IsNumber() || !std::isfinite(density->num) || density->num <= 0 ||
-        !objectArray(bindings) || !objectArray(json.Get("anchors")) || !objectArray(json.Get("events")))
-        return warn("invalid sidecar fields");
-    EnvFxMaterialParams params;
-    if (!parameters || !ReadParams(*parameters, params)) return warn("invalid material parameters");
-
     JsonVal glbJson;
-    std::vector<Surface> surfaces(static_cast<size_t>(rayMeshCount));
-    if (!ReadGlbJson(glb, glbJson) || !BindSurfaces(glbJson, *bindings, material, params, surfaces))
-        return warn("surface bindings do not match GLB primitives");
-    return surfaces;
+    if (!ReadGlbJson(glb, glbJson)) return warn("invalid GLB JSON");
+    AssetSidecar result;
+    if (const auto* error = ParseSidecar(json, glbJson, rayMeshCount, result)) return warn(error);
+    return result;
+}
+
+inline std::vector<Surface> LoadSurfaces(const Path& glb, const Path& root, int rayMeshCount) {
+    return LoadAssetSidecar(glb, root, rayMeshCount, false).surfaces;
 }
 
 }  // namespace envfx

@@ -27,6 +27,13 @@ struct Options {
     std::string quality = "medium", mode = "persistent";
     int warmup = 120, frames = 600;
     std::filesystem::path jsonPath, csvPath;
+    std::filesystem::path chestScript, captureDir = "outputs/envfx/capture";
+    std::string chestPath = "static_cache";
+    int captureFrames = 0;
+    double captureFps = 60, captureStart = 0;
+    uint32_t sceneSeed = 1337;
+
+    bool LegacyChestPath() const { return (!enabled && chestScript.empty()) || chestPath == "legacy"; }
 
     bool Parse(const std::string& flag, int& i, int argc, char** argv) {
         auto value = [&]() -> std::string_view {
@@ -55,6 +62,24 @@ struct Options {
             if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() ||
                 !std::isfinite(fixedTime) || (fixedTime < 0 && fixedTime != -1))
                 throw invalid();
+        } else if (flag == "--chest-path") {
+            chestPath = value();
+            if (chestPath != "legacy" && chestPath != "static_cache") throw invalid();
+        } else if (flag == "--chest-script") chestScript = value();
+        else if (flag == "--capture-seq") {
+            captureFrames = number();
+            if (captureFrames == 0) throw invalid();
+        } else if (flag == "--capture-fps" || flag == "--capture-start") {
+            const auto input = value();
+            auto& dest = flag == "--capture-fps" ? captureFps : captureStart;
+            const auto parsed = std::from_chars(input.data(), input.data() + input.size(), dest);
+            if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() ||
+                !std::isfinite(dest) || dest < 0 || (flag == "--capture-fps" && dest == 0)) throw invalid();
+        } else if (flag == "--out-dir") captureDir = value();
+        else if (flag == "--envfx-seed") {
+            const auto input = value();
+            const auto parsed = std::from_chars(input.data(), input.data() + input.size(), sceneSeed);
+            if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size()) throw invalid();
         } else if (flag == "--envfx-quality") {
             quality = value();
             if (quality != "low" && quality != "medium" && quality != "high") throw invalid();
@@ -153,7 +178,8 @@ private:
 
 struct DrawCounts {
     int shadow = 0, opaque = 0, envfx = 0, rigged = 0, postprocess = 0;
-    int Total() const { return shadow + opaque + envfx + rigged + postprocess; }
+    int chestStatic = 0, chestDynamic = 0, particles = 0, duplicateDraws = 0;
+    int Total() const { return shadow + opaque + envfx + rigged + postprocess + chestStatic + chestDynamic + particles; }
 };
 
 struct MemoryEstimate {

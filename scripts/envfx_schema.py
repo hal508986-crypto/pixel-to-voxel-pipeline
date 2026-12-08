@@ -64,11 +64,20 @@ TYPE_CHECKS = {
     "string": lambda value: isinstance(value, str),
     "number": _number,
     "integer": _integer,
+    "boolean": lambda value: type(value) is bool,
 }
 
 
 def _validate_fields(value, rules, field):
     """v1 が使うフィールド制約を正本から適用する。"""
+    if "anyOf" in rules:
+        for alternative in rules["anyOf"]:
+            try:
+                _validate_fields(value, alternative, field)
+                return
+            except ValueError:
+                continue
+        raise ValueError(f"{field}: does not match any allowed form")
     if "type" in rules and not TYPE_CHECKS[rules["type"]](value):
         raise ValueError(f"{field}: expected {rules['type']}")
     if "enum" in rules and value not in rules["enum"]:
@@ -97,27 +106,61 @@ def _validate_fields(value, rules, field):
             _validate_fields(entry, rules["items"], f"{field}[{i}]")
 
 
-def _validate_anchors(anchors, events):
+STATE_CLIPS = {"Closed": ("Closed", 0.8), "Opening": ("Open", 0.8),
+               "Opened": ("Opened", 1.6), "Closing": ("Close", 0.56)}
+
+
+def _animation_durations(layout):
+    accessors = layout.get("accessors", [])
+    return {
+        animation.get("name"): max(
+            (accessors[sampler["input"]]["max"][0] for sampler in animation.get("samplers", [])),
+            default=0,
+        )
+        for animation in layout.get("animations", [])
+    }
+
+
+def _validate_anchors(anchors, events, layout):
     names = set()
+    bones = set()
+    durations = {}
+    if layout is not None:
+        try:
+            bones = {layout["nodes"][joint].get("name") for skin in layout.get("skins", [])
+                     for joint in skin["joints"]}
+            durations = _animation_durations(layout)
+        except (KeyError, IndexError, AttributeError, TypeError) as error:
+            raise ValueError("invalid GLB skin or animation layout") from error
     for anchor in anchors:
-        if "name" in anchor:
-            name = anchor["name"]
-            if not isinstance(name, str) or not name or name in names:
-                raise ValueError("anchors: expected a unique non-empty name")
-            names.add(name)
-        if "position" in anchor:
-            position = anchor["position"]
-            if not isinstance(position, list) or len(position) != 3 or not all(map(_number, position)):
-                raise ValueError("anchors.position: expected three finite numbers")
+        name = anchor["name"]
+        if name in names:
+            raise ValueError("anchors: expected a unique name")
+        names.add(name)
+        if (anchor.get("space") == "bone_local" and "bone" not in anchor
+                or layout is not None and "bone" in anchor and anchor["bone"] not in bones):
+            raise ValueError("anchors.bone: missing or unknown bone")
+    ids = set()
     for event in events:
-        if "anchor" in event and (not isinstance(event["anchor"], str) or event["anchor"] not in names):
+        if event["anchor"] not in names:
             raise ValueError("events.anchor: unknown anchor")
-        if "time" in event and not _number(event["time"]):
-            raise ValueError("events.time: expected a finite number")
+        if "id" not in event:
+            continue
+        if event["id"] in ids:
+            raise ValueError("events.id: expected a unique id")
+        ids.add(event["id"])
+        default_clip, default_duration = STATE_CLIPS[event["state"]]
+        clip = event.get("clip", default_clip)
+        duration = durations.get(clip) if layout is not None else (
+            dict(STATE_CLIPS.values()).get(clip, default_duration)
+        )
+        if not _number(duration) or duration <= 0:
+            raise ValueError("events.clip: missing or invalid animation")
+        if event["time"] > duration:
+            raise ValueError("events.time: exceeds clip duration")
 
 
-def _validate_layout(bindings, glb_path):
-    layout = read_glb_json(glb_path)
+def _validate_layout(bindings, layout):
     meshes = layout.get("meshes")
     nodes = layout.get("nodes")
     if not isinstance(meshes, list) or not isinstance(nodes, list) or any(
@@ -141,6 +184,11 @@ def validate_envfx_sidecar(data, glb_path=None):
     version = data.get("schema_version") if isinstance(data, dict) else None
     if not _number(version) or version != SCHEMA["properties"]["schema_version"]["const"]:
         raise ValueError("unsupported schema_version")
+    events = data.get("events")
+    if isinstance(events, list):
+        for event in events:
+            if isinstance(event, dict) and "time" in event and not _number(event["time"]):
+                raise ValueError("events.time: expected a finite number")
     _validate_fields(data, SCHEMA, "sidecar")
     _check_finite(data, "sidecar")
 
@@ -156,9 +204,10 @@ def validate_envfx_sidecar(data, glb_path=None):
         bindings[key] = semantic
     if material != "static" and material not in bindings.values():
         raise ValueError(f"missing {material} binding")
-    _validate_anchors(data["anchors"], data["events"])
-    if glb_path is not None:
-        _validate_layout(bindings, glb_path)
+    layout = read_glb_json(glb_path) if glb_path is not None else None
+    if layout is not None:
+        _validate_layout(bindings, layout)
+    _validate_anchors(data["anchors"], data["events"], layout)
 
 
 @dataclass(frozen=True)

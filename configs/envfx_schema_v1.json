@@ -125,13 +125,170 @@
     "anchors": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "position"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "position": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "bone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "space": {
+            "enum": [
+              "asset_local",
+              "bone_local"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "space"
+              ],
+              "properties": {
+                "space": {
+                  "const": "bone_local"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "bone"
+              ]
+            }
+          }
+        ]
       }
     },
     "events": {
       "type": "array",
       "items": {
-        "type": "object"
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state",
+              "anchor",
+              "time",
+              "kind"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "enum": [
+                  "Closed",
+                  "Opening",
+                  "Opened",
+                  "Closing"
+                ]
+              },
+              "clip": {
+                "type": "string",
+                "minLength": 1
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "time": {
+                "type": "number",
+                "minimum": 0
+              },
+              "kind": {
+                "enum": [
+                  "glow",
+                  "burst",
+                  "light"
+                ]
+              },
+              "duration": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "life": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "color": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "intensity": {
+                "type": "number",
+                "minimum": 0
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "speed": {
+                "type": "number",
+                "minimum": 0
+              },
+              "spread": {
+                "type": "number",
+                "minimum": 0
+              },
+              "gravity": {
+                "type": "number"
+              },
+              "loop": {
+                "type": "boolean"
+              },
+              "seed_salt": {
+                "type": "integer"
+              }
+            }
+          },
+          {
+            "description": "E1 の時刻メタデータ。ランタイムでは発火しない。",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "anchor",
+              "time"
+            ],
+            "properties": {
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "time": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        ]
       }
     }
   },

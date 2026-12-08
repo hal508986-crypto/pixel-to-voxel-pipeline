@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "asset_id": "chest_wood_iron",
+  "material_class": "static",
+  "voxel_density": 25,
+  "parameters": {},
+  "surface_bindings": [],
+  "anchors": [
+    {
+      "name": "mouth",
+      "position": [0.02, 0.425, 0.14],
+      "bone": "Base",
+      "space": "bone_local"
+    }
+  ],
+  "events": [
+    {
+      "id": "opening_glow",
+      "state": "Opening",
+      "anchor": "mouth",
+      "time": 0.19,
+      "kind": "glow",
+      "duration": 0.7,
+      "color": [1, 0.56, 0.19],
+      "intensity": 0.42,
+      "radius": 0.29
+    },
+    {
+      "id": "opening_sparks",
+      "state": "Opening",
+      "clip": "Open",
+      "anchor": "mouth",
+      "time": 0.32,
+      "kind": "burst",
+      "count": 16,
+      "life": 0.83,
+      "color": [0.95, 0.62, 0.30],
+      "intensity": 0.60,
+      "radius": 0.046,
+      "speed": 0.88,
+      "spread": 0.50,
+      "gravity": -1.48,
+      "seed_salt": 57
+    },
+    {
+      "id": "opened_glow",
+      "state": "Opened",
+      "anchor": "mouth",
+      "time": 0,
+      "kind": "glow",
+      "duration": 1.6,
+      "loop": true,
+      "color": [1, 0.56, 0.19],
+      "intensity": 0.34,
+      "radius": 0.24
+    },
+    {
+      "id": "closing_glow",
+      "state": "Closing",
+      "anchor": "mouth",
+      "time": 0,
+      "kind": "glow",
+      "duration": 0.22,
+      "color": [1, 0.56, 0.19],
+      "intensity": 0.34,
+      "radius": 0.24
+    }
+  ]
+}

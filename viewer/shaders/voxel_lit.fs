@@ -13,9 +13,12 @@ uniform vec3 lightDir;
 uniform vec3 pointLightPos0;
 uniform vec3 pointLightColor0;
 uniform float pointLightPower0;
+uniform float pointLightRadius0;
 uniform vec3 pointLightPos1;
 uniform vec3 pointLightColor1;
 uniform float pointLightPower1;
+uniform float pointLightRadius1;
+uniform vec4 caveFillLights[4];
 
 uniform int enableShadow;
 uniform mat4 lightVP;
@@ -114,14 +117,23 @@ float evalShadowPCF(vec3 worldPos, vec3 n, float ndotl)
     return mix(lit, 1.0, edgeFade);
 }
 
-vec3 evalPointLight(vec3 p, vec3 n, vec3 lp, vec3 lc, float power)
+vec3 evalPointLight(vec3 p, vec3 n, vec3 lp, vec3 lc, float power, float radius)
 {
     if (power <= 0.001) return vec3(0.0);
     vec3 toL = lp - p;
     float d = length(toL);
+    bool local = radius > 0.001;
+    if (local && d >= radius) return vec3(0.0);
     vec3 ldir = toL / max(d, 0.001);
-    float ndl = clamp(dot(n, ldir) * 0.72 + 0.28, 0.0, 1.0);
+    float ndl = local ? clamp(dot(n, ldir) * 0.92 + 0.08, 0.0, 1.0)
+                      : clamp(dot(n, ldir) * 0.72 + 0.28, 0.0, 1.0);
     float att = power / (1.0 + 0.55 * d + 0.42 * d * d);
+    if (local)
+    {
+        float ratio = d / radius;
+        float win = max(0.0, 1.0 - ratio * ratio);
+        att *= win * win;
+    }
     return lc * (ndl * att);
 }
 
@@ -141,8 +153,14 @@ void main()
     float ndotl = dot(n, lightDir);
     float shadowVis = evalShadowPCF(fragPosition, n, ndotl);
     vec3 ptLight = vec3(0.0);
-    if (pointLightPower0 > 0.001) ptLight += evalPointLight(fragPosition, n, pointLightPos0, pointLightColor0, pointLightPower0);
-    if (pointLightPower1 > 0.001) ptLight += evalPointLight(fragPosition, n, pointLightPos1, pointLightColor1, pointLightPower1);
+    if (pointLightPower0 > 0.001) ptLight += evalPointLight(fragPosition, n, pointLightPos0, pointLightColor0, pointLightPower0, pointLightRadius0);
+    if (pointLightPower1 > 0.001) ptLight += evalPointLight(fragPosition, n, pointLightPos1, pointLightColor1, pointLightPower1, pointLightRadius1);
+    if (caveMood != 0 && caveFillLights[0].w > 0.001)
+    {
+        vec3 fill = evalPointLight(fragPosition, n, caveFillLights[0].xyz, caveFillLights[1].xyz, caveFillLights[0].w, 0.0);
+        fill += evalPointLight(fragPosition, n, caveFillLights[2].xyz, caveFillLights[3].xyz, caveFillLights[2].w, 0.0);
+        ptLight += fill;
+    }
 
     if (celShading != 0)
     {

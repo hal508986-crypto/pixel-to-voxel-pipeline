@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "asset_id": "chest_royal_gold",
+  "material_class": "static",
+  "voxel_density": 25,
+  "parameters": {},
+  "surface_bindings": [],
+  "anchors": [
+    {
+      "name": "mouth",
+      "position": [0.02, 0.425, 0.14],
+      "bone": "Base",
+      "space": "bone_local"
+    },
+    {
+      "name": "light",
+      "position": [0.02, 0.57, 0.065],
+      "bone": "Base",
+      "space": "bone_local"
+    }
+  ],
+  "events": [
+    {
+      "id": "opening_glow",
+      "state": "Opening",
+      "anchor": "mouth",
+      "time": 0.19,
+      "kind": "glow",
+      "duration": 0.7,
+      "color": [1, 0.73, 0.21],
+      "intensity": 0.42,
+      "radius": 0.29
+    },
+    {
+      "id": "opening_sparks",
+      "state": "Opening",
+      "clip": "Open",
+      "anchor": "mouth",
+      "time": 0.32,
+      "kind": "burst",
+      "count": 40,
+      "life": 0.83,
+      "color": [1, 0.87, 0.39],
+      "intensity": 0.9,
+      "radius": 0.044,
+      "speed": 1.15,
+      "spread": 0.60,
+      "gravity": -1.48,
+      "seed_salt": 73
+    },
+    {
+      "id": "opened_glow",
+      "state": "Opened",
+      "anchor": "mouth",
+      "time": 0,
+      "kind": "glow",
+      "duration": 1.6,
+      "loop": true,
+      "color": [1, 0.73, 0.21],
+      "intensity": 0.38,
+      "radius": 0.24
+    },
+    {
+      "id": "closing_glow",
+      "state": "Closing",
+      "anchor": "mouth",
+      "time": 0,
+      "kind": "glow",
+      "duration": 0.22,
+      "color": [1, 0.73, 0.21],
+      "intensity": 0.38,
+      "radius": 0.24
+    },
+    {
+      "id": "opening_light",
+      "state": "Opening",
+      "anchor": "light",
+      "time": 0.27,
+      "kind": "light",
+      "duration": 0.63,
+      "color": [1, 0.71, 0.27],
+      "intensity": 0.92,
+      "radius": 1.6
+    }
+  ]
+}

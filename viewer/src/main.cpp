@@ -8,7 +8,7 @@
 #include "char_creator.h"
 #include "action_lab.h"
 #include "envfx_bench.h"
-#include "envfx_loader.h"
+#include "envfx_chest.h"
 
 #include <algorithm>
 #include <chrono>
@@ -204,6 +204,10 @@ struct ShaderBundle
     int litLightDirLoc = -1;
     int litPtPos0Loc = -1, litPtCol0Loc = -1, litPtPow0Loc = -1;
     int litPtPos1Loc = -1, litPtCol1Loc = -1, litPtPow1Loc = -1;
+    struct PointLightExtra { int radius0, radius1, caveFill; };
+    std::array<PointLightExtra, 3> pointLightExtras{};
+    std::array<float, 2> cachedLightRadii{};
+    std::array<float, 16> cachedCaveFill{};
     int litEnableShadowLoc = -1, litLightVPLoc = -1, litShadowMapLoc = -1, litShadowTexelLoc = -1, litCaveMoodLoc = -1;
 
     Shader instanced{};
@@ -357,6 +361,10 @@ struct ShaderBundle
         instStatShadowMapLoc = GetShaderLocation(instancedStatic, "shadowMap");
         instStatShadowTexelLoc = GetShaderLocation(instancedStatic, "shadowTexelSize");
         instStatCaveMoodLoc = GetShaderLocation(instancedStatic, "caveMood");
+        size_t shaderIndex = 0;
+        for (const auto& shader : {lit, instanced, instancedStatic})
+            pointLightExtras[shaderIndex++] = {GetShaderLocation(shader, "pointLightRadius0"),
+                GetShaderLocation(shader, "pointLightRadius1"), GetShaderLocation(shader, "caveFillLights[0]")};
 
         shadowDepthStatic = LoadShader(shadowStatVs.c_str(), shadowFs.c_str());
         shadowDepthStatic.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(shadowDepthStatic, "mvp");
@@ -444,7 +452,8 @@ struct ShaderBundle
                 shadowDepthStatic.id > 0 && shadowDepthSkin.id > 0 && dofPost.id > 0 && outline.id > 0);
     }
 
-    void SetPointLights(Vector3 pos0, Vector3 col0, float pow0, Vector3 pos1, Vector3 col1, float pow1)
+    void SetPointLights(Vector3 pos0, Vector3 col0, float pow0, Vector3 pos1, Vector3 col1, float pow1,
+                        float radius0 = 0, float radius1 = 0, const std::array<envfx::LocalLight, 2>& cave = {})
     {
         float p0[3] = { pos0.x, pos0.y, pos0.z };
         float c0[3] = { col0.x, col0.y, col0.z };
@@ -461,6 +470,28 @@ struct ShaderBundle
         apply(lit, litPtPos0Loc, litPtCol0Loc, litPtPow0Loc, litPtPos1Loc, litPtCol1Loc, litPtPow1Loc);
         apply(instanced, instPtPos0Loc, instPtCol0Loc, instPtPow0Loc, instPtPos1Loc, instPtCol1Loc, instPtPow1Loc);
         apply(instancedStatic, instStatPtPos0Loc, instStatPtCol0Loc, instStatPtPow0Loc, instStatPtPos1Loc, instStatPtCol1Loc, instStatPtPow1Loc);
+
+        const std::array<float, 2> radii{radius0, radius1};
+        const auto& a = cave[0];
+        const auto& b = cave[1];
+        const std::array<float, 16> fill{a.position.x, a.position.y, a.position.z, a.power,
+            a.color.x, a.color.y, a.color.z, 0, b.position.x, b.position.y, b.position.z, b.power,
+            b.color.x, b.color.y, b.color.z, 0};
+        if (radii == cachedLightRadii && fill == cachedCaveFill) return;
+        size_t shaderIndex = 0;
+        for (const auto& shader : {lit, instanced, instancedStatic})
+        {
+            const auto loc = pointLightExtras[shaderIndex++];
+            if (radii != cachedLightRadii)
+            {
+                SetShaderValue(shader, loc.radius0, &radius0, SHADER_UNIFORM_FLOAT);
+                SetShaderValue(shader, loc.radius1, &radius1, SHADER_UNIFORM_FLOAT);
+            }
+            if (fill != cachedCaveFill)
+                SetShaderValueV(shader, loc.caveFill, fill.data(), SHADER_UNIFORM_VEC4, 4);
+        }
+        cachedLightRadii = radii;
+        cachedCaveFill = fill;
     }
 
     void ClearPointLights()
@@ -1527,7 +1558,12 @@ int main(int argc, char** argv)
         return 1;
     }
     gNoCaptureHud = envOptions.noHud;
-    const bool sceneInteractive = sceneMode && outPngArg.empty() && !benchScene && !benchVfx && !envOptions.bench;
+    if (envOptions.captureFrames && (!sceneMode || benchScene || benchVfx || envOptions.bench))
+    {
+        std::cerr << "[ERROR] --capture-seq requires scene capture mode\n";
+        return 1;
+    }
+    const bool sceneInteractive = sceneMode && outPngArg.empty() && !envOptions.captureFrames && !benchScene && !benchVfx && !envOptions.bench;
     const bool creatorInteractive = charCreatorMode && outPngArg.empty();
     const bool actionInteractive = actionLabMode && outPngArg.empty();
     const int screenW = 1280;
@@ -2751,6 +2787,12 @@ int main(int argc, char** argv)
         }
 
         std::unordered_map<std::string, LoadedAsset> cache;
+        std::unordered_map<std::string, envfx::AssetSidecar> chestSidecars;
+        envfx::ChestSystem chests;
+        const bool evaluateChests = envOptions.enabled || !envOptions.chestScript.empty();
+        const auto poseChest = +[](Model& model, const ModelAnimation& clip, float time) {
+            PoseModelAtTime(model, clip, time);
+        };
         bool sceneHasEnvfx = false;
         std::vector<std::string> pathOrder;
         Vector3 minPt{ 1e9f, 1e9f, 1e9f };
@@ -2780,7 +2822,14 @@ int main(int argc, char** argv)
                 }
                 // Scene GLBs are already world-normalized (1.0m tiles, grounded characters)
                 la.baseTransform = MatrixIdentity();
-                if (envOptions.enabled && !(la.boneCount > 0 && la.animCount > 0))
+                const bool rigged = la.boneCount > 0 && la.animCount > 0;
+                if (evaluateChests && rigged)
+                {
+                    auto sidecar = envfx::LoadAssetSidecar(p, repoRoot, la.model.meshCount,
+                        p.stem().string().rfind("chest_", 0) == 0);
+                    if (!sidecar.events.empty()) chestSidecars.emplace(si.path, std::move(sidecar));
+                }
+                else if (envOptions.enabled && !rigged)
                 {
                     la.envfxSurfaces = envfx::LoadSurfaces(p, repoRoot, la.model.meshCount);
                     sceneHasEnvfx |= std::any_of(la.envfxSurfaces.begin(), la.envfxSurfaces.end(), [](const auto& surface) {
@@ -2822,6 +2871,17 @@ int main(int argc, char** argv)
             walkGrid.RegisterInstance(si.path, si.x, si.y, si.z, isRigged);
             if (isRigged)
             {
+                if (evaluateChests)
+                {
+                    const auto sidecar = chestSidecars.find(si.path);
+                    if (sidecar != chestSidecars.end())
+                    {
+                        const auto initial = static_cast<envfx::ChestState>(std::clamp(si.clip, 0, 3));
+                        const double time = std::clamp(si.animFrac, 0.0f, 1.0f) * envfx::ClipDurations[static_cast<size_t>(initial)];
+                        if (chests.Add(si.path, a.model, a.anims, a.animCount, sidecar->second,
+                            {si.x, si.y, si.z}, si.rotY, si.scale, si.outline != 0, initial, time)) continue;
+                    }
+                }
                 riggedInsts.push_back(si);
                 continue;
             }
@@ -2890,8 +2950,59 @@ int main(int argc, char** argv)
         shaders.SetCelShading(true);
 
         const float envQuality = envOptions.quality == "low" ? 0.0f : (envOptions.quality == "high" ? 2.0f : 1.0f);
+        const bool hasChests = !chests.Empty();
+        if (hasChests) chests.Init(envOptions.LegacyChestPath(), static_cast<int>(envQuality),
+                                   envOptions.sceneSeed, gAnimBakeDtSec, envOptions.enabled);
+        if (evaluateChests && !chests.LoadScript(envOptions.chestScript))
+        {
+            std::cerr << "[ERROR] Invalid chest script: " << envOptions.chestScript << "\n";
+            chests.Reset();
+            staticBatches.clear();
+            for (auto& kv : cache) kv.second.Unload();
+            UnloadGlobalRenderCaches();
+            shaders.Unload();
+            CloseWindow();
+            return 1;
+        }
+        const auto setChestLights = [&](Vector3 focus, const std::array<envfx::LocalLight, 2>& combat,
+                                        const std::array<envfx::LocalLight, 2>& cave) {
+            chests.PrepareLights(focus);
+            const std::array<envfx::LocalLight, 2> none{};
+            // 宝箱ライトが洞窟の既存照明を押し出さないよう、必要なときだけ別枠で加算する。
+            const int combatCount = (combat[0].power > 0) + (combat[1].power > 0);
+            const bool preserveCave = chests.HasLocalLight() && cave[0].power > 0 && combatCount < 2;
+            auto fill = preserveCave ? cave : none;
+            if (combatCount == 1) fill[1] = {};
+            const auto lights = chests.Lights(combat, preserveCave ? none : cave);
+            shaders.SetPointLights(lights[0].position, lights[0].color, lights[0].power,
+                                   lights[1].position, lights[1].color, lights[1].power,
+                                   lights[0].radius, lights[1].radius, fill);
+        };
+        const int chestSkinLoc = hasChests ? GetShaderLocation(shaders.lit, "useSkinning") : -1;
+        const auto drawChestFrame = [&](const Camera3D& eye, const CameraFrustum& frustum, bool cull,
+                                       int& dc, int& visible, long long& tris, envfx::DrawCounts* counts = nullptr) {
+            if (!hasChests) return;
+            const auto render = chests.Draw(shaders.instancedStatic, shaders.lit, chestSkinLoc,
+                                            cull ? &frustum : nullptr, poseChest, counts != nullptr);
+            const int effects = chests.DrawEffects(eye.position, frustum);
+            dc += render.Calls() + effects;
+            visible += render.visible;
+            tris += render.triangles;
+            if (counts)
+            {
+                counts->chestStatic = render.staticCalls;
+                counts->chestDynamic = render.dynamicCalls;
+                counts->duplicateDraws = render.duplicates;
+                counts->particles = effects;
+            }
+        };
+        const auto chestFrameTime = [&](long long frame) -> double {
+            return envOptions.fixedTime >= 0 ? envOptions.fixedTime :
+                envOptions.captureStart + std::max(0LL, frame) / envOptions.captureFps;
+        };
         auto drawStaticBatches = [&](const Camera3D& activeCam, const CameraFrustum* frustum, bool faceCull,
-                                     int& outDC, int& outVisInsts, long long& outVisTris, envfx::DrawCounts* counts = nullptr) {
+                                     int& outDC, int& outVisInsts, long long& outVisTris, envfx::DrawCounts* counts = nullptr,
+                                     float captureTime = -1.0f) {
             // 6-direction parallel face culling is exact for orthographic cameras; perspective cameras rely on hardware backface culling!
             bool effectiveFaceCull = faceCull && (activeCam.projection == CAMERA_ORTHOGRAPHIC);
             InstancedDrawPass pass;
@@ -2899,7 +3010,8 @@ int main(int argc, char** argv)
             const envfx::Surface* currentSurface = nullptr;
             if (sceneHasEnvfx)
             {
-                const float time = envOptions.fixedTime >= 0 ? envOptions.fixedTime : static_cast<float>(GetTime());
+                const float time = captureTime >= 0 ? captureTime :
+                    (envOptions.fixedTime >= 0 ? envOptions.fixedTime : static_cast<float>(GetTime()));
                 shaders.SetEnvfxFrame(activeCam, time);
             }
             for (auto& sb : staticBatches)
@@ -3001,6 +3113,7 @@ int main(int argc, char** argv)
             for (const auto& si : insts)
             {
                 LoadedAsset& a = cache[si.path];
+                if (hasChests && chests.Owns(a.model)) continue;
                 bool useSkin = (a.boneCount > 0 && a.animCount > 0);
                 if (useSkin)
                 {
@@ -3035,6 +3148,7 @@ int main(int argc, char** argv)
                 ++outVisInsts;
                 outVisTris += a.totalTriangles;
             }
+            if (hasChests && mask) chests.DrawOutline(*mask, maskSkinLoc, maskSelectedLoc, poseChest);
         };
 
         auto compositeSceneOutline = [&](RenderTexture2D capture, const Camera3D& camera,
@@ -3090,6 +3204,10 @@ int main(int argc, char** argv)
         sceneRt.Load(screenW, screenH);
         SceneVfxController sceneVfx;
         sceneVfx.Init();
+        const auto combatLights = [&]() -> std::array<envfx::LocalLight, 2> {
+            return {{{sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0},
+                     {sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1}}};
+        };
 
         auto defaultVfxForPath = [](const std::string& p) -> int {
             std::string lp = p;
@@ -3182,6 +3300,13 @@ int main(int argc, char** argv)
             // Capture exact OpenGL light VP matrix used by BeginMode3D (zero drift!)
             shadowMap.lightVP = MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
             drawStaticShadowBatches(lcam, lfr, counts, tris);
+            if (hasChests)
+            {
+                const auto draw = chests.Draw(shaders.shadowDepthStatic, shaders.shadowDepthSkin,
+                                              shaders.shadowSkinUseLoc, &lfr, poseChest);
+                if (counts) counts->shadow += draw.Calls();
+                tris += draw.triangles;
+            }
 
             // Rigged characters cast real-time animated shadows
             int skinOn = 1;
@@ -3294,6 +3419,9 @@ int main(int argc, char** argv)
             if (!timer.Supported()) std::cerr << "[ENVFX WARNING] GL_TIME_ELAPSED is unavailable\n";
             std::vector<double> frameMs, submitMs;
             envfx::DrawCounts measuredCounts;
+            size_t measuredParticles = 0, measuredPoseBytes = 0;
+            int measuredChestStatic = 0, measuredChestDynamic = 0, measuredLights = 0;
+            int measuredChestRigs = 0;
             long long measuredTris = 0, measuredShadowTris = 0;
             int measuredVisible = 0;
             const double benchmarkLoadMs = envfx::ElapsedMs(loadStart);
@@ -3308,6 +3436,14 @@ int main(int argc, char** argv)
                 envfx::DrawCounts counts;
                 int dc = 0, visible = 0;
                 long long tris = 0, shadowTris = 0;
+                if (hasChests)
+                {
+                    chests.Update(chestFrameTime(frame - envOptions.warmup), poseChest, measure);
+                    std::array<envfx::LocalLight, 2> cave{};
+                    if (cliCaveMood) cave = {{{{foot.x, foot.y + 1.95f, foot.z}, {1.0f, 0.74f, 0.42f}, 2.2f},
+                        {{benchCam.target.x, benchCam.target.y + 1.8f, benchCam.target.z}, {0.42f, 0.78f, 1.0f}, 1.25f}}};
+                    setChestLights(focus, {}, cave);
+                }
                 if (shadows)
                 {
                     const float span = cliCamMode == 0 ? std::clamp(benchCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
@@ -3324,6 +3460,7 @@ int main(int argc, char** argv)
                 const int staticDc = dc;
                 drawRiggedInsts(-1.0f, dc, visible, tris, skipRig);
                 counts.rigged = dc - staticDc;
+                if (hasChests) drawChestFrame(benchCam, frustum, true, dc, visible, tris, &counts);
                 EndMode3D();
                 if (post) EndTextureMode();
                 if (shadows)
@@ -3351,6 +3488,16 @@ int main(int argc, char** argv)
                     measuredTris = tris;
                     measuredShadowTris = shadowTris;
                     measuredVisible = visible;
+                    if (hasChests)
+                    {
+                        // 動作系の指標は計測区間のピーク値（終端フレームだけだと開閉サイクル外で 0 になる）。
+                        measuredParticles = std::max(measuredParticles, chests.ParticleCount());
+                        measuredLights = std::max(measuredLights, chests.ActiveLights());
+                        measuredChestStatic = chests.StaticCount();
+                        measuredChestDynamic = std::max(measuredChestDynamic, chests.DynamicCount());
+                        measuredChestRigs = std::max(measuredChestRigs, chests.ActiveRigs());
+                        measuredPoseBytes = chests.PoseBytes();
+                    }
                 }
             }
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
@@ -3376,6 +3523,7 @@ int main(int argc, char** argv)
                     + sb.centers.capacity() * sizeof(Vector3) + sb.radii.capacity() * sizeof(float);
                 memory.instance += (static_cast<uint64_t>(sb.fullBuf.Capacity()) + sb.culledBuf.Capacity()) * sizeof(float16);
             }
+            memory.instance += chests.InstanceBytes();
             for (const auto* targetRt : {&sceneRt, &shadowMap.target})
             {
                 if (!targetRt->loaded) continue;
@@ -3393,7 +3541,11 @@ int main(int argc, char** argv)
                 {"gl_version", GetViewerGlString(0x1F02), true}, {"load_time_ms", num(benchmarkLoadMs)},
                 {"triangles", num(measuredTris + measuredShadowTris)}, {"shadow_triangles", num(measuredShadowTris)},
                 {"instances", num(insts.size())}, {"visible_instances", num(measuredVisible)}, {"unique_assets", num(cache.size())},
-                {"active_particles", "0"}, {"active_rigs", num(riggedInsts.size() - (skipRig >= 0 && !shadows ? 1 : 0))},
+                {"active_particles", num(measuredParticles)},
+                {"active_rigs", num(riggedInsts.size() + measuredChestRigs - (skipRig >= 0 && !shadows ? 1 : 0))},
+                {"active_lights", num(measuredLights)}, {"chest_static", num(measuredChestStatic)},
+                {"chest_dynamic", num(measuredChestDynamic)}, {"duplicate_draws", num(measuredCounts.duplicateDraws)},
+                {"pose_cache_bytes", num(measuredPoseBytes)}, {"particle_pool_bytes", num(chests.PoolBytes())},
             };
             auto gpu = Report::Stats(timer.samples);
             gpu.insert(gpu.end(), {{"available", timer.Supported() ? "true" : "false"},
@@ -3403,7 +3555,8 @@ int main(int argc, char** argv)
                 {"resolution", {{"width", num(GetRenderWidth())}, {"height", num(GetRenderHeight())}}},
                 {"vsync", {{"requested", envOptions.vsync ? "true" : "false"}, {"swap_interval", num(swapInterval)}}},
                 {"envfx", {{"enabled", envOptions.enabled ? "true" : "false"}, {"quality", envOptions.quality, true},
-                    {"time", num(envOptions.fixedTime)}}},
+                    {"time", num(envOptions.fixedTime)}, {"chest_path", envOptions.LegacyChestPath() ? "legacy" : "static_cache", true},
+                    {"seed", num(envOptions.sceneSeed)}}},
                 {"render_settings", {{"face_cull", faceCull && benchCam.projection == CAMERA_ORTHOGRAPHIC ? "true" : "false"},
                     {"shadow", shadows ? "true" : "false"}, {"dof", num(post ? dof : 0)},
                     {"haze", post && haze ? "true" : "false"}, {"cave_mood", cliCaveMood ? "true" : "false"},
@@ -3411,6 +3564,8 @@ int main(int argc, char** argv)
                 {"cpu_submit_ms", Report::Stats(submitMs)}, {"gpu_ms", std::move(gpu)}, {"frame_ms", Report::Stats(frameMs)},
                 {"draw_calls", {{"shadow_pass", num(measuredCounts.shadow)}, {"opaque_static", num(measuredCounts.opaque)},
                     {"envfx_static", num(measuredCounts.envfx)}, {"rigged", num(measuredCounts.rigged)},
+                    {"chest_static", num(measuredCounts.chestStatic)}, {"chest_dynamic", num(measuredCounts.chestDynamic)},
+                    {"envfx_particles", num(measuredCounts.particles)},
                     {"postprocess", num(measuredCounts.postprocess)}, {"total", num(measuredCounts.Total())}}},
                 {"estimated_memory", {{"cpu_bytes", num(memory.cpu)}, {"gpu_mesh_bytes", num(memory.mesh)},
                     {"gpu_texture_bytes", num(memory.texture)}, {"gpu_instance_bytes", num(memory.instance)}}},
@@ -3506,6 +3661,11 @@ int main(int argc, char** argv)
                         shaders.ClearPointLights();
                     }
 
+                    if (hasChests)
+                    {
+                        chests.Update(chestFrameTime(it - warmup), poseChest);
+                        setChestLights(focusWorld, tier.vfxKind >= 0 ? combatLights() : std::array<envfx::LocalLight, 2>{}, {});
+                    }
                     renderShadowPass(bCam.target, std::clamp(bCam.fovy * 1.65f, 18.0f, 44.0f), -1.0f);
                     shaders.SetShadowEnabled(true);
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
@@ -3517,6 +3677,7 @@ int main(int argc, char** argv)
                     CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                     drawStaticBatches(bCam, &cfr, true, dc, vis, tris);
                     drawRiggedInsts(-1.0f, dc, vis, tris);
+                    if (hasChests) drawChestFrame(bCam, cfr, true, dc, vis, tris);
                     if (tier.vfxKind >= 0)
                     {
                         sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
@@ -3613,6 +3774,7 @@ int main(int argc, char** argv)
                     long long tris = 0;
                     const float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
                     const float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
+                    if (hasChests) chests.Update(chestFrameTime(it - warmup), poseChest);
 
                     if (useFullFx)
                     {
@@ -3621,6 +3783,7 @@ int main(int argc, char** argv)
                             casterYaw);
                         shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
                                                sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+                        if (hasChests) setChestLights(focusPos, combatLights(), {});
                         renderShadowPass(bCam.target, std::clamp(bCam.fovy * 1.65f, 18.0f, 44.0f), -1.0f);
                         shaders.SetShadowEnabled(true);
                         shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
@@ -3632,6 +3795,7 @@ int main(int argc, char** argv)
                         CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                         drawStaticBatches(bCam, useFrustum ? &cfr : nullptr, useFaceCull, dc, vis, tris);
                         drawRiggedInsts(-1.0f, dc, vis, tris);
+                        if (hasChests) drawChestFrame(bCam, cfr, useFrustum, dc, vis, tris);
                         sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, bCam);
                         EndMode3D();
                         EndTextureMode();
@@ -3652,6 +3816,7 @@ int main(int argc, char** argv)
                     {
                         shaders.SetShadowEnabled(false);
                         shaders.ClearPointLights();
+                        if (hasChests) setChestLights(focusPos, {}, {});
                         rlSetClipPlanes(zNear, zFar);
                         BeginDrawing();
                         ClearBackground({ 30, 38, 52, 255 });
@@ -3665,6 +3830,11 @@ int main(int argc, char** argv)
                         else
                         {
                             drawLegacySingleAll(dc, vis, tris);
+                        }
+                        if (hasChests)
+                        {
+                            const auto cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                            drawChestFrame(bCam, cfr, useFrustum, dc, vis, tris);
                         }
                         EndMode3D();
                         DrawRectangle(14, 14, 720, 56, { 14, 18, 26, 215 });
@@ -3718,7 +3888,7 @@ int main(int argc, char** argv)
                       << " | closeup_speedup=" << (culledMs > 1e-6 ? legacyMs / culledMs : 0.0) << "x"
                       << " | full_fx_speedup=" << (fullFxMs > 1e-6 ? legacyMs / fullFxMs : 0.0) << "x\n";
         }
-        else if (!outPngArg.empty())
+        else if (!outPngArg.empty() || envOptions.captureFrames)
         {
             RenderTexture2D capRt = LoadRenderTexture(screenW, screenH);
             std::string sub = subtitleArg;
@@ -3750,105 +3920,146 @@ int main(int argc, char** argv)
                 overrideDofDist = 4.6f;
             }
 
-            shaders.SetCaveMood(cliCaveMood);
             Color bgCol = cliCaveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
 
-            if (vfxKind >= 0)
-            {
-                sceneVfx.SimulateToFraction(heroFoot, heroYaw, cliVfxFrac, vfxKind);
-                shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
-                                       sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
-            }
-            else if (cliCaveMood)
-            {
-                shaders.SetPointLights(
-                    { focusWorld.x, focusWorld.y + 1.1f, focusWorld.z }, { 1.0f, 0.74f, 0.42f }, 2.2f,
-                    { capCam.target.x, capCam.target.y + 1.8f, capCam.target.z }, { 0.42f, 0.78f, 1.0f }, 1.25f);
-            }
-            if (cliShadow)
-            {
-                float sSpan = (cliCamMode == 0) ? std::clamp(capCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
-                renderShadowPass(cliCamMode == 0 ? capCam.target : heroFoot, sSpan, -1.0f);
-                shaders.SetShadowEnabled(true);
-                shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
-            }
-            else
-            {
-                shaders.SetShadowEnabled(false);
-            }
+            const auto captureFrame = [&](double envTime, const std::string& output) {
+                shaders.SetCaveMood(cliCaveMood);
+                if (vfxKind >= 0)
+                {
+                    sceneVfx.SimulateToFraction(heroFoot, heroYaw, cliVfxFrac, vfxKind);
+                    shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
+                                           sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
+                }
+                else if (cliCaveMood)
+                {
+                    shaders.SetPointLights(
+                        { focusWorld.x, focusWorld.y + 1.1f, focusWorld.z }, { 1.0f, 0.74f, 0.42f }, 2.2f,
+                        { capCam.target.x, capCam.target.y + 1.8f, capCam.target.z }, { 0.42f, 0.78f, 1.0f }, 1.25f);
+                }
+                if (hasChests)
+                {
+                    chests.Update(envTime, poseChest);
+                    std::array<envfx::LocalLight, 2> combat{}, cave{};
+                    if (vfxKind >= 0) combat = combatLights();
+                    if (cliCaveMood) cave = {{{{focusWorld.x, focusWorld.y + 1.1f, focusWorld.z}, {1.0f, 0.74f, 0.42f}, 2.2f},
+                        {{capCam.target.x, capCam.target.y + 1.8f, capCam.target.z}, {0.42f, 0.78f, 1.0f}, 1.25f}}};
+                    setChestLights(focusWorld, combat, cave);
+                }
+                if (cliShadow)
+                {
+                    float sSpan = (cliCamMode == 0) ? std::clamp(capCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
+                    renderShadowPass(cliCamMode == 0 ? capCam.target : heroFoot, sSpan, -1.0f);
+                    shaders.SetShadowEnabled(true);
+                    shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+                }
+                else
+                {
+                    shaders.SetShadowEnabled(false);
+                }
 
-            if (sub.empty())
-            {
-                static const char* kCamModeNames[3] = { "Quarter-View", "TPS Follow", "FPS Eye-Level" };
-                std::ostringstream oss;
-                oss << insts.size() << " instances | " << totalTris << " tris | " << kCamModeNames[cliCamMode];
-                if (cliShadow) oss << " | Shadow";
-                if (cliDofLevel > 0) oss << " | DoF L" << cliDofLevel;
-                if (vfxKind >= 0) oss << " | VFX: " << GetSceneVfxName(vfxKind);
-                sub = oss.str();
-            }
-            fs::create_directories(fs::path(outPngArg).parent_path());
+                if (sub.empty())
+                {
+                    static const char* kCamModeNames[3] = { "Quarter-View", "TPS Follow", "FPS Eye-Level" };
+                    std::ostringstream oss;
+                    oss << insts.size() << " instances | " << totalTris << " tris | " << kCamModeNames[cliCamMode];
+                    if (cliShadow) oss << " | Shadow";
+                    if (cliDofLevel > 0) oss << " | DoF L" << cliDofLevel;
+                    if (vfxKind >= 0) oss << " | VFX: " << GetSceneVfxName(vfxKind);
+                    sub = oss.str();
+                }
+                int dc = 0, vis = 0;
+                long long visTris = 0;
+                bool needPost = (cliDofLevel > 0 || cliHaze);
 
-            int dc = 0, vis = 0;
-            long long visTris = 0;
-            bool needPost = (cliDofLevel > 0 || cliHaze);
-
-            rlSetClipPlanes(zNear, zFar);
-            BeginTextureMode(needPost ? sceneRt.rt : capRt);
-            ClearBackground(bgCol);
-            BeginMode3D(capCam);
-            CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-            drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris);
-            drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
-            if (vfxKind >= 0)
-            {
-                sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, capCam);
-            }
-            EndMode3D();
-            if (!needPost && !gNoCaptureHud)
-            {
-                DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
-                DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
-                DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
-            }
-            EndTextureMode();
-            rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
-
-            if (cliShadow)
-            {
-                rlActiveTextureSlot(1);
-                rlDisableTexture();
-                rlActiveTextureSlot(0);
-            }
-
-            if (needPost)
-            {
-                BeginTextureMode(capRt);
+                rlSetClipPlanes(zNear, zFar);
+                BeginTextureMode(needPost ? sceneRt.rt : capRt);
                 ClearBackground(bgCol);
-                Vector3 dofAnchor = (cliCamMode == 0 && Vector3Distance(capCam.target, focusWorld) > 10.0f) ? capCam.target : focusWorld;
-                presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
-                if (!gNoCaptureHud)
+                BeginMode3D(capCam);
+                CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris,
+                                  nullptr, envOptions.captureFrames ? static_cast<float>(envTime) : -1.0f);
+                drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
+                if (hasChests) drawChestFrame(capCam, cfr, true, dc, vis, visTris);
+                if (vfxKind >= 0)
+                {
+                    sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, capCam);
+                }
+                EndMode3D();
+                if (!needPost && !gNoCaptureHud)
                 {
                     DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
                     DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
                     DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
                 }
                 EndTextureMode();
+                rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
+
+                if (cliShadow)
+                {
+                    rlActiveTextureSlot(1);
+                    rlDisableTexture();
+                    rlActiveTextureSlot(0);
+                }
+
+                if (needPost)
+                {
+                    BeginTextureMode(capRt);
+                    ClearBackground(bgCol);
+                    Vector3 dofAnchor = (cliCamMode == 0 && Vector3Distance(capCam.target, focusWorld) > 10.0f) ? capCam.target : focusWorld;
+                    presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
+                    if (!gNoCaptureHud)
+                    {
+                        DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
+                        DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
+                        DrawText(sub.c_str(), 26, 48, 15, { 150, 225, 185, 255 });
+                    }
+                    EndTextureMode();
+                }
+
+                shaders.SetCaveMood(false);
+                shaders.SetShadowEnabled(false);
+                shaders.ClearPointLights();
+                if (cliSceneOutline) compositeSceneOutline(capRt, capCam, zNear, zFar, skipRig);
+
+                Image img = LoadImageFromTexture(capRt.texture);
+                ImageFlipVertical(&img);
+                const bool saved = ExportImage(img, output.c_str());
+                UnloadImage(img);
+                if (!saved)
+                {
+                    std::cerr << "[ERROR] Could not save " << output << "\n";
+                    return false;
+                }
+                std::cout << "[CAPTURE] Saved " << output << " (DC=" << dc
+                          << ", vfx_vox=" << sceneVfx.activeVoxelCount
+                          << ", vfx_dc=" << sceneVfx.lastDrawCalls
+                          << ", submitted_tris=" << visTris << "/" << totalTris << ")\n";
+                return true;
+            };
+            const auto directory = envOptions.captureFrames ? envOptions.captureDir : fs::path(outPngArg).parent_path();
+            std::error_code captureError;
+            if (!directory.empty()) fs::create_directories(directory, captureError);
+            if (captureError)
+            {
+                std::cerr << "[ERROR] Could not create capture directory: " << captureError.message() << "\n";
+                sceneExitCode = 1;
             }
-
-            shaders.SetCaveMood(false);
-            shaders.SetShadowEnabled(false);
-            shaders.ClearPointLights();
-            if (cliSceneOutline) compositeSceneOutline(capRt, capCam, zNear, zFar, skipRig);
-
-            Image img = LoadImageFromTexture(capRt.texture);
-            ImageFlipVertical(&img);
-            ExportImage(img, outPngArg.c_str());
-            UnloadImage(img);
-            std::cout << "[CAPTURE] Saved " << outPngArg << " (DC=" << dc
-                      << ", vfx_vox=" << sceneVfx.activeVoxelCount
-                      << ", vfx_dc=" << sceneVfx.lastDrawCalls
-                      << ", submitted_tris=" << visTris << "/" << totalTris << ")\n";
+            else
+            {
+                const int frames = std::max(1, envOptions.captureFrames);
+                const double start = envOptions.captureFrames || envOptions.fixedTime < 0 ? envOptions.captureStart : envOptions.fixedTime;
+                for (int frame = 0; frame < frames; ++frame)
+                {
+                    const std::string output = envOptions.captureFrames ?
+                        (directory / TextFormat("frame_%06d.png", frame)).string() : outPngArg;
+                    if (!captureFrame(start + frame / envOptions.captureFps, output))
+                    {
+                        sceneExitCode = 1;
+                        break;
+                    }
+                    if (envOptions.captureFrames) PollInputEvents();
+                }
+            }
             UnloadRenderTexture(capRt);
         }
         else
@@ -3894,6 +4105,7 @@ int main(int argc, char** argv)
             shaders.SetCaveMood(caveMood);
 
             float animT = 0.0f;
+            const double chestStart = hasChests ? GetTime() : 0.0;
             float attackTimer = 0.0f;
 
             while (!WindowShouldClose())
@@ -3923,6 +4135,8 @@ int main(int argc, char** argv)
                 if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; SetTargetFPS(uncappedFps ? 0 : 60); }
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
 
+                const double envTime = hasChests ? GetTime() - chestStart : 0.0;
+                if (hasChests && IsKeyPressed(KEY_O)) chests.ToggleAll(envTime);
                 if (IsKeyPressed(KEY_O) && !chestIndices.empty())
                 {
                     // Toggle nearby chest (< 2.4m) if standing next to one, else toggle all chests!
@@ -4174,6 +4388,7 @@ int main(int argc, char** argv)
                     overrideDofDist = 4.6f;
                 }
 
+                if (hasChests) chests.Update(envTime, poseChest);
                 if (vfxOn)
                 {
                     sceneVfx.Step(dt, heroFoot, casterYaw);
@@ -4192,6 +4407,20 @@ int main(int argc, char** argv)
                 else
                 {
                     shaders.ClearPointLights();
+                }
+                if (hasChests)
+                {
+                    std::array<envfx::LocalLight, 2> combat{}, cave{};
+                    if (vfxOn) combat = combatLights();
+                    if (caveMood)
+                    {
+                        const float flicker = 0.94f + 0.06f * std::sin(animT * 11.0f);
+                        const Vector3 aim = Vector3Add(heroFoot, {std::sin(casterYaw * DEG2RAD) * 2.5f,
+                                                               1.3f, std::cos(casterYaw * DEG2RAD) * 2.5f});
+                        cave = {{{{focusWorld.x, focusWorld.y + 0.9f, focusWorld.z}, {1.0f, 0.74f, 0.42f}, 2.25f * flicker},
+                                 {aim, {0.45f, 0.78f, 1.0f}, 1.15f}}};
+                    }
+                    setChestLights(focusWorld, combat, cave);
                 }
 
                 Color bgCol = caveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
@@ -4228,6 +4457,11 @@ int main(int argc, char** argv)
                     else
                     {
                         drawLegacySingleAll(dc, vis, visTris);
+                    }
+                    if (hasChests)
+                    {
+                        const auto frustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
+                        drawChestFrame(liveCam, frustum, useCulling, dc, vis, visTris);
                     }
                     if (focusUnitIdx >= 0 && camMode != 2)
                     {
@@ -4297,6 +4531,7 @@ int main(int argc, char** argv)
         sceneRt.Unload();
         shadowMap.Unload();
         staticBatches.clear();
+        if (hasChests) chests.Reset();
         for (auto& kv : cache) kv.second.Unload();
         UnloadGlobalRenderCaches();
         shaders.Unload();
