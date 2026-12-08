@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "asset_id": "envfx_crystal_cyan",
+  "material_class": "emissive_crystal",
+  "voxel_density": 24,
+  "parameters": {
+    "emissive_intensity": 0.7,
+    "pulse_speed_hz": 0.72,
+    "pulse_amp": 0.48,
+    "specular_strength": 0.17,
+    "specular_steps": 4,
+    "max_luminance": 0.98,
+    "world_quantize_vox": 24,
+    "tint": [
+      0.68,
+      0.93,
+      1.12
+    ]
+  },
+  "surface_bindings": [
+    {
+      "semantic": "solid_rock",
+      "mesh": 0,
+      "primitive": 0
+    },
+    {
+      "semantic": "emissive_crystal",
+      "mesh": 0,
+      "primitive": 1
+    }
+  ],
+  "anchors": [],
+  "events": []
+}

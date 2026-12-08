@@ -7,6 +7,7 @@ uniform sampler2D texture0;
 uniform vec2 texelSize;
 uniform float outlineRadius;
 uniform vec4 outlineColor;
+uniform int outlineOnly;
 
 out vec4 finalColor;
 
@@ -15,6 +16,7 @@ void main()
     vec4 center = texture(texture0, fragTexCoord);
     if (center.a > 0.5)
     {
+        if (outlineOnly != 0) discard;
         finalColor = center;
         return;
     }

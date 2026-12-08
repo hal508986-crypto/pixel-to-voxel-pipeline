@@ -5,6 +5,7 @@
 #include "rlgl.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -76,9 +77,9 @@ public:
 
     bool Parse(JsonVal& out)
     {
-        SkipWs();
         if (!ParseValue(out)) return false;
-        return true;
+        SkipWs();
+        return pos_ == len_;
     }
 
 private:
@@ -96,13 +97,14 @@ private:
         }
     }
 
-    bool ParseValue(JsonVal& out)
+    bool ParseValue(JsonVal& out, unsigned depth = 0)
     {
+        if (depth >= 64) return false;
         SkipWs();
         if (pos_ >= len_) return false;
         char c = s_[pos_];
-        if (c == '{') return ParseObject(out);
-        if (c == '[') return ParseArray(out);
+        if (c == '{') return ParseObject(out, depth);
+        if (c == '[') return ParseArray(out, depth);
         if (c == '"') { out.type = JsonVal::String; return ParseString(out.str); }
         if (c == 't' && pos_ + 4 <= len_ && std::memcmp(s_ + pos_, "true", 4) == 0)
         {
@@ -119,6 +121,22 @@ private:
         return ParseNumber(out);
     }
 
+    bool ParseHex(unsigned& code)
+    {
+        if (len_ - pos_ < 4) return false;
+        code = 0;
+        for (int i = 0; i < 4; ++i)
+        {
+            const char h = s_[pos_++];
+            code <<= 4;
+            if (h >= '0' && h <= '9') code |= h - '0';
+            else if (h >= 'a' && h <= 'f') code |= h - 'a' + 10;
+            else if (h >= 'A' && h <= 'F') code |= h - 'A' + 10;
+            else return false;
+        }
+        return true;
+    }
+
     bool ParseString(std::string& out)
     {
         if (pos_ >= len_ || s_[pos_] != '"') return false;
@@ -128,6 +146,7 @@ private:
         {
             char c = s_[pos_++];
             if (c == '"') return true;
+            if (static_cast<unsigned char>(c) < 0x20) return false;
             if (c == '\\')
             {
                 if (pos_ >= len_) return false;
@@ -144,65 +163,89 @@ private:
                     case 't': out.push_back('\t'); break;
                     case 'u':
                     {
-                        if (pos_ + 4 > len_) return false;
-                        unsigned int code = 0;
-                        for (int i = 0; i < 4; ++i)
+                        unsigned code;
+                        if (!ParseHex(code)) return false;
+                        if (code >= 0xD800 && code <= 0xDBFF)
                         {
-                            char h = s_[pos_++];
-                            code <<= 4;
-                            if (h >= '0' && h <= '9') code |= (h - '0');
-                            else if (h >= 'a' && h <= 'f') code |= (h - 'a' + 10);
-                            else if (h >= 'A' && h <= 'F') code |= (h - 'A' + 10);
+                            unsigned low;
+                            if (len_ - pos_ < 2 || s_[pos_++] != '\\' || s_[pos_++] != 'u' ||
+                                !ParseHex(low) || low < 0xDC00 || low > 0xDFFF) return false;
+                            code = 0x10000 + ((code - 0xD800) << 10) + low - 0xDC00;
                         }
+                        else if (code >= 0xDC00 && code <= 0xDFFF) return false;
                         if (code < 0x80) out.push_back(static_cast<char>(code));
                         else if (code < 0x800)
                         {
                             out.push_back(static_cast<char>(0xC0 | (code >> 6)));
                             out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
                         }
-                        else
+                        else if (code < 0x10000)
                         {
                             out.push_back(static_cast<char>(0xE0 | (code >> 12)));
                             out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
                             out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
                         }
+                        else
+                        {
+                            out.push_back(static_cast<char>(0xF0 | (code >> 18)));
+                            out.push_back(static_cast<char>(0x80 | ((code >> 12) & 0x3F)));
+                            out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                            out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
+                        }
                         break;
                     }
-                    default: out.push_back(e); break;
+                    default: return false;
                 }
             }
             else
             {
                 out.push_back(c);
+                const auto byte = static_cast<unsigned char>(c);
+                if (byte < 0x80) continue;
+                if (byte < 0xC2 || byte > 0xF4) return false;
+                const int continuation = byte < 0xE0 ? 1 : (byte < 0xF0 ? 2 : 3);
+                for (int i = 0; i < continuation; ++i)
+                {
+                    if (pos_ == len_) return false;
+                    const auto next = static_cast<unsigned char>(s_[pos_++]);
+                    if (next < 0x80 || next > 0xBF) return false;
+                    if (i == 0 && ((byte == 0xE0 && next < 0xA0) || (byte == 0xED && next >= 0xA0) ||
+                                   (byte == 0xF0 && next < 0x90) || (byte == 0xF4 && next >= 0x90))) return false;
+                    out.push_back(static_cast<char>(next));
+                }
             }
         }
         return false;
     }
 
+    bool AtDigit() const { return pos_ < len_ && s_[pos_] >= '0' && s_[pos_] <= '9'; }
+
     bool ParseNumber(JsonVal& out)
     {
         size_t start = pos_;
-        if (pos_ < len_ && (s_[pos_] == '-' || s_[pos_] == '+')) ++pos_;
-        while (pos_ < len_ && s_[pos_] >= '0' && s_[pos_] <= '9') ++pos_;
+        if (pos_ < len_ && s_[pos_] == '-') ++pos_;
+        if (!AtDigit()) return false;
+        if (s_[pos_] == '0') ++pos_;
+        else while (AtDigit()) ++pos_;
         if (pos_ < len_ && s_[pos_] == '.')
         {
             ++pos_;
-            while (pos_ < len_ && s_[pos_] >= '0' && s_[pos_] <= '9') ++pos_;
+            if (!AtDigit()) return false;
+            while (AtDigit()) ++pos_;
         }
         if (pos_ < len_ && (s_[pos_] == 'e' || s_[pos_] == 'E'))
         {
             ++pos_;
             if (pos_ < len_ && (s_[pos_] == '-' || s_[pos_] == '+')) ++pos_;
-            while (pos_ < len_ && s_[pos_] >= '0' && s_[pos_] <= '9') ++pos_;
+            if (!AtDigit()) return false;
+            while (AtDigit()) ++pos_;
         }
-        if (pos_ == start) return false;
-        std::string tmp(s_ + start, pos_ - start);
         out.type = JsonVal::Number;
-        out.num = std::strtod(tmp.c_str(), nullptr);
-        return true;
+        const auto parsed = std::from_chars(s_ + start, s_ + pos_, out.num);
+        return parsed.ec == std::errc{} && parsed.ptr == s_ + pos_;
     }
 
-    bool ParseArray(JsonVal& out)
+    bool ParseArray(JsonVal& out, unsigned depth)
     {
         if (s_[pos_] != '[') return false;
         ++pos_;
@@ -213,7 +256,7 @@ private:
         while (pos_ < len_)
         {
             JsonVal elem;
-            if (!ParseValue(elem)) return false;
+            if (!ParseValue(elem, depth + 1)) return false;
             out.arr.push_back(std::move(elem));
             SkipWs();
             if (pos_ < len_ && s_[pos_] == ',') { ++pos_; continue; }
@@ -223,7 +266,7 @@ private:
         return false;
     }
 
-    bool ParseObject(JsonVal& out)
+    bool ParseObject(JsonVal& out, unsigned depth)
     {
         if (s_[pos_] != '{') return false;
         ++pos_;
@@ -240,8 +283,8 @@ private:
             if (pos_ >= len_ || s_[pos_] != ':') return false;
             ++pos_;
             JsonVal val;
-            if (!ParseValue(val)) return false;
-            out.obj.emplace(std::move(key), std::move(val));
+            if (!ParseValue(val, depth + 1)) return false;
+            if (!out.obj.emplace(std::move(key), std::move(val)).second) return false;
             SkipWs();
             if (pos_ < len_ && s_[pos_] == ',') { ++pos_; continue; }
             if (pos_ < len_ && s_[pos_] == '}') { ++pos_; return true; }

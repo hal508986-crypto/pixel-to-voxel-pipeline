@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voxel environment FX sidecar v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "asset_id",
+    "material_class",
+    "voxel_density",
+    "parameters",
+    "surface_bindings",
+    "anchors",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "material_class": {
+      "enum": [
+        "static",
+        "emissive_ore",
+        "emissive_crystal"
+      ]
+    },
+    "voxel_density": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "emissive_intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 0.4
+        },
+        "pulse_speed_hz": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4,
+          "default": 0.65
+        },
+        "pulse_amp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "default": 0.2
+        },
+        "specular_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25
+        },
+        "specular_steps": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 6,
+          "default": 4
+        },
+        "max_luminance": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.0,
+          "default": 0.9
+        },
+        "world_quantize_vox": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 24
+        },
+        "tint": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1],
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1.5
+          }
+        }
+      }
+    },
+    "surface_bindings": {
+      "type": "array",
+      "description": "GLB の三角形プリミティブを 0 始まりで参照する。同じ mesh・primitive の組は一度だけ指定する。",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "semantic",
+          "mesh",
+          "primitive"
+        ],
+        "properties": {
+          "semantic": {
+            "enum": [
+              "solid_rock",
+              "emissive_ore",
+              "emissive_crystal"
+            ]
+          },
+          "mesh": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "primitive": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "material_class": {
+            "const": "static"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "surface_bindings": {
+            "items": {
+              "properties": {
+                "semantic": {
+                  "enum": [
+                    "solid_rock"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "material_class": {
+            "const": "emissive_ore"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "surface_bindings": {
+            "contains": {
+              "properties": {
+                "semantic": {
+                  "const": "emissive_ore"
+                }
+              }
+            },
+            "items": {
+              "properties": {
+                "semantic": {
+                  "enum": [
+                    "solid_rock",
+                    "emissive_ore"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "material_class": {
+            "const": "emissive_crystal"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "surface_bindings": {
+            "contains": {
+              "properties": {
+                "semantic": {
+                  "const": "emissive_crystal"
+                }
+              }
+            },
+            "items": {
+              "properties": {
+                "semantic": {
+                  "enum": [
+                    "solid_rock",
+                    "emissive_crystal"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

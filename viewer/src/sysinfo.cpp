@@ -29,3 +29,17 @@ void WaitGpuFinish()
     glFinish();
 }
 
+ViewerGlProc FindViewerGlProc(const char* name)
+{
+    const auto address = wglGetProcAddress(name);
+    const auto value = reinterpret_cast<intptr_t>(address);
+    if (value == 0 || value == 1 || value == 2 || value == 3 || value == -1) return nullptr;
+    return address;
+}
+
+const char* GetViewerGlString(unsigned int name)
+{
+    const auto* value = glGetString(name);
+    return value ? reinterpret_cast<const char*>(value) : "";
+}
+
