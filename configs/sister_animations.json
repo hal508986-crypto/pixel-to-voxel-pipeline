@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.0",
+  "fps": 24,
+  "description": "シスターの4クリップ（Idle / Walk / Pray / HealCast）。胸前の敬虔な祈り＋聖杖を高く掲げて癒やしの光・聖なる加護・ホーリーを注ぐ回復モーション。",
+  "clips": {
+    "Idle": {
+      "frames": 48,
+      "loop": true,
+      "peak": 24,
+      "bones": {
+        "Pelvis": [
+          {"frame": 0,  "euler": [0.8, 0.0, -1.2], "offset": [0, 0, -0.1]},
+          {"frame": 24, "euler": [2.0, 0.4,  1.2], "offset": [0, 0, -0.6]},
+          {"frame": 48, "euler": [0.8, 0.0, -1.2], "offset": [0, 0, -0.1]}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [-0.4, 0,  1.0]},
+          {"frame": 24, "euler": [ 1.6, 0, -1.0]},
+          {"frame": 48, "euler": [-0.4, 0,  1.0]}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [-0.5,  0.4,  0.8]},
+          {"frame": 18, "euler": [-1.5,  0.8, -2.5]},
+          {"frame": 34, "euler": [ 0.8, -0.6,  2.5]},
+          {"frame": 48, "euler": [-0.5,  0.4,  0.8]}
+        ],
+        "Veil": [
+          {"frame": 0,  "euler": [ 1.5, -1.0, 0]},
+          {"frame": 16, "euler": [ 5.0,  2.0, 0]},
+          {"frame": 34, "euler": [-1.0, -2.0, 0]},
+          {"frame": 48, "euler": [ 1.5, -1.0, 0]}
+        ],
+        "UpperArm_R": [{"frame": 0, "euler": [-14, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}, {"frame": 48, "euler": [-14, 0, 0]}],
+        "Forearm_R":  [{"frame": 0, "euler": [-14, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}, {"frame": 48, "euler": [-14, 0, 0]}],
+        "Weapon_R":   [{"frame": 0, "euler": [ 24, 0, 0]}, {"frame": 24, "euler": [ 30, 0, 0]}, {"frame": 48, "euler": [ 24, 0, 0]}],
+        "UpperArm_L": [{"frame": 0, "euler": [-18, 12, 0]}, {"frame": 24, "euler": [-22, 14, 0]}, {"frame": 48, "euler": [-18, 12, 0]}],
+        "Forearm_L":  [{"frame": 0, "euler": [-26, 0, 0]}, {"frame": 24, "euler": [-30, 0, 0]}, {"frame": 48, "euler": [-26, 0, 0]}],
+        "Thigh_L": [{"frame": 0, "euler": [-2.5, 0, 0]}, {"frame": 24, "euler": [-5, 0, 0]}, {"frame": 48, "euler": [-2.5, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [ 5.0, 0, 0]}, {"frame": 24, "euler": [10, 0, 0]}, {"frame": 48, "euler": [ 5.0, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [-2.5, 0, 0]}, {"frame": 24, "euler": [-5, 0, 0]}, {"frame": 48, "euler": [-2.5, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [-2.5, 0, 0]}, {"frame": 24, "euler": [-5, 0, 0]}, {"frame": 48, "euler": [-2.5, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [ 5.0, 0, 0]}, {"frame": 24, "euler": [10, 0, 0]}, {"frame": 48, "euler": [ 5.0, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [-2.5, 0, 0]}, {"frame": 24, "euler": [-5, 0, 0]}, {"frame": 48, "euler": [-2.5, 0, 0]}]
+      }
+    },
+    "Walk": {
+      "frames": 24,
+      "loop": true,
+      "peak": 6,
+      "bones": {
+        "Pelvis": [
+          {"frame": 0,  "euler": [3.5, -1.8, -5.0], "offset": [0, 0, -0.5]},
+          {"frame": 3,  "euler": [4.5, -2.0, -3.0], "offset": [0, 0, -0.8]},
+          {"frame": 6,  "euler": [3.2,  0.0,  0.0], "offset": [0, 0,  0.2]},
+          {"frame": 12, "euler": [3.5,  1.8,  5.0], "offset": [0, 0, -0.5]},
+          {"frame": 15, "euler": [4.5,  2.0,  3.0], "offset": [0, 0, -0.8]},
+          {"frame": 18, "euler": [3.2,  0.0,  0.0], "offset": [0, 0,  0.2]},
+          {"frame": 24, "euler": [3.5, -1.8, -5.0], "offset": [0, 0, -0.5]}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [3.5,  1.5,  6.5]},
+          {"frame": 6,  "euler": [2.5,  0.0,  0.0]},
+          {"frame": 12, "euler": [3.5, -1.5, -6.5]},
+          {"frame": 18, "euler": [2.5,  0.0,  0.0]},
+          {"frame": 24, "euler": [3.5,  1.5,  6.5]}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [-3.0, 0, -3.5]},
+          {"frame": 6,  "euler": [-2.0, 0,  0.0]},
+          {"frame": 12, "euler": [-3.0, 0,  3.5]},
+          {"frame": 18, "euler": [-2.0, 0,  0.0]},
+          {"frame": 24, "euler": [-3.0, 0, -3.5]}
+        ],
+        "Veil": [
+          {"frame": 0,  "euler": [ 7,  3, 0]},
+          {"frame": 6,  "euler": [12,  0, 0]},
+          {"frame": 12, "euler": [ 7, -3, 0]},
+          {"frame": 18, "euler": [12,  0, 0]},
+          {"frame": 24, "euler": [ 7,  3, 0]}
+        ],
+        "Thigh_L": [{"frame": 0, "euler": [-18, 0, 0]}, {"frame": 6, "euler": [-3, 0, 0]}, {"frame": 12, "euler": [15, 0, 0]}, {"frame": 18, "euler": [-12, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [ 8, 0, 0]}, {"frame": 3, "euler": [14, 0, 0]}, {"frame": 6, "euler": [6, 0, 0]}, {"frame": 12, "euler": [12, 0, 0]}, {"frame": 18, "euler": [30, 0, 0]}, {"frame": 24, "euler": [ 8, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [-8, 0, 0]}, {"frame": 3, "euler": [0, 0, 0]}, {"frame": 6, "euler": [-3, 0, 0]}, {"frame": 12, "euler": [12, 0, 0]}, {"frame": 18, "euler": [-10, 0, 0]}, {"frame": 24, "euler": [-8, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [15, 0, 0]}, {"frame": 6, "euler": [-12, 0, 0]}, {"frame": 12, "euler": [-18, 0, 0]}, {"frame": 18, "euler": [-3, 0, 0]}, {"frame": 24, "euler": [15, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [12, 0, 0]}, {"frame": 6, "euler": [30, 0, 0]}, {"frame": 12, "euler": [ 8, 0, 0]}, {"frame": 15, "euler": [14, 0, 0]}, {"frame": 18, "euler": [6, 0, 0]}, {"frame": 24, "euler": [12, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [12, 0, 0]}, {"frame": 6, "euler": [-10, 0, 0]}, {"frame": 12, "euler": [-8, 0, 0]}, {"frame": 15, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-3, 0, 0]}, {"frame": 24, "euler": [12, 0, 0]}],
+        "UpperArm_R": [{"frame": 0, "euler": [-22, 0, 0]}, {"frame": 12, "euler": [-10, 0, 0]}, {"frame": 24, "euler": [-22, 0, 0]}],
+        "Forearm_R":  [{"frame": 0, "euler": [-18, 0, 0]}, {"frame": 12, "euler": [-12, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}],
+        "Weapon_R":   [{"frame": 0, "euler": [ 36, 0, 0]}, {"frame": 12, "euler": [ 20, 0, 0]}, {"frame": 24, "euler": [ 36, 0, 0]}],
+        "UpperArm_L": [{"frame": 0, "euler": [-16, 12, 0]}, {"frame": 12, "euler": [-22, 12, 0]}, {"frame": 24, "euler": [-16, 12, 0]}],
+        "Forearm_L":  [{"frame": 0, "euler": [-26, 0, 0]}, {"frame": 12, "euler": [-30, 0, 0]}, {"frame": 24, "euler": [-26, 0, 0]}]
+      }
+    },
+    "Pray": {
+      "frames": 48,
+      "loop": false,
+      "peak": 24,
+      "bones": {
+        "Pelvis": [
+          {"frame": 0,  "euler": [0, 0, 0], "offset": [0, 0,  0.0]},
+          {"frame": 14, "euler": [4, 0, 0], "offset": [0, 0, -1.2], "ease": "smooth"},
+          {"frame": 34, "euler": [4, 0, 0], "offset": [0, 0, -1.2], "ease": "smooth"},
+          {"frame": 48, "euler": [0, 0, 0], "offset": [0, 0,  0.0], "ease": "smooth"}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [0, 0, 0]},
+          {"frame": 14, "euler": [6, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [6, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [0, 0, 0], "ease": "smooth"}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [ 0, 0, 0]},
+          {"frame": 14, "euler": [10, 0, 0], "ease": "smooth"},
+          {"frame": 24, "euler": [12, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [10, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [ 0, 0, 0], "ease": "smooth"}
+        ],
+        "Veil": [
+          {"frame": 0,  "euler": [ 0, 0, 0]},
+          {"frame": 16, "euler": [-8, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [-6, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [ 0, 0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_R": [
+          {"frame": 0,  "euler": [-14,   0,  0]},
+          {"frame": 14, "euler": [-56, -24, 24], "ease": "smooth"},
+          {"frame": 34, "euler": [-56, -24, 24], "ease": "smooth"},
+          {"frame": 48, "euler": [-14,   0,  0], "ease": "smooth"}
+        ],
+        "Forearm_R": [
+          {"frame": 0,  "euler": [-14, 0, 0]},
+          {"frame": 14, "euler": [-48, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [-48, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [-14, 0, 0], "ease": "smooth"}
+        ],
+        "Weapon_R": [
+          {"frame": 0,  "euler": [24, 0, 0]},
+          {"frame": 14, "euler": [88, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [88, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [24, 0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_L": [
+          {"frame": 0,  "euler": [-18, 12,   0]},
+          {"frame": 14, "euler": [-60, 26, -24], "ease": "smooth"},
+          {"frame": 34, "euler": [-60, 26, -24], "ease": "smooth"},
+          {"frame": 48, "euler": [-18, 12,   0], "ease": "smooth"}
+        ],
+        "Forearm_L": [
+          {"frame": 0,  "euler": [-26, 0, 0]},
+          {"frame": 14, "euler": [-50, 0, 0], "ease": "smooth"},
+          {"frame": 34, "euler": [-50, 0, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [-26, 0, 0], "ease": "smooth"}
+        ],
+        "Offhand_L": [
+          {"frame": 0,  "euler": [ 0,  0,   0]},
+          {"frame": 14, "euler": [74, 10, -34], "ease": "smooth"},
+          {"frame": 34, "euler": [74, 10, -34], "ease": "smooth"},
+          {"frame": 48, "euler": [ 0,  0,   0], "ease": "smooth"}
+        ],
+        "Thigh_L": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [-12, 0, 0]}, {"frame": 34, "euler": [-12, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [ 22, 0, 0]}, {"frame": 34, "euler": [ 22, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [-10, 0, 0]}, {"frame": 34, "euler": [-10, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [-12, 0, 0]}, {"frame": 34, "euler": [-12, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [ 22, 0, 0]}, {"frame": 34, "euler": [ 22, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 14, "euler": [-10, 0, 0]}, {"frame": 34, "euler": [-10, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}]
+      }
+    },
+    "HealCast": {
+      "frames": 72,
+      "loop": false,
+      "peak": 28,
+      "vfx": {
+        "type": "magic_spell",
+        "preset": "heal",
+        "spell_group": "holy",
+        "charge_end": 0.85,
+        "spray_end": 2.55,
+        "target_dist": 2.2,
+        "seed": 202655
+      },
+      "bones": {
+        "Pelvis": [
+          {"frame": 0,  "euler": [ 0,  0,   0], "offset": [0,  0.0,  0.0]},
+          {"frame": 18, "euler": [ 4,  0,  -8], "offset": [0,  0.8, -1.4], "ease": "ease_in"},
+          {"frame": 26, "euler": [-6,  0,   8], "offset": [0, -1.5,  0.8], "ease": "ease_out"},
+          {"frame": 56, "euler": [-3,  0,   6], "offset": [0, -1.0,  0.2], "ease": "smooth"},
+          {"frame": 72, "euler": [ 0,  0,   0], "offset": [0,  0.0,  0.0], "ease": "smooth"}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [  0, 0,  0]},
+          {"frame": 18, "euler": [  8, 0, -8], "ease": "ease_in"},
+          {"frame": 26, "euler": [-10, 0, 10], "ease": "ease_out"},
+          {"frame": 56, "euler": [ -6, 0,  8], "ease": "smooth"},
+          {"frame": 72, "euler": [  0, 0,  0], "ease": "smooth"}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [  0, 0,   0]},
+          {"frame": 18, "euler": [ 12, 0,  10], "ease": "ease_in"},
+          {"frame": 26, "euler": [-12, 0, -14], "ease": "ease_out"},
+          {"frame": 56, "euler": [ -8, 0, -10], "ease": "smooth"},
+          {"frame": 72, "euler": [  0, 0,   0], "ease": "smooth"}
+        ],
+        "Veil": [
+          {"frame": 0,  "euler": [ 0,   0, 0]},
+          {"frame": 18, "euler": [-6,  -6, 0], "ease": "ease_in"},
+          {"frame": 29, "euler": [26,  10, 0], "ease": "ease_out"},
+          {"frame": 56, "euler": [14,   6, 0], "ease": "smooth"},
+          {"frame": 72, "euler": [ 0,   0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_R": [
+          {"frame": 0,  "euler": [ -14,   0,   0]},
+          {"frame": 18, "euler": [ -52, -20,  20], "ease": "ease_in"},
+          {"frame": 26, "euler": [-134,  10,  -8], "ease": "ease_out"},
+          {"frame": 56, "euler": [-124,   6,  -4], "ease": "smooth"},
+          {"frame": 72, "euler": [ -14,   0,   0], "ease": "smooth"}
+        ],
+        "Forearm_R": [
+          {"frame": 0,  "euler": [-14, 0, 0]},
+          {"frame": 18, "euler": [-44, 0, 0], "ease": "ease_in"},
+          {"frame": 26, "euler": [-14, 0, 0], "ease": "ease_out"},
+          {"frame": 56, "euler": [-16, 0, 0], "ease": "smooth"},
+          {"frame": 72, "euler": [-14, 0, 0], "ease": "smooth"}
+        ],
+        "Weapon_R": [
+          {"frame": 0,  "euler": [ 24, 0, 0]},
+          {"frame": 18, "euler": [ 88, 0, 0], "ease": "ease_in"},
+          {"frame": 26, "euler": [158, 0, 0], "ease": "ease_out"},
+          {"frame": 56, "euler": [152, 0, 0], "ease": "smooth"},
+          {"frame": 72, "euler": [ 24, 0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_L": [
+          {"frame": 0,  "euler": [-18, 12,   0]},
+          {"frame": 18, "euler": [-58, 24, -20], "ease": "ease_in"},
+          {"frame": 26, "euler": [-72, 20, -16], "ease": "ease_out"},
+          {"frame": 56, "euler": [-66, 18, -14], "ease": "smooth"},
+          {"frame": 72, "euler": [-18, 12,   0], "ease": "smooth"}
+        ],
+        "Forearm_L": [
+          {"frame": 0,  "euler": [-26, 0, 0]},
+          {"frame": 18, "euler": [-48, 0, 0], "ease": "ease_in"},
+          {"frame": 56, "euler": [-44, 0, 0], "ease": "smooth"},
+          {"frame": 72, "euler": [-26, 0, 0], "ease": "smooth"}
+        ],
+        "Offhand_L": [
+          {"frame": 0,  "euler": [ 0,  0,   0]},
+          {"frame": 18, "euler": [74, 12, -32], "ease": "ease_in"},
+          {"frame": 56, "euler": [72, 10, -28], "ease": "smooth"},
+          {"frame": 72, "euler": [ 0,  0,   0], "ease": "smooth"}
+        ],
+        "Thigh_L": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-14, 0, 0]}, {"frame": 26, "euler": [-10, 0, 0]}, {"frame": 56, "euler": [-8, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [ 24, 0, 0]}, {"frame": 26, "euler": [ 14, 0, 0]}, {"frame": 56, "euler": [12, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-10, 0, 0]}, {"frame": 26, "euler": [ -4, 0, 0]}, {"frame": 56, "euler": [-4, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-14, 0, 0]}, {"frame": 26, "euler": [  8, 0, 0]}, {"frame": 56, "euler": [ 6, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [ 24, 0, 0]}, {"frame": 26, "euler": [  8, 0, 0]}, {"frame": 56, "euler": [ 8, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-10, 0, 0]}, {"frame": 26, "euler": [-12, 0, 0]}, {"frame": 56, "euler": [-10, 0, 0]}, {"frame": 72, "euler": [0, 0, 0]}]
+      }
+    }
+  }
+}

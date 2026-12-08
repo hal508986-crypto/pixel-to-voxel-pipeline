@@ -1,0 +1,26 @@
+# 木の桟橋 16 x 32 x 8 vox（2x4マス）。手打ちドット絵。板張りの甲板(上2段)と海へ下りる杭。
+[front]
+OOOOOOOOOOOOOOOO
+oooooooooooooooo
+.oo..........oo. *6
+[side]
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+oooooooooooooooooooooooooooooooo
+..oo......oo......oo......oo.... *6
+[top]
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2
+OOOOOOOOOOOOOOOO *2
+oooooooooooooooo *2

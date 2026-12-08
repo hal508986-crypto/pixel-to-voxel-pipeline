@@ -1,0 +1,42 @@
+# 石造りの背の高い建物 24 x 32 x 30 vox（3x4マス）。手打ちドット絵（妻面の三角形・縞は規則生成）。
+# 参考: harbor_town_v2 最奥の細長い建物。段付き切妻の正面に縦長の窓と扉、灰色(スレート)の屋根。棟は奥行き方向。
+[front]
+...........SS...........
+..........SccS..........
+.........SccccS.........
+........SccccccS........
+.......ScccwwcccS.......
+......SccccwwccccS......
+.....ScccccwwcccccS.....
+....SccccccwwccccccS....
+...SccccccccccccccccS...
+..SccccccccccccccccccS..
+.SccccccccccccccccccccS.
+SccccccccccccccccccccccS
+SSSSSSSSSSSSSSSSSSSSSSSS
+SccccccccccccccccccccccS *7
+ScccccccccTTTTcccccccccS
+SccccccccTTTTTTccccccccS *7
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd
+[side]
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+SccccccccccccccccccccccccccccccS *3
+SccccwwccccwwccccccwwccccwwccccS *8
+SccccccccccccccccccccccccccccccS *4
+ssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddd
+[top]
+XXxxXXxxXXxxxxXXxxXXxxXX *32

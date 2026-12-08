@@ -1,0 +1,44 @@
+# 倉庫 32 x 24 x 26 vox（4x3マス）。手打ちドット絵（行パターンを手設計。妻面の三角形のみ規則生成）。
+# 参考: 港の青緑屋根の倉庫。正面に両開きの荷役扉(T)が2つ。
+[front]
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+tttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccct
+tccccccccwwccccccccccwwcccccccct *2
+tcccccccccccccccccccccccccccccct
+tttttttttttttttttttttttttttttttt
+tcccTTTTTTTTccccccccTTTTTTTTccct *6
+ssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddd
+[side]
+...........aa...........
+..........atta..........
+.........acttca.........
+........accttcca........
+.......acccttccca.......
+......accccttcccca......
+.....acccccttccccca.....
+....accccccttcccccca....
+...acccccccttccccccca...
+..accccccccttcccccccca..
+.acccccccccttccccccccca.
+accccccccccttcccccccccca
+tttttttttttttttttttttttt
+tcccccccccccccccccccccct
+tccccwwwccccccccwwwcccct *2
+tcccccccccccccccccccccct
+tttttttttttttttttttttttt
+tcccccccccccccccccccccct *6
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd

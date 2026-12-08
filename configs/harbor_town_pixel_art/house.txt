@@ -1,0 +1,51 @@
+# 木組みの民家 32 x 24 x 31 vox（4x3マス）。手打ちドット絵。棟は x 方向、切妻の妻面が側面。
+# 参考: harbor_town_voxel_art_gpt.png 左の民家。屋根は赤茶(r/R)の段々、壁はクリーム＋焦げ茶の柱梁。
+# 正面は y=0 の面、側面は x 最大の面、屋根の斜面は正面の行の色で塗られる。
+[front]
+.........................ddd.... *3
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+tttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccct
+tcccwwwccccwwwccccwwwccccwwwccct *3
+tcccccccccccccccccccccccccccccct *2
+tttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccct
+tcccwwwcccccccTTTTcccccccwwwccct *3
+tcccccccccccccTTTTccccccccccccct *2
+ssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddd
+[side]
+..........ddd........... *3
+...........rr...........
+..........rccr..........
+.........rcttcr.........
+........rccttccr........
+.......rcccttcccr.......
+......rccccttccccr......
+.....rcccccttcccccr.....
+....rccccccttccccccr....
+...rcccccccttcccccccr...
+..rccccccccttccccccccr..
+.rcccccccccttcccccccccr.
+rccccccccccttccccccccccr
+tttttttttttttttttttttttt
+tcccccccccccccccccccccct
+tccccwwwccccccccwwwcccct *3
+tcccccccccccccccccccccct *2
+tttttttttttttttttttttttt
+tcccccccccccccccccccccct
+tccccwwwccccccccwwwcccct *3
+tcccccccccccccccccccccct *2
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd

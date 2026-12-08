@@ -1,0 +1,9 @@
+# 木箱 8 x 8 x 5 vox。手打ちドット絵。
+[front]
+.OOOOOO.
+.OooooO. *3
+.OOOOOO.
+[side]
+.OOOOOO.
+.OooooO. *3
+.OOOOOO.

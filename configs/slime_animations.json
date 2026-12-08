@@ -1,0 +1,155 @@
+{
+  "fps": 24,
+  "clips": {
+    "Idle": {
+      "frames": 48, "loop": true, "peak": 12,
+      "bones": {
+        "Base": [
+          {"frame": 0},
+          {"frame": 12, "scale": [0.965, 0.98, 1.055]},
+          {"frame": 26, "scale": [1.035, 1.025, 0.945]},
+          {"frame": 38, "scale": [0.986, 0.99, 1.025]},
+          {"frame": 48}
+        ],
+        "MidBody": [
+          {"frame": 0},
+          {"frame": 12, "euler": [-1.5, 2, 0], "offset": [-0.55, -0.2, 0]},
+          {"frame": 30, "euler": [1.2, -2, 0], "offset": [0.55, 0, 0]},
+          {"frame": 48}
+        ],
+        "TopDrop": [
+          {"frame": 0},
+          {"frame": 10, "euler": [-3, -9, 0]},
+          {"frame": 24, "euler": [2, 8, 0]},
+          {"frame": 39, "euler": [-2, -5, 0]},
+          {"frame": 48}
+        ]
+      }
+    },
+    "Hop": {
+      "frames": 40, "loop": true, "peak": 17, "landing": 27,
+      "bones": {
+        "Root": [
+          {"frame": 0},
+          {"frame": 9},
+          {"frame": 11, "offset": [0, 0, 8]},
+          {"frame": 14, "offset": [0, 0, 16]},
+          {"frame": 17, "offset": [0, 0, 19]},
+          {"frame": 20, "offset": [0, 0, 16]},
+          {"frame": 23, "offset": [0, 0, 8]},
+          {"frame": 26},
+          {"frame": 40}
+        ],
+        "Base": [
+          {"frame": 0},
+          {"frame": 9, "scale": [1.14, 1.12, 0.72]},
+          {"frame": 12, "scale": [0.90, 0.94, 1.15]},
+          {"frame": 17, "scale": [0.94, 0.96, 1.095]},
+          {"frame": 23, "scale": [0.96, 0.97, 1.075]},
+          {"frame": 27, "scale": [1.15, 1.11, 0.68]},
+          {"frame": 32, "scale": [0.955, 0.98, 1.08]},
+          {"frame": 36, "scale": [1.02, 1.01, 0.96]},
+          {"frame": 40}
+        ],
+        "MidBody": [
+          {"frame": 0},
+          {"frame": 9, "euler": [3, 0, 0], "offset": [0, 0.6, -0.5]},
+          {"frame": 14, "euler": [-3, 1.5, 0], "offset": [0, -0.4, 0.65]},
+          {"frame": 27, "euler": [0.5, -0.5, 0], "offset": [0, 0, -0.2]},
+          {"frame": 34, "euler": [-2, 1, 0]},
+          {"frame": 40}
+        ],
+        "TopDrop": [
+          {"frame": 0},
+          {"frame": 9, "euler": [-9, -9, 0]},
+          {"frame": 16, "euler": [5, 9, 0]},
+          {"frame": 27, "euler": [12, -13, 0]},
+          {"frame": 32, "euler": [-6, 7, 0]},
+          {"frame": 40}
+        ]
+      }
+    },
+    "Tackle": {
+      "frames": 44, "loop": false, "peak": 17,
+      "bones": {
+        "Root": [
+          {"frame": 0},
+          {"frame": 10, "offset": [0, 5.5, 0]},
+          {"frame": 12, "offset": [0, 4.3, 0]},
+          {"frame": 17, "euler": [8, 0, 0], "offset": [0, -20, 3.6]},
+          {"frame": 21, "offset": [0, -15, 0]},
+          {"frame": 31, "offset": [0, -1.2, 0]},
+          {"frame": 44}
+        ],
+        "Base": [
+          {"frame": 0},
+          {"frame": 10, "scale": [1.07, 1.17, 0.74]},
+          {"frame": 17, "scale": [0.88, 1.26, 0.91]},
+          {"frame": 21, "scale": [1.13, 0.91, 0.80]},
+          {"frame": 29, "scale": [0.98, 1.01, 1.07]},
+          {"frame": 38, "scale": [1.01, 1, 0.98]},
+          {"frame": 44}
+        ],
+        "MidBody": [
+          {"frame": 0},
+          {"frame": 10, "euler": [-6, 0, 0], "offset": [0, 0.65, -0.6]},
+          {"frame": 17, "euler": [1.5, 0, 0], "offset": [0, -0.18, -0.08]},
+          {"frame": 25, "euler": [-2, 0, 0]},
+          {"frame": 44}
+        ],
+        "TopDrop": [
+          {"frame": 0},
+          {"frame": 12, "euler": [9, -6, 0]},
+          {"frame": 17, "euler": [-14, 8, 0]},
+          {"frame": 22, "euler": [8, -5, 0]},
+          {"frame": 35, "euler": [-3, 2, 0]},
+          {"frame": 44}
+        ]
+      }
+    },
+    "Spit": {
+      "frames": 72, "loop": false, "peak": 34,
+      "vfx": {"preset": "ice", "charge_end": 0.85, "spray_end": 2.75},
+      "bones": {
+        "Base": [
+          {"frame": 0},
+          {"frame": 17, "scale": [1.12, 1.10, 0.75]},
+          {"frame": 20, "scale": [1.10, 1.12, 0.77]},
+          {"frame": 24, "scale": [0.97, 1.13, 1.01]},
+          {"frame": 34, "scale": [1.02, 1.10, 0.91]},
+          {"frame": 42, "scale": [0.99, 1.12, 0.96]},
+          {"frame": 52, "scale": [1.03, 1.10, 0.90]},
+          {"frame": 64, "scale": [1.01, 1.04, 0.95]},
+          {"frame": 72}
+        ],
+        "MidBody": [
+          {"frame": 0},
+          {"frame": 19, "euler": [-4, 0, 0], "offset": [0, 0.55, -0.75]},
+          {"frame": 24, "euler": [5, 0, 0], "offset": [0, -0.70, 0]},
+          {"frame": 37, "euler": [4, -1, -2], "offset": [0, -0.65, 0]},
+          {"frame": 49, "euler": [4, 1, 2], "offset": [0, -0.55, 0]},
+          {"frame": 64, "euler": [2, 0, 0], "offset": [0, -0.30, 0]},
+          {"frame": 72}
+        ],
+        "Head": [
+          {"frame": 0},
+          {"frame": 19, "euler": [-2, 0, 0], "offset": [0, 1.9, -1.1]},
+          {"frame": 23, "euler": [-6, 0, 0], "offset": [0, -3.8, 0]},
+          {"frame": 34, "euler": [-5, 0, -3], "offset": [0, -3.5, -0.6]},
+          {"frame": 49, "euler": [-5, 0, 3], "offset": [0, -3.4, -0.35]},
+          {"frame": 64, "euler": [-3, 0, 0], "offset": [0, -2.1, 0]},
+          {"frame": 72}
+        ],
+        "TopDrop": [
+          {"frame": 0},
+          {"frame": 17, "euler": [8, -7, 0]},
+          {"frame": 23, "euler": [-12, 6, 0]},
+          {"frame": 31, "euler": [5, -6, 0]},
+          {"frame": 44, "euler": [-4, 5, 0]},
+          {"frame": 60, "euler": [4, -3, 0]},
+          {"frame": 72}
+        ]
+      }
+    }
+  }
+}

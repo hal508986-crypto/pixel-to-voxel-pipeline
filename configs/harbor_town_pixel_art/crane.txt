@@ -1,0 +1,23 @@
+# 木製クレーン 24 x 16 x 32 vox（3x2マス）。手打ちドット絵。石の台座に木の塔、右へ伸びる腕、吊り荷(O)。
+# 参考: 右端の荷役クレーン。
+[front]
+.....oo.................
+....oooooooooooooooooooo *2
+....OOOOOOOOOOOOOOOOOOOO
+....oooo.............i..
+....ooooo............i..
+....oooo.o...........i..
+....oooo..o..........i..
+....oooo...o.........i..
+....oooo....o........i..
+....oooo.............i.. *5
+....oooo...........OOOOO *5
+....oooo................ *8
+SSSSSSSSSSSS............
+ssssssssssss............ *3
+[side]
+......oooo...... *15
+.....OOOOOO..... *5
+......oooo...... *8
+..SSSSSSSSSSSS..
+..ssssssssssss.. *3

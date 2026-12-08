@@ -1,0 +1,26 @@
+{
+  "bones": [
+    {"name": "Root",       "parent": null,        "pivot": [32.0, 32.0, 0.0]},
+    {"name": "Pelvis",     "parent": "Root",      "pivot": [32.0, 32.0, 31.0]},
+    {"name": "Spine",      "parent": "Pelvis",    "pivot": [32.0, 32.0, 36.0]},
+    {"name": "Head",       "parent": "Spine",     "pivot": [32.5, 35.4, 65.0]},
+    {"name": "Jaw",        "parent": "Head",      "pivot": [32.0, 30.0, 56.0]},
+    {"name": "UpperArm_L", "parent": "Spine",     "pivot": [43.0, 32.0, 49.0]},
+    {"name": "Forearm_L",  "parent": "UpperArm_L","pivot": [45.5, 31.0, 39.0]},
+    {"name": "Shield_L",   "parent": "Forearm_L", "pivot": [46.5, 25.0, 31.0]},
+    {"name": "UpperArm_R", "parent": "Spine",     "pivot": [21.0, 32.0, 49.0]},
+    {"name": "Forearm_R",  "parent": "UpperArm_R","pivot": [18.5, 31.0, 39.0]},
+    {"name": "Weapon_R",   "parent": "Forearm_R", "pivot": [18.5, 25.0, 31.0]},
+    {"name": "Thigh_L",    "parent": "Pelvis",    "pivot": [37.5, 32.0, 30.0]},
+    {"name": "Shin_L",     "parent": "Thigh_L",   "pivot": [38.5, 32.0, 18.0]},
+    {"name": "Foot_L",     "parent": "Shin_L",    "pivot": [38.5, 32.5, 5.0]},
+    {"name": "Thigh_R",    "parent": "Pelvis",    "pivot": [26.5, 32.0, 30.0]},
+    {"name": "Shin_R",     "parent": "Thigh_R",   "pivot": [25.5, 32.0, 18.0]},
+    {"name": "Foot_R",     "parent": "Shin_R",    "pivot": [25.5, 32.5, 5.0]}
+  ],
+  "muzzle": {
+    "bone": "Head",
+    "origin": [-0.01, -0.22, 0.28],
+    "aim": [-0.01, -0.44, 1.06]
+  }
+}

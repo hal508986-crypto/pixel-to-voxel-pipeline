@@ -1,0 +1,18 @@
+# 市場の屋台 24 x 16 x 18 vox（3x2マス）。手打ちドット絵。縞の日よけ(e/E)は奥が高い傾斜。
+# 参考: 赤白/青白の日よけの屋台。台の上に果物(p/P)。青白は e を u に置換した派生。
+[front]
+eEeEeEeEeEeEeEeEeEeEeEeE *5
+o......................o *5
+oPPppPPppPPppPPppPPppPPo *2
+oooooooooooooooooooooooo *4
+o......................o *2
+[side]
+............eeee
+........eeeeeeee
+....eeeeeeee....
+eeeeeeee........
+eeee............
+o..............o *5
+oPPppPPppPPppPPo *2
+oooooooooooooooo *4
+o..............o *2

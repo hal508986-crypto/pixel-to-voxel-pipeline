@@ -1,0 +1,40 @@
+# 灯台 24 x 24 x 56 vox（3x3マス）。手打ちドット絵。正面と側面は同じ形（四角い塔）。
+# 参考: 左端の白い灯台。石積みの台座、白い塔に赤帯、黄色い灯室、赤茶の屋根。
+[front]
+...........hh........... *3
+..........rrrr..........
+........rrrrrrrr........
+......rrrrrrrrrrrr......
+....RRRRRRRRRRRRRRRR....
+.......iiiiiiiiii.......
+.......iyyyyyyyyi....... *4
+.......iiiiiiiiii.......
+....SSSSSSSSSSSSSSSS.... *2
+......cccccccccccc...... *6
+......rrrrrrrrrrrr...... *3
+......cccccccccccc...... *3
+......cccccwwccccc...... *3
+......cccccccccccc...... *12
+.....CCCCCCCCCCCCCC..... *4
+SSSSSSSSSSSSSSSSSSSSSSSS
+ssssssssssssssssssssssss *6
+dddddddddddddddddddddddd *3
+[side]
+...........hh........... *3
+..........rrrr..........
+........rrrrrrrr........
+......rrrrrrrrrrrr......
+....RRRRRRRRRRRRRRRR....
+.......iiiiiiiiii.......
+.......iyyyyyyyyi....... *4
+.......iiiiiiiiii.......
+....SSSSSSSSSSSSSSSS.... *2
+......cccccccccccc...... *6
+......rrrrrrrrrrrr...... *3
+......cccccccccccc...... *3
+......cccccwwccccc...... *3
+......cccccccccccc...... *12
+.....CCCCCCCCCCCCCC..... *4
+SSSSSSSSSSSSSSSSSSSSSSSS
+ssssssssssssssssssssssss *6
+dddddddddddddddddddddddd *3

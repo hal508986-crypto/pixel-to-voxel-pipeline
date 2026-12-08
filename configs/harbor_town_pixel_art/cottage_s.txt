@@ -1,0 +1,35 @@
+# 赤茶屋根の民家（小） 16 x 16 x 18 vox（2x2マス）。手打ちドット絵（切妻の三角形と縞は規則生成）。
+# 参考: harbor_town_v2 の小さな民家。
+[front]
+.......CC....... *2
+.......rr.......
+......rccr......
+.....rccccr.....
+....rccccccr....
+...rccccccccr...
+..rccccccccccr..
+.rccccccccccccr.
+rccccccccccccccr
+cccccccccccccccc *2
+ccccccTTTTcccccc *4
+ssssssssssssssss
+dddddddddddddddd
+[side]
+.........CC..... *2
+RRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrr
+cccccccccccccccc *2
+ccccwwwwcccccccc *2
+cccccccccccccccc *2
+ssssssssssssssss
+dddddddddddddddd
+[top]
+RRrrRRrrrrRRrrRR *5
+RRrrRRrCCrRRrrRR *2
+RRrrRRrrrrRRrrRR *9

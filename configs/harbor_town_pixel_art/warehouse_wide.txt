@@ -1,0 +1,36 @@
+# 横長の倉庫 48 x 16 x 20 vox（6x2マス）。手打ちドット絵（妻面の三角形・縞は規則生成）。
+# 参考: harbor_town_v2 の青緑屋根の倉庫。両端に石の柱、中央に幅広の荷役扉。棟は x 方向。
+[front]
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+SSccccccccccccccccccccccccccccccccccccccccccccSS *4
+SSccccccccccccccTTTTTTTTTTTTTTTTccccccccccccccSS *6
+ssssssssssssssssssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddddddddddddddddddd
+[side]
+.......aa.......
+......acca......
+.....acccca.....
+....acccccca....
+...acccccccca...
+..acccccccccca..
+.acccccccccccca.
+acccccccccccccca
+SccccccccccccccS *10
+ssssssssssssssss
+dddddddddddddddd
+[top]
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA *2
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *2
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA *2
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *2
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *2
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA *2
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *2
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA *2

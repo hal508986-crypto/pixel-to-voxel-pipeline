@@ -1,0 +1,21 @@
+# 樽 8 x 8 x 6 vox。手打ちドット絵。鉄のたが(i)、上面は角を落として丸く。
+[front]
+..OOOO..
+.oooooo.
+.iiiiii.
+.oooooo.
+.iiiiii.
+..oooo..
+[side]
+..OOOO..
+.oooooo.
+.iiiiii.
+.oooooo.
+.iiiiii.
+..oooo..
+[top]
+........
+..OOOO..
+.OOOOOO. *4
+..OOOO..
+........

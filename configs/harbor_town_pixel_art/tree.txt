@@ -1,0 +1,21 @@
+# 街路樹 8 x 8 x 16 vox。手打ちドット絵。樹冠は上面で角を落とした丸み。
+[front]
+..llll..
+..llll..
+.llllll. *5
+.GGGGGG.
+..GGGG.. *2
+...kk... *6
+[side]
+..llll..
+..llll..
+.llllll. *5
+.GGGGGG.
+..GGGG.. *2
+...kk... *6
+[top]
+........
+..llll..
+.llllll. *4
+..llll..
+........

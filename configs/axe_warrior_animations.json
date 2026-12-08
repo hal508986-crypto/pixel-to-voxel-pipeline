@@ -1,0 +1,239 @@
+{
+  "schema_version": "1.0",
+  "fps": 24,
+  "description": "斧戦士の4クリップ（Idle / Walk / AxeCleave / Whirlwind）。Idle/Walkは背負い戦斧、戦闘時に右手へ瞬間抜斧して豪快な叩き斬り＆360度回転旋風斬り！",
+  "clips": {
+    "Idle": {
+      "frames": 48,
+      "loop": true,
+      "peak": 24,
+      "bones": {
+        "Weapon_R": [{"frame": 0, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]}, {"frame": 48, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]}],
+        "Axe_Back": [{"frame": 0, "euler": [0, 0, 0], "scale": [1, 1, 1]}, {"frame": 48, "euler": [0, 0, 0], "scale": [1, 1, 1]}],
+        "Pelvis": [
+          {"frame": 0,  "euler": [1.5, 0.0, -2.0], "offset": [0, 0, -0.2]},
+          {"frame": 24, "euler": [3.5, 0.8,  2.0], "offset": [0, 0, -0.9]},
+          {"frame": 48, "euler": [1.5, 0.0, -2.0], "offset": [0, 0, -0.2]}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [-0.5, 0,  1.5]},
+          {"frame": 24, "euler": [ 2.2, 0, -1.5]},
+          {"frame": 48, "euler": [-0.5, 0,  1.5]}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [-0.5, 0,  1.0]},
+          {"frame": 24, "euler": [ 1.2, 0, -2.0]},
+          {"frame": 48, "euler": [-0.5, 0,  1.0]}
+        ],
+        "Headband": [
+          {"frame": 0,  "euler": [ 3.0, -2.0, 0]},
+          {"frame": 16, "euler": [ 9.0,  5.0, 0]},
+          {"frame": 34, "euler": [-2.0, -5.0, 0]},
+          {"frame": 48, "euler": [ 3.0, -2.0, 0]}
+        ],
+        "UpperArm_R": [{"frame": 0, "euler": [-4, -2, 0]}, {"frame": 24, "euler": [-9, 2, 0]}, {"frame": 48, "euler": [-4, -2, 0]}],
+        "Forearm_R":  [{"frame": 0, "euler": [-10, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}, {"frame": 48, "euler": [-10, 0, 0]}],
+        "UpperArm_L": [{"frame": 0, "euler": [-4,  2, 0]}, {"frame": 24, "euler": [-9,-2, 0]}, {"frame": 48, "euler": [-4,  2, 0]}],
+        "Forearm_L":  [{"frame": 0, "euler": [-10, 0, 0]}, {"frame": 24, "euler": [-18, 0, 0]}, {"frame": 48, "euler": [-10, 0, 0]}],
+        "Thigh_L": [{"frame": 0, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [-8, 0, 0]}, {"frame": 48, "euler": [-4, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [ 8, 0, 0]}, {"frame": 24, "euler": [16, 0, 0]}, {"frame": 48, "euler": [ 8, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [-8, 0, 0]}, {"frame": 48, "euler": [-4, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [-8, 0, 0]}, {"frame": 48, "euler": [-4, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [ 8, 0, 0]}, {"frame": 24, "euler": [16, 0, 0]}, {"frame": 48, "euler": [ 8, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [-8, 0, 0]}, {"frame": 48, "euler": [-4, 0, 0]}]
+      }
+    },
+    "Walk": {
+      "frames": 24,
+      "loop": true,
+      "peak": 6,
+      "bones": {
+        "Weapon_R": [{"frame": 0, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]}, {"frame": 24, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]}],
+        "Axe_Back": [{"frame": 0, "euler": [0, 0, 0], "scale": [1, 1, 1]}, {"frame": 24, "euler": [0, 0, 0], "scale": [1, 1, 1]}],
+        "Pelvis": [
+          {"frame": 0,  "euler": [6.0, -3.0, -8.0], "offset": [0, 0, -0.7]},
+          {"frame": 3,  "euler": [7.0, -3.5, -4.5], "offset": [0, 0, -1.1]},
+          {"frame": 6,  "euler": [5.0,  0.0,  0.0], "offset": [0, 0,  0.3]},
+          {"frame": 12, "euler": [6.0,  3.0,  8.0], "offset": [0, 0, -0.7]},
+          {"frame": 15, "euler": [7.0,  3.5,  4.5], "offset": [0, 0, -1.1]},
+          {"frame": 18, "euler": [5.0,  0.0,  0.0], "offset": [0, 0,  0.3]},
+          {"frame": 24, "euler": [6.0, -3.0, -8.0], "offset": [0, 0, -0.7]}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [5.0,  2.5,  11.0]},
+          {"frame": 6,  "euler": [3.5,  0.0,   0.0]},
+          {"frame": 12, "euler": [5.0, -2.5, -11.0]},
+          {"frame": 18, "euler": [3.5,  0.0,   0.0]},
+          {"frame": 24, "euler": [5.0,  2.5,  11.0]}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [-5.0, 0, -5.0]},
+          {"frame": 6,  "euler": [-3.0, 0,  0.0]},
+          {"frame": 12, "euler": [-5.0, 0,  5.0]},
+          {"frame": 18, "euler": [-3.0, 0,  0.0]},
+          {"frame": 24, "euler": [-5.0, 0, -5.0]}
+        ],
+        "Headband": [
+          {"frame": 0,  "euler": [16,  7, 0]},
+          {"frame": 6,  "euler": [24,  0, 0]},
+          {"frame": 12, "euler": [16, -7, 0]},
+          {"frame": 18, "euler": [24,  0, 0]},
+          {"frame": 24, "euler": [16,  7, 0]}
+        ],
+        "Thigh_L": [{"frame": 0, "euler": [-26, 0, 0]}, {"frame": 6, "euler": [-4, 0, 0]}, {"frame": 12, "euler": [22, 0, 0]}, {"frame": 18, "euler": [-18, 0, 0]}, {"frame": 24, "euler": [-26, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [10, 0, 0]}, {"frame": 3, "euler": [18, 0, 0]}, {"frame": 6, "euler": [8, 0, 0]}, {"frame": 12, "euler": [14, 0, 0]}, {"frame": 18, "euler": [44, 0, 0]}, {"frame": 24, "euler": [10, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [-10, 0, 0]}, {"frame": 3, "euler": [0, 0, 0]}, {"frame": 6, "euler": [-4, 0, 0]}, {"frame": 12, "euler": [18, 0, 0]}, {"frame": 18, "euler": [-14, 0, 0]}, {"frame": 24, "euler": [-10, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [22, 0, 0]}, {"frame": 6, "euler": [-18, 0, 0]}, {"frame": 12, "euler": [-26, 0, 0]}, {"frame": 18, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [22, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [14, 0, 0]}, {"frame": 6, "euler": [44, 0, 0]}, {"frame": 12, "euler": [10, 0, 0]}, {"frame": 15, "euler": [18, 0, 0]}, {"frame": 18, "euler": [8, 0, 0]}, {"frame": 24, "euler": [14, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [18, 0, 0]}, {"frame": 6, "euler": [-14, 0, 0]}, {"frame": 12, "euler": [-10, 0, 0]}, {"frame": 15, "euler": [0, 0, 0]}, {"frame": 18, "euler": [-4, 0, 0]}, {"frame": 24, "euler": [18, 0, 0]}],
+        "UpperArm_R": [{"frame": 0, "euler": [-28, 0, 0]}, {"frame": 12, "euler": [24, 0, 0]}, {"frame": 24, "euler": [-28, 0, 0]}],
+        "Forearm_R":  [{"frame": 0, "euler": [-28, 0, 0]}, {"frame": 12, "euler": [-12, 0, 0]}, {"frame": 24, "euler": [-28, 0, 0]}],
+        "UpperArm_L": [{"frame": 0, "euler": [ 24, 0, 0]}, {"frame": 12, "euler": [-28, 0, 0]}, {"frame": 24, "euler": [ 24, 0, 0]}],
+        "Forearm_L":  [{"frame": 0, "euler": [-12, 0, 0]}, {"frame": 12, "euler": [-28, 0, 0]}, {"frame": 24, "euler": [-12, 0, 0]}]
+      }
+    },
+    "AxeCleave": {
+      "frames": 48,
+      "loop": false,
+      "peak": 22,
+      "bones": {
+        "Weapon_R": [
+          {"frame": 0,  "euler": [132, 0, 0], "scale": [0.001, 0.001, 0.001]},
+          {"frame": 5,  "euler": [132, 0, 0], "scale": [0.001, 0.001, 0.001]},
+          {"frame": 6,  "euler": [132, 0, 0], "scale": [1, 1, 1], "scale_ease": "step"},
+          {"frame": 17, "euler": [140, 0, 0], "scale": [1, 1, 1], "ease": "ease_in"},
+          {"frame": 22, "euler": [130, 8, 6], "scale": [1, 1, 1], "ease": "snap"},
+          {"frame": 34, "euler": [126, 6, 4], "scale": [1, 1, 1], "ease": "smooth"},
+          {"frame": 41, "euler": [132, 0, 0], "scale": [1, 1, 1], "ease": "smooth"},
+          {"frame": 42, "euler": [132, 0, 0], "scale": [0.001, 0.001, 0.001], "scale_ease": "step"},
+          {"frame": 48, "euler": [132, 0, 0], "scale": [0.001, 0.001, 0.001]}
+        ],
+        "Axe_Back": [
+          {"frame": 0,  "euler": [0, 0, 0], "scale": [1, 1, 1]},
+          {"frame": 5,  "euler": [0, 0, 0], "scale": [1, 1, 1]},
+          {"frame": 6,  "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001], "scale_ease": "step"},
+          {"frame": 41, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]},
+          {"frame": 42, "euler": [0, 0, 0], "scale": [1, 1, 1], "scale_ease": "step"},
+          {"frame": 48, "euler": [0, 0, 0], "scale": [1, 1, 1]}
+        ],
+        "Pelvis": [
+          {"frame": 0,  "euler": [  0,  0,   0], "offset": [0,  0.0,  0.0]},
+          {"frame": 17, "euler": [-12,  3, -24], "offset": [0,  2.5, -1.6], "ease": "ease_in"},
+          {"frame": 22, "euler": [ 22, -4,  16], "offset": [0, -5.5, -3.6], "ease": "snap"},
+          {"frame": 34, "euler": [ 18, -3,  12], "offset": [0, -4.8, -3.0], "ease": "smooth"},
+          {"frame": 48, "euler": [  0,  0,   0], "offset": [0,  0.0,  0.0], "ease": "smooth"}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [  0,  0,   0]},
+          {"frame": 17, "euler": [-16,  4, -24], "ease": "ease_in"},
+          {"frame": 22, "euler": [ 22, -4,  18], "ease": "snap"},
+          {"frame": 34, "euler": [ 18, -3,  14], "ease": "smooth"},
+          {"frame": 48, "euler": [  0,  0,   0], "ease": "smooth"}
+        ],
+        "Head": [
+          {"frame": 0,  "euler": [  0, 0,   0]},
+          {"frame": 17, "euler": [ -4, 0,  42], "ease": "ease_in"},
+          {"frame": 22, "euler": [-22, 0, -30], "ease": "snap"},
+          {"frame": 34, "euler": [-18, 0, -24], "ease": "smooth"},
+          {"frame": 48, "euler": [  0, 0,   0], "ease": "smooth"}
+        ],
+        "Headband": [
+          {"frame": 0,  "euler": [  0,   0, 0]},
+          {"frame": 17, "euler": [-16, -20, 0], "ease": "ease_in"},
+          {"frame": 25, "euler": [ 56,  28, 0], "ease": "snap"},
+          {"frame": 36, "euler": [ 22,  10, 0], "ease": "smooth"},
+          {"frame": 48, "euler": [  0,   0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_R": [
+          {"frame": 0,  "euler": [  -4,   0,   0]},
+          {"frame": 6,  "euler": [-148,  10,  -8], "ease": "ease_out"},
+          {"frame": 17, "euler": [-142,  18, -18], "ease": "ease_in"},
+          {"frame": 22, "euler": [ -68, -16,  14], "ease": "snap"},
+          {"frame": 34, "euler": [ -64, -14,  10], "ease": "smooth"},
+          {"frame": 42, "euler": [-138,  10,  -6], "ease": "smooth"},
+          {"frame": 48, "euler": [  -4,   0,   0], "ease": "smooth"}
+        ],
+        "Forearm_R": [
+          {"frame": 0,  "euler": [-10, 0, 0]},
+          {"frame": 17, "euler": [-32, 0, 0], "ease": "ease_in"},
+          {"frame": 22, "euler": [ -6, 0, 0], "ease": "snap"},
+          {"frame": 48, "euler": [-10, 0, 0], "ease": "smooth"}
+        ],
+        "UpperArm_L": [
+          {"frame": 0,  "euler": [ -4,   0,   0]},
+          {"frame": 17, "euler": [-68,  20, -14], "ease": "ease_in"},
+          {"frame": 22, "euler": [ 26, -18,  -8], "ease": "snap"},
+          {"frame": 48, "euler": [ -4,   0,   0], "ease": "smooth"}
+        ],
+        "Forearm_L": [
+          {"frame": 0,  "euler": [-10, 0, 0]},
+          {"frame": 17, "euler": [-44, 0, 0], "ease": "ease_in"},
+          {"frame": 22, "euler": [-18, 0, 0], "ease": "snap"},
+          {"frame": 48, "euler": [-10, 0, 0], "ease": "smooth"}
+        ],
+        "Thigh_R": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [-20, 0, 0]}, {"frame": 22, "euler": [-38, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [-34, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [ 32, 0, 0]}, {"frame": 22, "euler": [ 48, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [ 44, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [-12, 0, 0]}, {"frame": 22, "euler": [-10, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [-10, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Thigh_L": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [-12, 0, 0]}, {"frame": 22, "euler": [ 24, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [ 20, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [ 24, 0, 0]}, {"frame": 22, "euler": [ 20, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [ 18, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 17, "euler": [-12, 0, 0]}, {"frame": 22, "euler": [-28, 0, 0], "ease": "snap"}, {"frame": 34, "euler": [-24, 0, 0]}, {"frame": 48, "euler": [0, 0, 0]}]
+      }
+    },
+    "Whirlwind": {
+      "frames": 44,
+      "loop": false,
+      "peak": 22,
+      "bones": {
+        "Weapon_R": [
+          {"frame": 0,  "euler": [110, 0, 0], "scale": [0.001, 0.001, 0.001]},
+          {"frame": 5,  "euler": [110, 0, 0], "scale": [1, 1, 1], "scale_ease": "step"},
+          {"frame": 37, "euler": [110, 0, 0], "scale": [1, 1, 1]},
+          {"frame": 38, "euler": [110, 0, 0], "scale": [0.001, 0.001, 0.001], "scale_ease": "step"},
+          {"frame": 44, "euler": [110, 0, 0], "scale": [0.001, 0.001, 0.001]}
+        ],
+        "Axe_Back": [
+          {"frame": 0,  "euler": [0, 0, 0], "scale": [1, 1, 1]},
+          {"frame": 5,  "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001], "scale_ease": "step"},
+          {"frame": 37, "euler": [0, 0, 0], "scale": [0.001, 0.001, 0.001]},
+          {"frame": 38, "euler": [0, 0, 0], "scale": [1, 1, 1], "scale_ease": "step"},
+          {"frame": 44, "euler": [0, 0, 0], "scale": [1, 1, 1]}
+        ],
+        "Pelvis": [
+          {"frame": 0,  "euler": [ 0, 0,    0], "offset": [0, 0,  0.0]},
+          {"frame": 10, "euler": [12, 0,   35], "offset": [0, 0, -2.6], "ease": "ease_in"},
+          {"frame": 28, "euler": [14, 0, -325], "offset": [0, 0, -1.8], "ease": "linear"},
+          {"frame": 36, "euler": [10, 0, -360], "offset": [0, 0, -2.0], "ease": "ease_out"},
+          {"frame": 44, "euler": [ 0, 0,    0], "offset": [0, 0,  0.0], "ease": "step"}
+        ],
+        "Spine": [
+          {"frame": 0,  "euler": [ 0, 0,  0]},
+          {"frame": 10, "euler": [10, 0, 20], "ease": "ease_in"},
+          {"frame": 28, "euler": [12, 0,-24], "ease": "linear"},
+          {"frame": 44, "euler": [ 0, 0,  0], "ease": "smooth"}
+        ],
+        "Headband": [
+          {"frame": 0,  "euler": [ 0,   0, 0]},
+          {"frame": 10, "euler": [18, -24, 0]},
+          {"frame": 22, "euler": [48,  36, 0]},
+          {"frame": 34, "euler": [32,  20, 0]},
+          {"frame": 44, "euler": [ 0,   0, 0]}
+        ],
+        "UpperArm_R": [
+          {"frame": 0,  "euler": [ -4,  0,   0]},
+          {"frame": 10, "euler": [-84, 34, -24], "ease": "ease_in"},
+          {"frame": 32, "euler": [-84, 34, -24], "ease": "smooth"},
+          {"frame": 44, "euler": [ -4,  0,   0], "ease": "smooth"}
+        ],
+        "Forearm_R":  [{"frame": 0, "euler": [-10, 0, 0]}, {"frame": 10, "euler": [-8, 0, 0]}, {"frame": 32, "euler": [-8, 0, 0]}, {"frame": 44, "euler": [-10, 0, 0]}],
+        "UpperArm_L": [{"frame": 0, "euler": [-4, 0, 0]}, {"frame": 10, "euler": [-36, -24, 0]}, {"frame": 32, "euler": [-36, -24, 0]}, {"frame": 44, "euler": [-4, 0, 0]}],
+        "Forearm_L":  [{"frame": 0, "euler": [-10, 0, 0]}, {"frame": 10, "euler": [-26, 0, 0]}, {"frame": 32, "euler": [-26, 0, 0]}, {"frame": 44, "euler": [-10, 0, 0]}],
+        "Thigh_L": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [-24, 0, 0]}, {"frame": 34, "euler": [-20, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}],
+        "Shin_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [ 38, 0, 0]}, {"frame": 34, "euler": [ 32, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}],
+        "Foot_L":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [-14, 0, 0]}, {"frame": 34, "euler": [-12, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}],
+        "Thigh_R": [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [-24, 0, 0]}, {"frame": 34, "euler": [-20, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}],
+        "Shin_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [ 38, 0, 0]}, {"frame": 34, "euler": [ 32, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}],
+        "Foot_R":  [{"frame": 0, "euler": [0, 0, 0]}, {"frame": 10, "euler": [-14, 0, 0]}, {"frame": 34, "euler": [-12, 0, 0]}, {"frame": 44, "euler": [0, 0, 0]}]
+      }
+    }
+  }
+}

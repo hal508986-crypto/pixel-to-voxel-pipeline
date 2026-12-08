@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "description": "3頭身重騎士の骨格（humanoid_base3h 16基本ボーン + Plume + Cape + Offhand_L(大盾) + Weapon_R(大剣) = 20ボーン）。",
+  "vox_per_meter": 70.0,
+  "bones": [
+    {"name": "Root",       "parent": null,         "pivot": [48.0, 48.0,  0.0]},
+    {"name": "Pelvis",     "parent": "Root",       "pivot": [48.0, 48.0, 42.0]},
+    {"name": "Spine",      "parent": "Pelvis",     "pivot": [48.0, 48.0, 46.0]},
+    {"name": "Head",       "parent": "Spine",      "pivot": [48.0, 48.0, 66.0]},
+    {"name": "Plume",      "parent": "Head",       "pivot": [48.0, 56.0, 99.0]},
+    {"name": "Cape",       "parent": "Spine",      "pivot": [48.0, 56.0, 60.0]},
+    {"name": "UpperArm_L", "parent": "Spine",      "pivot": [60.0, 48.0, 60.0]},
+    {"name": "Forearm_L",  "parent": "UpperArm_L", "pivot": [68.0, 48.0, 48.5]},
+    {"name": "Hand_L",     "parent": "Forearm_L",  "pivot": [71.0, 47.0, 40.0]},
+    {"name": "Offhand_L",  "parent": "Hand_L",     "pivot": [73.0, 45.5, 38.0]},
+    {"name": "UpperArm_R", "parent": "Spine",      "pivot": [36.0, 48.0, 60.0]},
+    {"name": "Forearm_R",  "parent": "UpperArm_R", "pivot": [28.0, 48.0, 48.5]},
+    {"name": "Hand_R",     "parent": "Forearm_R",  "pivot": [25.0, 47.0, 40.0]},
+    {"name": "Weapon_R",   "parent": "Hand_R",     "pivot": [23.5, 46.5, 38.0]},
+    {"name": "Thigh_L",    "parent": "Pelvis",     "pivot": [56.0, 48.0, 36.0]},
+    {"name": "Shin_L",     "parent": "Thigh_L",    "pivot": [56.0, 48.0, 22.0]},
+    {"name": "Foot_L",     "parent": "Shin_L",     "pivot": [56.0, 48.0, 10.0]},
+    {"name": "Thigh_R",    "parent": "Pelvis",     "pivot": [40.0, 48.0, 36.0]},
+    {"name": "Shin_R",     "parent": "Thigh_R",    "pivot": [40.0, 48.0, 22.0]},
+    {"name": "Foot_R",     "parent": "Shin_R",     "pivot": [40.0, 48.0, 10.0]}
+  ],
+  "vfx_origin": {
+    "bone": "Weapon_R",
+    "origin": [0.0, 0.48, 0.16],
+    "aim": [0.0, 1.44, 0.48]
+  }
+}

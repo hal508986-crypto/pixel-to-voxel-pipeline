@@ -1,0 +1,27 @@
+# 噴水 24 x 24 x 12 vox（3x3マス）。手打ちドット絵。石の水盤の中央に柱と皿、噴き上がる水(j)。
+[front]
+...........jj...........
+..........jjjj..........
+........SSSSSSSS........
+.........SSSSSS.........
+..........SSSS.......... *4
+SSSSSSSSSSSSSSSSSSSSSSSS
+ssssssssssssssssssssssss *3
+[side]
+...........jj...........
+..........jjjj..........
+........SSSSSSSS........
+.........SSSSSS.........
+..........SSSS.......... *4
+SSSSSSSSSSSSSSSSSSSSSSSS
+ssssssssssssssssssssssss *3
+[top]
+SSSSSSSSSSSSSSSSSSSSSSSS *2
+SSqqqqqqqqqqqqqqqqqqqqSS *4
+SSqqqQQQQQQQQQQQQQQqqqSS *2
+SSqqqQQQSSSSSSSSQQQqqqSS *2
+SSqqqQQQSSjjjjSSQQQqqqSS *4
+SSqqqQQQSSSSSSSSQQQqqqSS *2
+SSqqqQQQQQQQQQQQQQQqqqSS *2
+SSqqqqqqqqqqqqqqqqqqqqSS *4
+SSSSSSSSSSSSSSSSSSSSSSSS *2

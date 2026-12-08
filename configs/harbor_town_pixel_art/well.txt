@@ -1,0 +1,24 @@
+# 石の井戸 16 x 16 x 14 vox（2x2マス）。手打ちドット絵。八角形の石の井戸枠に、木の柱2本と横梁。
+# 参考: harbor_town_v2 の広場の井戸。
+[front]
+..oooooooooooo.. *2
+..oo........oo.. *6
+..SSSSSSSSSSSS..
+..ssssssssssss.. *4
+..dddddddddddd..
+[side]
+......oooo...... *2
+.......oo....... *6
+..SSSSSSSSSSSS..
+..ssssssssssss.. *4
+..dddddddddddd..
+[top]
+................ *2
+....SSSSSSSS....
+...SSSSSSSSSS...
+..SSSSSSSSSSSS.. *2
+..oooooooooooo.. *4
+..SSSSSSSSSSSS.. *2
+...SSSSSSSSSS...
+....SSSSSSSS....
+................ *2

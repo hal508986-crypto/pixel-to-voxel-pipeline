@@ -1,0 +1,14 @@
+{
+  "bones": [
+    {"name": "Root", "parent": null, "pivot": [24, 24, 0]},
+    {"name": "Base", "parent": "Root", "pivot": [24, 24, 0]},
+    {"name": "MidBody", "parent": "Base", "pivot": [24, 24, 8]},
+    {"name": "Head", "parent": "MidBody", "pivot": [24.48, 21.4, 30.06]},
+    {"name": "TopDrop", "parent": "Head", "pivot": [25.4, 25.5, 32]}
+  ],
+  "muzzle": {
+    "bone": "Head",
+    "origin": [-0.01, -0.22, 0.28],
+    "aim": [-0.01, -0.44, 1.06]
+  }
+}

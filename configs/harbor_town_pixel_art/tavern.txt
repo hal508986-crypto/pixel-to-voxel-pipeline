@@ -1,0 +1,50 @@
+# 酒場 40 x 24 x 31 vox（5x3マス）。手打ちドット絵。参考: 広場右の酒場。
+# 赤茶の屋根、明るい窓(y)、1階に赤白の日よけ(e/E)、中央に扉。
+[front]
+...............................ddd...... *3
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+tttttttttttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccccccccccct
+tcccyyyccccyyyccccyyyccccyyyccccyyycccct *3
+tcccccccccccccccccccccccccccccccccccccct *2
+tttttttttttttttttttttttttttttttttttttttt
+teEeEeEeEeEeEeEeEeEeEeEeEeEeEeEeEeEeEeEt
+tcccyyyccccyyyccccTTTTccccyyyccccyyyccct *3
+tcccccccccccccccccTTTTccccccccccccccccct *2
+ssssssssssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddddddddddd
+[side]
+..........ddd........... *3
+...........rr...........
+..........rccr..........
+.........rcttcr.........
+........rccttccr........
+.......rcccttcccr.......
+......rccccttccccr......
+.....rcccccttcccccr.....
+....rccccccttccccccr....
+...rcccccccttcccccccr...
+..rccccccccttccccccccr..
+.rcccccccccttcccccccccr.
+rccccccccccttccccccccccr
+tttttttttttttttttttttttt
+tcccccccccccccccccccccct
+tccccyyyccccccccyyycccct *3
+tcccccccccccccccccccccct *2
+tttttttttttttttttttttttt
+teEeEeEeEeEeEeEeEeEeEeEt
+tccccyyyccccccccyyycccct *3
+tcccccccccccccccccccccct *2
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd

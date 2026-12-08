@@ -1,0 +1,43 @@
+# 赤茶屋根の民家（大） 24 x 24 x 27 vox（3x3マス）。手打ちドット絵（切妻の三角形と縞は規則生成）。
+# 参考: harbor_town_v2 の民家。正面が切妻の妻面で大きな扉1つ、側面に窓1つ、屋根は上面の縞で赤茶、棟に煙突。
+[front]
+...........CC........... *3
+...........rr...........
+..........rccr..........
+.........rccccr.........
+........rccccccr........
+.......rccccccccr.......
+......rccccccccccr......
+.....rccccccccccccr.....
+....rccccccccccccccr....
+...rccccccccccccccccr...
+..rccccccccccccccccccr..
+.rccccccccccccccccccccr.
+rccccccccccccccccccccccr
+cccccccccccccccccccccccc *4
+ccccccccccTTTTcccccccccc *6
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd
+[side]
+..............CC........ *3
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+RRRRRRRRRRRRRRRRRRRRRRRR
+rrrrrrrrrrrrrrrrrrrrrrrr
+cccccccccccccccccccccccc *2
+ccccccccwwwwcccccccccccc *3
+cccccccccccccccccccccccc *5
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd
+[top]
+RRrrRRrrRRrrrrRRrrRRrrRR *8
+RRrrRRrrRRrCCrRRrrRRrrRR *2
+RRrrRRrrRRrrrrRRrrRRrrRR *14

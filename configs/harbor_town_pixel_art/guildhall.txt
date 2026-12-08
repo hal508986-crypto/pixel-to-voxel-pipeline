@@ -1,0 +1,58 @@
+# 商館 40 x 32 x 35 vox（5x4マス）。手打ちドット絵（行パターンを手設計。妻面の三角形のみ規則生成）。
+# 参考: 広場左奥の青緑屋根の商館。正面は両開きの大扉と青い垂れ旗(u)、窓はガラス色(w)。
+[front]
+.............................ddd........ *3
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+tttttttttttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccccccccccct
+tcccwwwccccwwwccccwwwccccwwwccccwwwcccct *3
+tcccccccccccccccccccccccccccccccccccccct *2
+tttttttttttttttttttttttttttttttttttttttt
+tccccccccccccuuccccccccccuucccccccccccct
+tcccwwwccccccuuccTTTTTTccuuccccccwwwccct *3
+tccccccccccccuuccTTTTTTccuucccccccccccct *2
+ssssssssssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddddddddddd
+[side]
+.............ddd................ *3
+...............aa...............
+..............atta..............
+.............acttca.............
+............accttcca............
+...........acccttccca...........
+..........accccttcccca..........
+.........acccccttccccca.........
+........accccccttcccccca........
+.......acccccccttccccccca.......
+......accccccccttcccccccca......
+.....acccccccccttccccccccca.....
+....accccccccccttcccccccccca....
+...acccccccccccttccccccccccca...
+..accccccccccccttcccccccccccca..
+.acccccccccccccttccccccccccccca.
+accccccccccccccttcccccccccccccca
+tttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccct
+tcccccwwwccccccccccccccwwwccccct *3
+tcccccccccccccccccccccccccccccct *2
+tttttttttttttttttttttttttttttttt
+tcccccccccccccccccccccccccccccct
+tcccccwwwccccccccccccccwwwccccct *3
+tcccccccccccccccccccccccccccccct *2
+ssssssssssssssssssssssssssssssss
+dddddddddddddddddddddddddddddddd
