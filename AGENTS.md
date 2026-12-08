@@ -135,3 +135,29 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
    - 別 venv の Python を子プロセス起動するときは `PYTHONHOME` / `PYTHONPATH` / `VIRTUAL_ENV` を環境変数から削除する。
    - Froxel サブプロセスの `stdout`/`stderr` は `tempfile.TemporaryFile` へ逃がし、パイプ詰まりデッドロックを防ぐ。
    - Froxel `compare_silhouette` は `--background #ff00ff --antialias false --tolerance 10` を明示する。
+
+## 4. Voxel → Pixel / HD-2D Hybrid パイプライン
+
+検証済み GLB を正本として、静止画・8 方向アトラス・再照明用マップをベイクし、3D 地形との混在描画と実行時 2D↔3D 切替に使う。運用基準は [ガイドライン](docs/voxel-to-pixel-hd2d-guideline.md)、再生成手順と採用条件は [最終検証レポート](docs/voxel-to-hd2d-final-report.md) を参照。設計時の根拠は [先行調査](docs/voxel-to-hd2d-research.md) と [ロードマップ](docs/voxel-to-hd2d-roadmap.md) に残す。
+
+プロジェクトルートで実行する。事前に対象 GLB、プレビュー用地形・シーン、回帰テスト用 baseline を用意する。
+
+```powershell
+.\viewer\build_sprite_baker.ps1
+.\viewer\build_sprite_relight.ps1
+.\viewer\build_hd2d_scene.ps1
+.\viewer\build_hd2d_hybrid.ps1
+
+$py = '.\.venv\Scripts\python.exe'
+& $py scripts/export_sprites.py --model outputs/swordswoman/glb/swordswoman.glb --profile quarter64
+& $py scripts/export_animated_sprites.py --assets swordswoman spearman slime
+& $py scripts/export_relight_maps.py --assets swordswoman spearman slime
+& $py -m pytest tests/test_sprite_baker_p1.py tests/test_sprite_baker_p2.py tests/test_sprite_baker_p3_maps.py tests/test_sprite_relight_p3.py tests/test_hd2d_mixed_p4_depth.py tests/test_hd2d_mixed_p4.py tests/test_hd2d_hybrid_p5_core.py tests/test_hd2d_hybrid_p5.py
+
+powershell -ExecutionPolicy Bypass -File scripts\launch_hd2d_preview.ps1 -Scene field -Resolution mixed_res
+.\viewer\build\hd2d_hybrid_viewer_dgpu.exe --hybrid-mode hybrid --units 10
+```
+
+- 正本 GLB は Khronos 0 errors / 0 warnings とベイク前後の SHA-256 一致を確認。スプライトは二値 alpha・余白切れなし・接地誤差 ≤ 1 px、武器可読性の対象は W ≥ 8 px / K ≥ 12 px。
+- 法線誤差 ≤ 2°、深度誤差 ≤ 1 step、地形との深度順序の誤り 0。両解像度モードでカメラを 1 論理 px にスナップする。
+- Hybrid は同じ投影・姿勢で接地差 ≤ 1 論理 px、100 回往復でイベント欠損・重複・二重描画 0。実機で Idle / Walk / Attack、カットインの前後、影・輪郭、未ベイク時の 3D フォールバックを確認する。
