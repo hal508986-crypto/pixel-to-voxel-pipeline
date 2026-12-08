@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "profile": "quarter64",
+  "ppm": 41.625,
+  "elevation": 30,
+  "light_space": "camera_relative",
+  "style": "D_cel_outline",
+  "outline_rgb": [18, 10, 22],
+  "outline_px": 1,
+  "connectivity": 4,
+  "margin_px": 4,
+  "directions": [0, 45, 90, 135, 180, 225, 270, 315],
+  "direction_names": ["S", "SE", "E", "NE", "N", "NW", "W", "SW"],
+  "positive_yaw": "+Z_toward_+X",
+  "direction_convention": {"semantics": "camera_azimuth_not_screen_facing"},
+  "default_fps": 12,
+  "fps_policy": {
+    "default_fps": 12,
+    "fast_clip_optional_fps": 16,
+    "fast_clip_trigger": "weapon_tip_motion_gt_8px_per_frame_at_12fps",
+    "rejected_fps": [8]
+  },
+  "comparison_fps": [8, 12, 16, 24],
+  "atlas": {
+    "layout": "fixed_grid", "padding_px": 2, "max_page_size": 4096,
+    "filter": "NEAREST", "wrap": "CLAMP_TO_EDGE", "mipmaps": false
+  },
+  "loop_policy": {
+    "steps": "max(1, round(duration_sec * fps))",
+    "timestamps": "k * (duration_sec / steps)",
+    "frame_duration_sec": "duration_sec / steps",
+    "loop": "exclude_end",
+    "non_loop": "include_end"
+  },
+  "assets": {
+    "swordswoman": {
+      "glb": "outputs/swordswoman/glb/swordswoman.glb",
+      "anim_config": "configs/swordswoman_animations.json",
+      "ao_baked": "bakedColor",
+      "clips": ["Idle", "Walk", "IaiSlash", "Ready", "FlameSlash"],
+      "weapon_visibility": {
+        "bone": "Weapon_R",
+        "bind_space_regions": [
+          {"axis": [0, 0.94, 0.34], "min_projection": 0.673, "max_projection": 1.185,
+           "palette_u": [0.091796875, 0.095703125]}
+        ],
+        "exempt_directions": {}
+      },
+      "direction_overrides": [
+        {"clip": "IaiSlash", "yaw": 90,
+         "envelope_sec": [0.333333333333, 0.583333333333, 0.916666666667, 1.25],
+         "root_yaw_deg": 8, "bone_euler_deg": {"UpperArm_R": [-20, 0, 0]}},
+        {"clip": "IaiSlash", "yaw": 135,
+         "envelope_sec": [0.333333333333, 0.583333333333, 0.916666666667, 1.25],
+         "bone_euler_deg": {"UpperArm_R": [-20, 0, 0]}},
+        {"clip": "FlameSlash", "yaw": 135,
+         "envelope_sec": [1.166666666667, 1.5, 1.916666666667, 2.333333333333],
+         "root_yaw_deg": -16, "bone_euler_deg": {"UpperArm_R": [0, 0, -28]}}
+      ],
+      "events": {
+        "Walk": {"footstep_L": 3, "footstep_R": 15},
+        "IaiSlash": {"impact": "peak"},
+        "FlameSlash": {"impact": "peak"}
+      }
+    },
+    "spearman": {
+      "glb": "outputs/spearman/glb/spearman.glb",
+      "anim_config": "configs/spearman_animations.json",
+      "ao_baked": "bakedColor",
+      "clips": ["Idle", "Walk", "SpearGuard", "SpearThrust"],
+      "weapon_visibility": {
+        "bone": "Weapon_R",
+        "bind_space_regions": [
+          {"axis": [0, 0.975, 0.22], "min_projection": 0.585, "max_projection": 1.461,
+           "palette_u": [0.056640625, 0.060546875, 0.064453125, 0.080078125, 0.083984375, 0.087890625]}
+        ],
+        "exempt_directions": {"SpearThrust": [180]}
+      },
+      "events": {
+        "Walk": {"footstep_L": 3, "footstep_R": 15},
+        "SpearThrust": {"impact": "peak"}
+      }
+    },
+    "slime": {
+      "glb": "outputs/slime/glb/slime.glb",
+      "anim_config": "configs/slime_animations.json",
+      "ao_baked": "none",
+      "clips": ["Idle", "Hop", "Tackle", "Spit"],
+      "events": {
+        "Hop": {"jump_takeoff": 9, "jump_apex": "peak", "jump_land": "landing"},
+        "Tackle": {"impact": "peak"},
+        "Spit": {"impact": "peak"}
+      }
+    }
+  }
+}

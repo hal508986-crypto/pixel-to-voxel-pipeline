@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "light_space": "camera_relative",
+  "recommended_defaults": {
+    "primary": {"profile": "quarter64", "style": "D_cel_outline"},
+    "minimum_character": {"profile": "quarter48", "style": "D_cel_outline"},
+    "closeup": {"profile": "quarter96", "style": "D_cel_outline"},
+    "map_token": {"profile": "quarter32", "style": "A_unlit_palette"}
+  },
+  "camera": {
+    "elevation": 30,
+    "yaws": [0, 90, 180, 270]
+  },
+  "calibration": {
+    "asset": "outputs/swordswoman/glb/swordswoman.glb",
+    "clip": "Idle",
+    "frame": 0,
+    "yaw": 0,
+    "projected_height_m": 1.536278827,
+    "palette_reference_profile": "quarter96"
+  },
+  "profiles": {
+    "quarter32": {"target_height": 32, "ppm": 20.8125, "width": 32, "height": 44, "pivot_xy": [15, 34]},
+    "quarter48": {"target_height": 48, "ppm": 31.25, "width": 44, "height": 64, "pivot_xy": [21, 48]},
+    "quarter64": {"target_height": 64, "ppm": 41.625, "width": 56, "height": 82, "pivot_xy": [27, 64]},
+    "quarter96": {"target_height": 96, "ppm": 62.5, "width": 80, "height": 120, "pivot_xy": [39, 94]}
+  },
+  "styles": {
+    "A_unlit_palette": {"render": "unlit", "max_colors": 24, "dither": false},
+    "B_cel": {"render": "cel"},
+    "C_ssaa_quant": {"render": "cel_ssaa", "supersample": 4, "coverage_threshold": 0.5, "max_colors": 23, "dither": false},
+    "D_cel_outline": {"base": "B_cel", "max_colors": 64, "outline_rgb": [18, 10, 22], "outline_px": 1, "connectivity": 4},
+    "E_ssaa_outline": {"base": "C_ssaa_quant", "max_colors": 24, "outline_rgb": [18, 10, 22], "outline_px": 1, "connectivity": 4}
+  },
+  "assets": {
+    "swordswoman": {"clip": "Idle", "frame": 0, "ao_baked": "bakedColor", "grounded": true},
+    "slime": {"clip": "Idle", "frame": 0, "ao_baked": "none", "grounded": true}
+  }
+}
