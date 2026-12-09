@@ -1,8 +1,8 @@
 #pragma once
 // E5b-O: 輪郭線（案 A）の純粋ロジック。raylib / GL に依存しない（単体テスト: viewer/tests/outline_targets_test.cpp）。
 //   - 出力モード（--outline-mode targets|legacy|off）と、ベンチの A/B 条件（--bench-outline-ab A,B）の解析
-//   - 対象の分類: SceneInst の outline フラグが対象を決める。ただし風で揺れる植生（樹木）はフラグが付いていても
-//     輪郭の対象にしない（遮蔽物としてシーン深度に任せる。計画 §3-7「地形や樹木には輪郭を付けず」）
+//   - 対象の分類: アセットの役割（キャラクター・宝箱だけ輪郭あり）と、シーンの outline フラグの両方で決める。
+//     地形・建築・植生・環境 FX・静的プロップ・機構は、フラグが付いていても対象にしない（遮蔽物としてシーン深度に任せる）
 //   - 画面矩形: 球の投影、拡張、画面への切り詰め、統合（フィルタの scissor 矩形。draw call 数を上限以下に抑える）
 
 #include <algorithm>
@@ -61,22 +61,71 @@ inline bool ParseModePair(std::string_view text, Mode& a, Mode& b)
     return true;
 }
 
-// 木のアセットか。風で揺れる面を持つ（swaying）か、ファイル名（stem）に "tree" を含む（大文字小文字は問わない）。
-// EnvFX が OFF だと揺れの面が作られず swaying は常に false になるので、名前でも判定して、木が輪郭の対象にならないようにする。
-inline bool IsTreeAsset(const std::string& stem, bool swaying)
+// ---- 輪郭の対象はアセットの「役割」で決める（E5b-S Step 0 / D2）。リグ（骨）の有無は役割とは別の情報。
+// 旗・扉・橋・機械などにもリグを使うので、「骨付き = キャラクター」とは決めつけない。
+enum class Role { Character, Chest, Mechanism, Terrain, Building, Vegetation, Prop, Effect };
+
+inline const char* RoleName(Role role)
 {
-    if (swaying) return true;
-    std::string lower = stem;
-    for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return lower.find("tree") != std::string::npos;
+    switch (role) {
+    case Role::Character: return "character";
+    case Role::Chest: return "chest";
+    case Role::Mechanism: return "mechanism";
+    case Role::Terrain: return "terrain";
+    case Role::Building: return "building";
+    case Role::Vegetation: return "vegetation";
+    case Role::Effect: return "effect";
+    default: return "prop";
+    }
+}
+
+inline bool ParseRole(std::string_view text, Role& out)
+{
+    for (Role role : {Role::Character, Role::Chest, Role::Mechanism, Role::Terrain,
+                      Role::Building, Role::Vegetation, Role::Prop, Role::Effect})
+        if (text == RoleName(role)) { out = role; return true; }
+    return false;
+}
+
+// 輪郭ありの役割: キャラクター・宝箱（操作対象はキャラクターとして扱う）。地形・建築・植生・環境 FX・静的プロップ・機構は輪郭なし。
+inline bool RoleHasOutline(Role role) { return role == Role::Character || role == Role::Chest; }
+
+// 役割を決める入力。すべて既存の情報から得る（新しいスキーマは作らない）:
+//   explicitRole: シーン行の任意トークン `role=<名前>`（例外の指定だけに使う。未指定が普通）
+//   rigged: GLB に骨とクリップがある
+//   chest: EnvFX の宝箱 sidecar を持つ（既存の宝箱の型）
+//   foliage / envMaterial: EnvFX sidecar の material_class（foliage / foliage 以外の static でないもの: water・magma・ore・crystal）
+struct RoleHints
+{
+    std::string_view explicitRole;
+    bool rigged = false;
+    bool chest = false;
+    bool foliage = false;
+    bool envMaterial = false;
+};
+
+// 決定の順: 明示の役割 > 宝箱 > 植生の材質 > 環境の材質 > 骨付き（キャラクター）> それ以外（静的プロップ）。
+// 明示の役割が未知の名前のときは無視して他の規則で決め、*badExplicit を true にする（呼び出し側が警告を出す）。
+inline Role ResolveRole(const RoleHints& hints, bool* badExplicit = nullptr)
+{
+    if (badExplicit) *badExplicit = false;
+    if (!hints.explicitRole.empty()) {
+        Role role{};
+        if (ParseRole(hints.explicitRole, role)) return role;
+        if (badExplicit) *badExplicit = true;
+    }
+    if (hints.chest) return Role::Chest;
+    if (hints.foliage) return Role::Vegetation;
+    if (hints.envMaterial) return Role::Terrain;
+    return hints.rigged ? Role::Character : Role::Prop;
 }
 
 enum class Kind { None, Rigged, StaticBatch };
 
-// outlineFlag: シーンファイルの outline 列。rigged: 骨付き（キャラ）。swayingFoliage: 木のアセット（IsTreeAsset）。
-inline Kind ClassifyTarget(int outlineFlag, bool rigged, bool swayingFoliage)
+// outlineFlag: シーンファイルの outline 列（その配置を輪郭の候補にするか）。role: アセットの役割。rigged: 骨付きか（描き方の違いだけに使う）。
+inline Kind ClassifyTarget(int outlineFlag, Role role, bool rigged)
 {
-    if (outlineFlag == 0 || swayingFoliage) return Kind::None;
+    if (outlineFlag == 0 || !RoleHasOutline(role)) return Kind::None;
     return rigged ? Kind::Rigged : Kind::StaticBatch;
 }
 

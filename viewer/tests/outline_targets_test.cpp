@@ -75,22 +75,63 @@ int main()
                !outline::ParseModePair("off,x", a, b) && !outline::ParseModePair("off,targets,legacy", a, b));
     }
 
-    // ---- 対象の分類: SceneInst の outline フラグが対象を決める。ただし風で揺れる植生（樹木）は遮蔽物としてのみ扱い、輪郭は付けない。
+    // ---- 対象の分類（E5b-S Step 0 / D2）: 輪郭の対象は「アセットの役割」で決める。リグの有無は役割とは別の情報で、
+    //      役割が輪郭ありのもの（キャラクター・宝箱）で、かつシーンの outline フラグが付いたものだけが対象になる。
     {
         using outline::Kind;
-        Report("classify_unflagged_is_none", outline::ClassifyTarget(0, true, false) == Kind::None &&
-               outline::ClassifyTarget(0, false, false) == Kind::None);
-        Report("classify_flagged_rigged_is_rigged", outline::ClassifyTarget(1, true, false) == Kind::Rigged);
-        Report("classify_flagged_static_is_batched", outline::ClassifyTarget(1, false, false) == Kind::StaticBatch);
-        Report("classify_flagged_swaying_foliage_is_excluded", outline::ClassifyTarget(1, false, true) == Kind::None);
-        Report("classify_nonzero_flag_counts", outline::ClassifyTarget(2, true, false) == Kind::Rigged);
-        // 木はアセットの種類で除外する（EnvFX OFF で揺れの面が無くても、木は輪郭の対象にならない）
-        Report("tree_asset_by_name_without_sway", outline::IsTreeAsset("envfx_tree_sakura", false) &&
-               outline::IsTreeAsset("tree_oak_legacy", false) && outline::IsTreeAsset("Tree_Pine", false));
-        Report("tree_asset_by_sway", outline::IsTreeAsset("anything", true));
-        Report("non_tree_asset_is_not_tree", !outline::IsTreeAsset("prop_stone_lantern", false) &&
-               !outline::IsTreeAsset("chest_wood_iron", false) && !outline::IsTreeAsset("", false));
-        Report("flagged_tree_asset_without_sway_is_excluded", outline::ClassifyTarget(1, false, outline::IsTreeAsset("envfx_tree_oak", false)) == Kind::None);
+        using outline::Role;
+        const Role allRoles[] = {Role::Character, Role::Chest, Role::Mechanism, Role::Terrain,
+                                 Role::Building, Role::Vegetation, Role::Prop, Role::Effect};
+        // 役割 × リグ有無 × フラグの全組み合わせ
+        bool matrixOk = true;
+        for (Role role : allRoles)
+            for (int rigged = 0; rigged <= 1; ++rigged)
+                for (int flag = 0; flag <= 1; ++flag) {
+                    const bool eligible = role == Role::Character || role == Role::Chest;
+                    const Kind expect = (!flag || !eligible) ? Kind::None : (rigged ? Kind::Rigged : Kind::StaticBatch);
+                    if (outline::ClassifyTarget(flag, role, rigged != 0) != expect) matrixOk = false;
+                }
+        Report("classify_matrix_role_x_rig_x_flag", matrixOk);
+        Report("classify_rigged_mechanism_is_not_a_target", outline::ClassifyTarget(1, Role::Mechanism, true) == Kind::None);
+        Report("classify_static_character_is_batched", outline::ClassifyTarget(1, Role::Character, false) == Kind::StaticBatch);
+        Report("classify_nonzero_flag_counts", outline::ClassifyTarget(2, Role::Character, true) == Kind::Rigged);
+        Report("role_has_outline_only_character_and_chest", outline::RoleHasOutline(Role::Character) && outline::RoleHasOutline(Role::Chest) &&
+               !outline::RoleHasOutline(Role::Mechanism) && !outline::RoleHasOutline(Role::Terrain) && !outline::RoleHasOutline(Role::Building) &&
+               !outline::RoleHasOutline(Role::Vegetation) && !outline::RoleHasOutline(Role::Prop) && !outline::RoleHasOutline(Role::Effect));
+
+        // 役割の決定: 明示 > 宝箱 > 植生の材質 > 環境材質 > リグあり=キャラクター > それ以外=静的プロップ
+        outline::RoleHints h;
+        h.rigged = true;
+        Report("resolve_rigged_default_is_character", outline::ResolveRole(h) == Role::Character);
+        h = {}; 
+        Report("resolve_static_default_is_prop", outline::ResolveRole(h) == Role::Prop);
+        h = {}; h.rigged = true; h.chest = true;
+        Report("resolve_chest_sidecar_is_chest", outline::ResolveRole(h) == Role::Chest);
+        h = {}; h.foliage = true;
+        Report("resolve_foliage_material_is_vegetation", outline::ResolveRole(h) == Role::Vegetation);
+        h = {}; h.envMaterial = true;
+        Report("resolve_env_material_is_terrain", outline::ResolveRole(h) == Role::Terrain);
+        h = {}; h.rigged = true; h.explicitRole = "mechanism";
+        Report("resolve_explicit_role_overrides_rig", outline::ResolveRole(h) == Role::Mechanism);
+        h = {}; h.explicitRole = "character";
+        Report("resolve_explicit_character_on_static", outline::ResolveRole(h) == Role::Character);
+        h = {}; h.rigged = true; h.explicitRole = "no_such_role";
+        bool bad = false;
+        Report("resolve_unknown_explicit_role_falls_back_and_flags", outline::ResolveRole(h, &bad) == Role::Character && bad);
+        h = {}; h.rigged = true; h.explicitRole = "building";
+        bad = true;
+        Report("resolve_valid_explicit_role_clears_bad_flag", outline::ResolveRole(h, &bad) == Role::Building && !bad);
+
+        Role r = Role::Prop;
+        Report("parse_role_names_round_trip", [&] {
+            for (Role role : allRoles) {
+                Role back = Role::Prop;
+                if (!outline::ParseRole(outline::RoleName(role), back) || back != role) return false;
+            }
+            return true;
+        }());
+        Report("parse_role_rejects_unknown_and_keeps_value", !outline::ParseRole("Character", r) && !outline::ParseRole("", r) &&
+               !outline::ParseRole("tree", r) && r == Role::Prop);
     }
 
     // ---- 矩形

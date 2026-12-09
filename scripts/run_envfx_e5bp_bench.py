@@ -90,6 +90,8 @@ def summarize_product(label, info, rows, fps, validity=None, **meta):
                    cpu_utilization=info["process_cpu_utilization"], max_steps_in_frame=info["max_steps_in_frame"],
                    warmup=dict(frames=info["warmup_frames"], total_ms=info["warmup_total_ms"], frame_ms=info["warmup_frame_ms"]),
                    first_frames=dict(frame_ms=[float(r["frame_ms"]) for r in rows[:6]], steps=[int(r["steps"]) for r in rows[:6]]),
+                   outline_calls={k: info.get(k) for k in ("outline_mode", "outline_targets_exist", "outline_mask_calls_post_warmup",
+                                                         "outline_filter_calls_post_warmup", "outline_mask_calls_last", "outline_filter_calls_last")},
                    validity=validity, **meta)
     return summary
 

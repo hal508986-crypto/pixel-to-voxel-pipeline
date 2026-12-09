@@ -2978,6 +2978,8 @@ int main(int argc, char** argv)
             int outline = 0;
             int clip = 0;
             float animFrac = 0.0f;
+            std::string role;            // シーン行の任意トークン role=<名前>（輪郭の役割の例外指定。未指定が普通）
+            bool outlineTarget = false;  // 役割とフラグから決めた、targets 方式の輪郭の対象（読み込み後に決める）
         };
 
         auto loadStart = std::chrono::steady_clock::now();
@@ -3003,8 +3005,11 @@ int main(int argc, char** argv)
             {
                 iss >> si.rotY >> si.scale >> si.outline >> si.clip >> si.animFrac;
                 std::string extension;
-                if (envOptions.enabled && iss >> extension && extension.rfind("envfx=", 0) == 0)
-                    si.envfxAsset = extension.substr(6);
+                while (iss >> extension)
+                {
+                    if (extension.rfind("envfx=", 0) == 0) { if (envOptions.enabled) si.envfxAsset = extension.substr(6); }
+                    else if (extension.rfind("role=", 0) == 0) si.role = extension.substr(5);
+                }
                 if (si.scale <= 0.0f) si.scale = 1.0f;
                 insts.push_back(si);
             }
@@ -3142,7 +3147,7 @@ int main(int argc, char** argv)
             bool uniformRotY = false;
             float batchRotYDeg = 0.0f;
             bool foliage = false;
-            bool treeAsset = false;  // 木のアセット（輪郭の対象から外す。EnvFX OFF でも判定できるよう名前も見る）
+            bool outlineTarget = false;  // targets 方式の輪郭の対象（役割とフラグで決めたもの。バッチ内は同じ値）
             bool vegetationPass = false; // パス別計測用。FX の ON/OFF に依らず、木・麦・低木の資産を植生として数える。
             int outline = 0;
             std::vector<float16> allPacked;
@@ -3163,6 +3168,29 @@ int main(int argc, char** argv)
         const auto sceneSurfaces = [&](const SceneInst& si, const LoadedAsset& asset) -> const std::vector<envfx::Surface>& {
             return si.envfxAsset.empty() ? asset.envfxSurfaces : envVariants.at(variantKey(si));
         };
+        // 輪郭の対象（targets 方式）: アセットの役割（キャラクター・宝箱だけ輪郭あり）と outline フラグで決める。
+        // 役割は既存の情報から得る: 宝箱の sidecar、EnvFX sidecar の material_class、骨付きか、任意の role= トークン。名前の部分一致は使わない。
+        {
+            std::unordered_set<std::string> warnedRoles;
+            for (auto& si : insts)
+            {
+                const LoadedAsset& a = cache.at(si.path);
+                outline::RoleHints hints;
+                hints.explicitRole = si.role;
+                hints.rigged = a.boneCount > 0 && a.animCount > 0;
+                hints.chest = hints.rigged && chestSidecars.find(si.path) != chestSidecars.end();
+                for (const auto& surface : sceneSurfaces(si, a))
+                {
+                    if (surface.kind == envfx::EnvFxMaterialClass::Foliage) hints.foliage = true;
+                    else if (surface.kind != envfx::EnvFxMaterialClass::Static) hints.envMaterial = true;
+                }
+                bool badRole = false;
+                const outline::Role role = outline::ResolveRole(hints, &badRole);
+                if (badRole && warnedRoles.insert(si.role).second)
+                    std::cerr << "[OUTLINE WARNING] unknown role=" << si.role << " (ignored)" << std::endl;
+                si.outlineTarget = outline::ClassifyTarget(si.outline, role, hints.rigged) != outline::Kind::None;
+            }
+        }
         for (const auto& si : insts)
         {
             LoadedAsset& a = cache[si.path];
@@ -3179,7 +3207,7 @@ int main(int argc, char** argv)
                         const auto initial = static_cast<envfx::ChestState>(std::clamp(si.clip, 0, 3));
                         const double time = std::clamp(si.animFrac, 0.0f, 1.0f) * envfx::ClipDurations[static_cast<size_t>(initial)];
                         if (chests.Add(si.path, a.model, a.anims, a.animCount, sidecar->second,
-                            {si.x, si.y, si.z}, si.rotY, si.scale, si.outline != 0, initial, time)) continue;
+                            {si.x, si.y, si.z}, si.rotY, si.scale, si.outlineTarget, initial, time)) continue;
                     }
                 }
                 riggedInsts.push_back(si);
@@ -3214,6 +3242,7 @@ int main(int argc, char** argv)
                     sway = std::max(sway, surface.foliage.shape[1]);
             if (sway > 0.0f) maxTreeScale = std::max(maxTreeScale, si.scale);
             if (si.outline) batchKey += "#outline";
+            if (si.outlineTarget) batchKey += "#target";
             auto it = batchIdxMap.find(batchKey);
             if (it == batchIdxMap.end())
             {
@@ -3223,7 +3252,7 @@ int main(int argc, char** argv)
                 sb.asset = &a;
                 sb.surfaces = &surfaces;
                 sb.foliage = sway > 0.0f;
-                sb.treeAsset = outline::IsTreeAsset(fs::path(si.path).stem().string(), sb.foliage);
+                sb.outlineTarget = si.outlineTarget;
                 {
                     const std::string stem = fs::path(si.path).stem().string();
                     sb.vegetationPass = sb.foliage || stem.find("tree") != std::string::npos ||
@@ -3485,7 +3514,7 @@ int main(int argc, char** argv)
             {
                 if (ri == skipRigIdx) continue;
                 const auto& si = riggedInsts[ri];
-                if (mask && !si.outline) continue;
+                if (mask && !si.outlineTarget) continue;
                 LoadedAsset& a = cache[si.path];
                 int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
                 int fc = std::max(1, a.anims[cIdx].frameCount);
@@ -3935,14 +3964,14 @@ int main(int argc, char** argv)
         constexpr int kOutlineFilterMarginPx = 12;  // 輪郭の半径（最大 3 px）＋姿勢・投影の余裕
         constexpr size_t kOutlineMaxFilterRects = 4;
         const auto outlineTargetExists = [&]() {
-            if (std::any_of(riggedInsts.begin(), riggedInsts.end(), [](const SceneInst& si) { return si.outline != 0; })) return true;
+            if (std::any_of(riggedInsts.begin(), riggedInsts.end(), [](const SceneInst& si) { return si.outlineTarget; })) return true;
             if (hasChests)
             {
                 std::vector<std::pair<Vector3, float>> probe;
                 if (chests.OutlinedSpheres(probe) > 0) return true;
             }
             return std::any_of(staticBatches.begin(), staticBatches.end(),
-                               [](const StaticBatch& sb) { return sb.outline && !sb.treeAsset && !sb.allPacked.empty(); });
+                               [](const StaticBatch& sb) { return sb.outlineTarget && !sb.allPacked.empty(); });
         };
         const bool anyOutlineTarget = outlineTargetExists();
         const bool anyOutlineFlag = std::any_of(insts.begin(), insts.end(), [](const SceneInst& si) { return si.outline != 0; });
@@ -3965,7 +3994,7 @@ int main(int argc, char** argv)
             for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri)
             {
                 const auto& si = riggedInsts[ri];
-                if (ri == skipRigIdx || !si.outline) continue;
+                if (ri == skipRigIdx || !si.outlineTarget) continue;
                 const LoadedAsset& a = cache[si.path];
                 const Matrix full = MatrixMultiply(a.baseTransform, MatrixMultiply(MatrixMultiply(MatrixScale(si.scale, si.scale, si.scale),
                     MatrixRotateY(si.rotY * DEG2RAD)), MatrixTranslate(si.x, si.y, si.z)));
@@ -3980,7 +4009,7 @@ int main(int argc, char** argv)
             }
             for (const auto& sb : staticBatches)
             {
-                if (!sb.outline || sb.treeAsset) continue;
+                if (!sb.outlineTarget) continue;
                 for (size_t k = 0; k < sb.centers.size(); ++k) addSphere(sb.centers[k], sb.radii[k] + 0.3f);
             }
             std::vector<outline::PixelRect> planned = fullScreen ? std::vector<outline::PixelRect>{{0, 0, w, h}} :
@@ -4008,7 +4037,7 @@ int main(int argc, char** argv)
                 InstancedDrawPass pass;
                 for (auto& sb : staticBatches)
                 {
-                    if (!sb.outline || sb.treeAsset || sb.allPacked.empty()) continue;
+                    if (!sb.outlineTarget || sb.allPacked.empty()) continue;
                     if (!pass.shader) pass.Begin(shaders.outlineMaskInst);
                     const int one = 1;
                     rlSetUniform(shaders.outlineMaskInstSelectedLoc, &one, SHADER_UNIFORM_INT, 1);
@@ -5101,6 +5130,8 @@ int main(int argc, char** argv)
             if (outlineModeNow == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded) outlineTargets.Ensure(sceneRt);
             if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
             int outlineMaskCallsMax = 0, outlineFilterCallsMax = 0;
+            // D4: ウォームアップ後だけの回数（ウォームアップは全モードを一巡するので、通常フレームの値は別に持つ）
+            int outlineMaskCallsPost = 0, outlineFilterCallsPost = 0, outlineMaskCallsLast = 0, outlineFilterCallsLast = 0;
             bool caveMood = cliCaveMood;
             bool chestsOpened = false;
             bool uncappedFps = false;
@@ -5701,6 +5732,13 @@ int main(int argc, char** argv)
                     outlineTargetsFilter();
                     outlineMaskCallsMax = std::max(outlineMaskCallsMax, outlineTargets.maskCalls);
                     outlineFilterCallsMax = std::max(outlineFilterCallsMax, outlineTargets.filterCalls);
+                    if (!warming)
+                    {
+                        outlineMaskCallsPost = std::max(outlineMaskCallsPost, outlineTargets.maskCalls);
+                        outlineFilterCallsPost = std::max(outlineFilterCallsPost, outlineTargets.filterCalls);
+                        outlineMaskCallsLast = outlineTargets.maskCalls;
+                        outlineFilterCallsLast = outlineTargets.filterCalls;
+                    }
                 }
                 else if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag && outlineLegacyReady)
                 {
@@ -5709,6 +5747,13 @@ int main(int argc, char** argv)
                     compositeSceneOutline(nullptr, liveCam, zNear, zFar, skipRig, &outlineLegacyCache, &riggedInsts, animT, &legacyCalls);
                     outlineMaskCallsMax = std::max(outlineMaskCallsMax, legacyCalls);
                     outlineFilterCallsMax = std::max(outlineFilterCallsMax, 1);
+                    if (!warming)
+                    {
+                        outlineMaskCallsPost = std::max(outlineMaskCallsPost, legacyCalls);
+                        outlineFilterCallsPost = std::max(outlineFilterCallsPost, 1);
+                        outlineMaskCallsLast = legacyCalls;
+                        outlineFilterCallsLast = 1;
+                    }
                 }
 
                 static const char* kCamLabels[3] = { "QUARTER (Ortho)", "TPS (Follow)", "FPS (Eye-Level)" };
@@ -5894,6 +5939,8 @@ int main(int argc, char** argv)
                     {"outline_mode", outline::ModeName(outlineModeNow), true}, {"outline_start_mode", outline::ModeName(savedOutlineMode), true},
                     {"outline_targets_exist", anyOutlineTarget ? "true" : "false"},
                     {"outline_mask_calls", numStr(outlineMaskCallsMax)}, {"outline_filter_calls", numStr(outlineFilterCallsMax)},
+                    {"outline_mask_calls_post_warmup", numStr(outlineMaskCallsPost)}, {"outline_filter_calls_post_warmup", numStr(outlineFilterCallsPost)},
+                    {"outline_mask_calls_last", numStr(outlineMaskCallsLast)}, {"outline_filter_calls_last", numStr(outlineFilterCallsLast)},
                     {"trace", pacingCfg.reportPath.generic_u8string(), true}};
                 report.groups = {
                     {"pace_config", {{"preset", pacingCfg.preset == pacing::Preset::Product ? "product" : (pacingCfg.preset == pacing::Preset::Legacy ? "legacy" : "uncapped"), true},
