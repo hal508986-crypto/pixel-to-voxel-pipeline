@@ -31,7 +31,7 @@ def capture_review():
     differences = {}
     for name, (scene_id, ortho, target) in VIEWS.items():
         scene = (OUT if name == "pine" else SCENES) / f"{scene_id}.scene"
-        opts = ("--ortho", ortho, "--cam-target", target, "--shadow", "--scene-outline")
+        opts = ("--ortho", ortho, "--cam-target", target, "--shadow", "--scene-outline", "--outline-mode", "legacy")
         if name == "pine":
             opts += ("--cam-pitch", 21)
         if name == "close":

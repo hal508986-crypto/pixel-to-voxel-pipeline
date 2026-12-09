@@ -38,6 +38,23 @@ LEGACY_CASES = (("field30_o23_outline_legacy", SCENE_OUTLINE30, 1, ("--ortho", 2
 COMMON = ("--shadow", "--dof", 2, "--haze")
 
 
+def hero_scene(name, pos=None, clip=0, frac=0.0):
+    """main の e5a シーンのヒーロー（ibuki）の位置・クリップ・アニメ位相を変えた一時シーンを OUT に作る。--clip は scene の --out 経路では効かないため、シーンの列で指定する。"""
+    out = []
+    for line in SCENE_FIELD30.read_text(encoding="utf-8").splitlines():
+        if "ibuki" in line and not line.startswith("#"):
+            p = line.split()
+            if pos:
+                p[1], p[3] = f"{pos[0]:.3f}", f"{pos[1]:.3f}"
+            p[7], p[8] = str(clip), f"{frac:.3f}"
+            line = " ".join(p)
+        out.append(line)
+    OUT.mkdir(parents=True, exist_ok=True)
+    path = OUT / f"{name}.scene"
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return path
+
+
 def capture(exe, scene, enabled, args, out, time=0.91):
     out.parent.mkdir(parents=True, exist_ok=True)
     run_viewer(exe, scene, enabled, *args, "--out", out, time=time)
@@ -75,18 +92,26 @@ def regression(base_exe):
 # 目視ケース: (名前, シーン, envfx, 引数, 備考)
 VISUAL_CASES = (
     ("hero_o5_idle", SCENE_FIELD30, 0, ("--ortho", 5, "--cam-target", "14,0.7,14"), "対象（ヒーロー）に輪郭が付く"),
-    ("hero_o5_attack_peak", SCENE_FIELD30, 0, ("--ortho", 5, "--cam-target", "14,0.7,14", "--clip", 2, "--anim-frac", 0.5), "攻撃のピークの姿勢（武器が矩形の端で切れない）"),
+    ("hero_o5_attack_peak", hero_scene("hero_attack", clip=2, frac=0.5), 0, ("--ortho", 5, "--cam-target", "14,0.7,14"), "攻撃のピークの姿勢（武器が矩形の端で切れない）"),
     ("hero_o5_vfx", SCENE_FIELD30, 0, ("--ortho", 5, "--cam-target", "14,0.7,14", "--vfx", "fire", "--vfx-frac", 0.5), "VFX（手前の粒子）で穴が開いて黒いドットにならない"),
     ("field30_o23_all", SCENE_FIELD30, 1, ("--ortho", 23, "--cam-target", "14.5,0.7,14.5"), "全景。地形・木に輪郭が付かない"),
     ("field30_o16_envfx", SCENE_FIELD30, 1, ("--ortho", 16, "--cam-target", "14,0.7,14"), "E5a 植生 FX ON（風で揺れる木）"),
     ("combo_o16", SCENE_COMBO, 1, ("--ortho", 16, "--cam-target", "30,0.7,13"), "複合シーン"),
     ("hero_tps", SCENE_FIELD30, 0, ("--cam-mode", "tps"), "透視投影（TPS）"),
+    ("hero_tps_attack", hero_scene("hero_attack", clip=2, frac=0.5), 0, ("--cam-mode", "tps"), "透視投影 + 攻撃ピーク"),
+)
+
+# 追加の目視ケース（hero_behind_tree*.scene は main の e5a シーンのヒーローを手前の木の裏へ動かした一時シーン。occlusion の確認）
+EXTRA_CASES = (
+    ("hero_behind_tree_o5", hero_scene("hero_behind_tree", (16.3, 14.3)), 1, ("--ortho", 5, "--cam-target", "16.6,0.7,14.6"), "手前の木の裏にヒーロー: 隠れた部分に輪郭が出ない"),
+    ("hero_behind_tree2_o5", hero_scene("hero_behind_tree2", (16.0, 14.6)), 1, ("--ortho", 5, "--cam-target", "16.4,0.7,14.8"), "同上（位置違い）"),
+    ("flagged_trees_o16", SCENE_OUTLINE30, 1, ("--ortho", 16, "--cam-target", "14,0.7,14"), "木 93 本にも outline フラグが付いたシーン: targets は木に輪郭を付けない（legacy は付ける）"),
 )
 
 
 def visual():
     report = {}
-    for name, scene, enabled, args, note in VISUAL_CASES:
+    for name, scene, enabled, args, note in (*VISUAL_CASES, *EXTRA_CASES):
         shots = {}
         for mode in ("legacy", "targets", "off"):
             extra = ("--scene-outline", "--outline-mode", mode) if mode != "off" else ()

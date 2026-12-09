@@ -97,7 +97,7 @@ def _shot(viewer, scene, name, *, enabled=True, ortho, target=None, outline=Fals
     if quality:
         args += ["--envfx-quality", quality]
     if outline:
-        args.append("--scene-outline")
+        args.extend(("--scene-outline", "--outline-mode", "legacy"))
     dst = VISUAL_DIR / f"{name}.png"
     e1.run_viewer(viewer, scene, enabled, *args, "--out", dst, time=time, cave=cave)
     if not dst.is_file():
@@ -115,7 +115,7 @@ def _sequence(viewer, scene, name, **opts):
     args = ["--ortho", opts["ortho"], "--cam-target", opts["target"],
             "--capture-seq", 40, "--capture-fps", 8, "--capture-start", 0.0, "--out-dir", directory]
     if opts.get("outline"):
-        args.append("--scene-outline")
+        args.extend(("--scene-outline", "--outline-mode", "legacy"))
     e1.run_viewer(viewer, scene, True, *args, time=-1, cave=opts.get("cave", False), timeout=300)
     count = len(list(directory.glob("*.png")))
     if count != 40:

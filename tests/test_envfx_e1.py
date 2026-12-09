@@ -216,7 +216,7 @@ def test_scene_outline_capture(viewer, generated_assets, output_dir):
     scene = build_scenes()["showcase_close"]
     plain, outlined = output_dir / "plain.png", output_dir / "outlined.png"
     run_viewer(viewer, scene, False, "--out", plain)
-    run_viewer(viewer, scene, False, "--scene-outline", "--out", outlined)
+    run_viewer(viewer, scene, False, "--scene-outline", "--outline-mode", "legacy", "--out", outlined)
     with Image.open(plain) as before, Image.open(outlined) as after:
         rgb = np.asarray(after.convert("RGB"))
         changed = np.any(rgb != np.asarray(before.convert("RGB")), axis=2)

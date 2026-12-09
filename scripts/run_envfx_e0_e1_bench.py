@@ -123,7 +123,7 @@ def run_viewer(viewer, scene, enabled, *args, time=FIXED_TIME, cave=False, timeo
 def _capture_pair(viewer, scenes, output, capture, time=FIXED_TIME):
     options = ["--ortho", capture.ortho]
     if capture.outline:
-        options.append("--scene-outline")
+        options.extend(("--scene-outline", "--outline-mode", "legacy"))
     if capture.target:
         options.extend(("--cam-target", capture.target))
     for enabled in (False, True):

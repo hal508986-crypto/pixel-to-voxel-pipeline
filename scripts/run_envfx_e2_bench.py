@@ -120,7 +120,7 @@ def _shot(viewer, scene, dst, *, enabled, script=None, t, ortho=CLOSE_ORTHO, tar
     if target:
         args += ["--cam-target", target]
     if outline:
-        args.append("--scene-outline")
+        args.extend(("--scene-outline", "--outline-mode", "legacy"))
     if script:
         args += ["--chest-script", script]
     if path:

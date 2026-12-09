@@ -117,7 +117,7 @@ def test_water_matches_cave_lighting(tmp_path):
     from capture_envfx_e4_review import outlined
 
     scene = outlined(build_scenes(tmp_path)["water_connections"], "water_art_cave")
-    camera = ("--ortho", 24, "--scene-outline")
+    camera = ("--ortho", 24, "--scene-outline", "--outline-mode", "legacy")
     day = still(tmp_path, scene, "day", *camera, enabled=False).astype(np.int16)
     off = still(tmp_path, scene, "off", *camera, enabled=False, cave=True)
     on = still(tmp_path, scene, "on", *camera, cave=True)
@@ -245,7 +245,7 @@ def midrange_pair(tmp_path, name, ortho):
     else:
         scene = outlined(build_scenes(tmp_path)["water_connections"], "water_art_midrange")
         camera = ("--ortho", ortho)
-        flags = ("--scene-outline",)
+        flags = ("--scene-outline", "--outline-mode", "legacy",)
     off = still(tmp_path, scene, f"{name}{ortho}_off", *camera, *flags, enabled=False)
     on = still(tmp_path, scene, f"{name}{ortho}_on", *camera, *flags)
     return off, on

@@ -35,7 +35,7 @@ EXTRA_CASES = {
 def capture(viewer, scene, enabled, ortho, target, cave, out, outline=False):
     args = ["--ortho", ortho, "--cam-target", target, "--shadow", "--dof", 2, "--haze", "--out", out]
     if outline:
-        args.insert(0, "--scene-outline")
+        args[0:0] = ["--scene-outline", "--outline-mode", "legacy"]
     run_viewer(viewer, scene, enabled, *args, time=0.91, cave=cave)
     with Image.open(out) as image:
         return np.array(image.convert("RGB"))

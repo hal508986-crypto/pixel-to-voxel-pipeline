@@ -177,7 +177,7 @@ def test_foliage_static_rgb(assets, tmp_path, strength, enabled):
     images = []
     for idx, scene in enumerate((old, new)):
         output = tmp_path / f"{idx}.png"
-        run_viewer(VIEWERS["dgpu"], scene, enabled, "--shadow", "--scene-outline",
+        run_viewer(VIEWERS["dgpu"], scene, enabled, "--shadow", "--scene-outline", "--outline-mode", "legacy",
                    "--ortho", "5", "--wind-speed", strength, "--out", output, time=0.75)
         images.append(np.array(Image.open(output).convert("RGB")))
     assert np.array_equal(*images)
@@ -212,7 +212,7 @@ def test_strong_wind_moves_crown_outline_and_shadow(assets, tmp_path):
         for time in (0.0, 1.0):
             output = tmp_path / f"{shadow}_{time}.png"
             flags = ("--shadow",) if shadow else ()
-            result = run_viewer(VIEWERS["dgpu"], scene, True, "--scene-outline", *flags,
+            result = run_viewer(VIEWERS["dgpu"], scene, True, "--scene-outline", "--outline-mode", "legacy", *flags,
                                 "--ortho", "4.4", "--cam-target", "0.8,0.85,0.95",
                                 "--wind-speed", "8", "--out", output, time=time)
             assert b"invalid foliage TEXCOORD_1" not in result.stderr
@@ -234,7 +234,7 @@ def test_field_has_visible_wind(assets, tmp_path, quality):
     for speed in (0, 4):
         output = tmp_path / f"{speed}.png"
         run_viewer(VIEWERS["dgpu"], scene, True, "--wind-speed", speed, "--ortho", 23,
-                   "--envfx-quality", quality, "--shadow", "--scene-outline", "--out", output, time=0.91)
+                   "--envfx-quality", quality, "--shadow", "--scene-outline", "--outline-mode", "legacy", "--out", output, time=0.91)
         with Image.open(output) as image:
             images.append(np.array(image.convert("RGB")))
     assert np.any(images[0] != images[1])
@@ -249,7 +249,7 @@ def test_wind_face_cull_matches_full_mesh(assets, tmp_path, yaw, pitch):
             folder = tmp_path / f"{quality}_{mode}"
             result = run_viewer(VIEWERS["dgpu"], scene, True, "--wind-speed", 8, "--ortho", 4.4,
                                 "--cam-target", "0.8,0.85,0.95", "--cam-yaw", yaw, "--cam-pitch", pitch,
-                                "--shadow", "--scene-outline", "--envfx-quality", quality, "--bench-mode", mode,
+                                "--shadow", "--scene-outline", "--outline-mode", "legacy", "--envfx-quality", quality, "--bench-mode", mode,
                                 "--capture-seq", 24, "--capture-fps", 6, "--out-dir", folder, time=-1)
             counts.append(int(re.search(rb"submitted_tris=(\d+)/", result.stdout)[1]))
         assert counts[0] < counts[1]

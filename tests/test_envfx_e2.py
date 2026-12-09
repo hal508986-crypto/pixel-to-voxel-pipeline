@@ -111,7 +111,7 @@ def test_capture_seek_and_rapid_interrupts_are_frame_rate_independent(tmp_path, 
     ])
     commands = tmp_path / "script.json"
     commands.write_text(json.dumps(sequence), encoding="utf-8")
-    common = ["--chest-script", commands, "--scene-outline", "--ortho", 4]
+    common = ["--chest-script", commands, "--scene-outline", "--outline-mode", "legacy", "--ortho", 4]
     images = []
     for fps in (30, 60, 144):
         directory = tmp_path / str(fps)

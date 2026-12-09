@@ -41,7 +41,7 @@ def shot(name, scene, text, *, enabled=True, ortho, target=None, quality=None, o
         if value is not None:
             args += [flag, value]
     if outline:
-        args.append("--scene-outline")
+        args.extend(("--scene-outline", "--outline-mode", "legacy"))
     dst = REVIEW / f"{name}.png"
     e1.run_viewer(e1.VIEWERS["igpu"], scene, enabled, *args, "--out", dst, time=time, cave=cave)
     if not dst.is_file():
@@ -71,7 +71,7 @@ def sequence(name, scene, text, *, ortho, target, outline=False, pitch=None, yaw
     if yaw is not None:
         args += ["--cam-yaw", yaw]
     if outline:
-        args.append("--scene-outline")
+        args.extend(("--scene-outline", "--outline-mode", "legacy"))
     e1.run_viewer(e1.VIEWERS["igpu"], scene, True, *args, time=-1, timeout=600)
     frames = sorted(directory.glob("frame_*.png"))
     if len(frames) != count:
