@@ -1,10 +1,11 @@
 """E5b-S Step 0（D2: 輪郭の対象をアセットの役割で判定）の画素検査。--out のキャプチャ経路で、
 基準 exe（E5b-S の前 = HEAD 644b906 のソースからビルドしたもの）と、新しい exe（viewer/build）を比べる。
 
+  shadow : 影の最適化（cull = 既定）が、基準 exe と画素一致であること（--shadow 付き。ortho 7 / 16 / 23・ユニット・TPS・攻撃ピーク）
   d2 : フラグ付きの川タイル・洞窟の橋・名前に tree を含まない木で、新しい targets の輪郭が 0 画素になること。
        ヒーロー・宝箱には付くこと（基準 exe の targets と画素一致）。木の裏の遮蔽が変わらないこと。
 
-使い方: python scripts/check_envfx_e5bs_pixels.py d2 [--base-exe path]
+使い方: python scripts/check_envfx_e5bs_pixels.py d2|shadow [--base-exe path]
 """
 
 import argparse
@@ -145,14 +146,63 @@ def d2():
     return report
 
 
+def shadow_cases():
+    units = SCENES / "units_60x60_e5bs.scene"
+    field60 = SCENES / "field_60x60_envfx_e5b0.scene"
+    combo = SCENES / "combo_envfx_e5b0.scene"
+    field30 = SCENES / "field_30x30_envfx_e5a.scene"
+    hero_attack = OUT / "shadow_hero_attack.scene"
+    lines = []
+    for line in field30.read_text(encoding="utf-8").splitlines():
+        if "ibuki" in line and not line.startswith("#"):
+            p = line.split()
+            p[7], p[8] = "2", "0.500"
+            line = " ".join(p)
+        lines.append(line)
+    OUT.mkdir(parents=True, exist_ok=True)
+    hero_attack.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cases = []
+    for ortho in (7, 16, 23):
+        cases.append((f"units_o{ortho}", units, 0, ("--ortho", ortho, "--cam-target", "22,0.7,26")))
+    cases += [("units_o7_offset", units, 0, ("--ortho", 7, "--cam-target", "19,0.7,24")),
+              ("units_o7_edge", units, 0, ("--ortho", 7, "--cam-target", "26,0.7,29")),
+              ("field60_o7", field60, 0, ("--ortho", 7, "--cam-target", "29.5,0.7,29.5")),
+              ("field60_o16", field60, 0, ("--ortho", 16, "--cam-target", "29.5,0.7,29.5")),
+              ("field60_o23", field60, 0, ("--ortho", 23, "--cam-target", "29.5,0.7,29.5")),
+              ("field60_o7_corner", field60, 0, ("--ortho", 7, "--cam-target", "6,0.7,6")),
+              ("combo_o16_envfx", combo, 1, ("--ortho", 16, "--cam-target", "30,0.7,13")),
+              ("combo_o7_envfx", combo, 1, ("--ortho", 7, "--cam-target", "30,0.7,13")),
+              ("hero_attack_o5", hero_attack, 0, ("--ortho", 5, "--cam-target", "14,0.7,14")),
+              ("units_tps", units, 0, ("--cam-mode", "tps")),
+              ("field30_tps", field30, 0, ("--cam-mode", "tps")),
+              ("field30_fps", field30, 0, ("--cam-mode", "fps"))]
+    return cases
+
+
+def shadow():
+    report = {}
+    for name, scene, envfx, a in shadow_cases():
+        base = capture(BASE, scene, envfx, (*a, *COMMON), OUT / "shadow" / f"{name}_base.png")
+        new = capture(NEW, scene, envfx, (*a, *COMMON), OUT / "shadow" / f"{name}_new.png")
+        off = capture(NEW, scene, envfx, ("--shadow-opt", "none", *a, *COMMON), OUT / "shadow" / f"{name}_noopt.png")
+        report[name] = dict(pixels=int(base.shape[0] * base.shape[1]), new_vs_base=differing(new, base), noopt_vs_base=differing(off, base))
+        print(name, report[name], flush=True)
+        if report[name]["new_vs_base"]:
+            diff = np.zeros_like(new)
+            diff[np.any(new != base, axis=-1)] = (255, 0, 0)
+            Image.fromarray(np.concatenate([base, new, diff], axis=1)).save(OUT / "shadow" / f"{name}_DIFF.png")
+    (OUT / "shadow.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
 def main():
     global BASE
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("d2",))
+    parser.add_argument("command", choices=("d2", "shadow"))
     parser.add_argument("--base-exe", default=str(BASE))
     args = parser.parse_args()
     BASE = args.base_exe
-    d2()
+    d2() if args.command == "d2" else shadow()
 
 
 if __name__ == "__main__":

@@ -62,3 +62,14 @@ def test_unit_glbs_exist():
         assert (ROOT / path).is_file(), path
     for path in sc.CHESTS:
         assert (ROOT / path).is_file(), path
+
+
+def test_cost_scenes_have_the_expected_counts_and_classes():
+    for name, (unit_list, chest_list) in sc.COST_SCENES.items():
+        rows = sc.parse_scene(sc.unit_scene_lines(_lines(), unit_list, chest_list))
+        units = [p for p in rows if any(p[0] == u for u, _ in sc.UNITS)]
+        chests = [p for p in rows if p[0] in sc.CHESTS]
+        assert len(units) == len(unit_list) and len(chests) == len(chest_list), name
+        assert all(p[6] == "1" for p in units + chests)
+    assert {c for _, c in sc.class_units("hero")} == {"hero"} and {c for _, c in sc.class_units("mass")} == {"mass"}
+    assert len(sc.class_units("hero")) == 12 and len(sc.class_units("mass")) == 12

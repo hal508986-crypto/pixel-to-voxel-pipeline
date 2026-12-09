@@ -10,6 +10,7 @@
 #include "envfx_bench.h"
 #include "frame_pacing.h"
 #include "outline_targets.h"
+#include "shadow_cull.h"
 #include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
@@ -1658,6 +1659,9 @@ int main(int argc, char** argv)
     outline::Mode cliOutlineMode = outline::DefaultMode(); // E5b-O: --outline-mode targets|legacy|off（既定 targets）
     bool cliOutlineAb = false;                              // ベンチ専用: --bench-outline-ab A,B（ABBA の条件 A / B の輪郭モード）
     outline::Mode cliOutlineAbA = outline::Mode::Off, cliOutlineAbB = outline::Mode::Targets;
+    shadowcull::Options cliShadowOpt = shadowcull::DefaultOptions(); // E5b-S: --shadow-opt none|all|cull（影の最適化。画質を変えないものだけ）
+    bool cliShadowAb = false;                               // ベンチ専用: --bench-shadow-ab A,B（ABBA の条件 A / B の影オプション）
+    shadowcull::Options cliShadowAbA, cliShadowAbB;
     int cliDofLevel = 0;
     bool cliHaze = false;
     float cliVfxFrac = 0.50f;
@@ -1742,6 +1746,23 @@ int main(int argc, char** argv)
             }
             cliOutlineAb = true;
         }
+        else if (arg == "--shadow-opt" && i + 1 < argc)
+        {
+            if (!shadowcull::ParseOptions(argv[++i], cliShadowOpt))
+            {
+                std::cerr << "[ERROR] invalid value for --shadow-opt (none|all|cull)\n";
+                return 1;
+            }
+        }
+        else if (arg == "--bench-shadow-ab" && i + 1 < argc)
+        {
+            if (!shadowcull::ParseOptionsPair(argv[++i], cliShadowAbA, cliShadowAbB))
+            {
+                std::cerr << "[ERROR] invalid value for --bench-shadow-ab (e.g. base,cull)\n";
+                return 1;
+            }
+            cliShadowAb = true;
+        }
         else if (arg == "--dof" && i + 1 < argc) cliDofLevel = std::clamp(std::stoi(argv[++i]), 0, 3);
         else if (arg == "--haze") cliHaze = true;
         else if (arg == "--vfx-frac" && i + 1 < argc) cliVfxFrac = std::clamp(std::stof(argv[++i]), 0.0f, 1.0f);
@@ -1770,7 +1791,7 @@ int main(int argc, char** argv)
         return 1;
     }
     if (envOptions.abbaBlocks > 0 && (!envOptions.bench || envOptions.windAB || envOptions.segmentFrames <= envOptions.discardFrames ||
-        (!envOptions.abbaSame && !cliOutlineAb && (!envOptions.enabled || envOptions.windSpeed == 0))))
+        (!envOptions.abbaSame && !cliOutlineAb && !cliShadowAb && (!envOptions.enabled || envOptions.windSpeed == 0))))
     {
         std::cerr << "[ERROR] --bench-abba requires --envfx-bench, active wind (or --bench-aa / --bench-outline-ab), no --bench-wind-ab, and segment frames > discard\n";
         return 1;
@@ -3749,6 +3770,53 @@ int main(int argc, char** argv)
             for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri) heroUnitIndices.push_back(ri);
         }
 
+        // ======== E5b-S 影パスの最適化（画質を変えない）========
+        // cull: 影が画面に届かない caster（光の方向へ地面まで伸ばした影が、カメラの見える範囲と交わらない物）を影パスから外す。
+        //       光の視錐台（shadowSpan の正方形）に入っていても、その影が画面に映らないなら影の深度は結果に影響しない。
+        shadowcull::Options shadowOpts = cliShadowOpt;   // 今のフレームの設定（ベンチの A/B では条件ごとに差し替える）
+        struct ShadowStats   // 1 回の影パスの内訳（計測用）。static = 静的バッチ、rigged = 骨付き（ユニット）
+        {
+            long long staticTotal = 0, staticInLightBox = 0, staticDrawn = 0;
+            long long riggedTotal = 0, riggedDrawn = 0;
+        } shadowStats;
+        shadowcull::ViewVolume shadowView;
+        bool shadowViewValid = false;
+        float shadowGroundY = -1.0f;
+        {   // 地面の高さ: シーンで最も低い面（配置の y + 資産の最も低い頂点 × スケール）より少し下。受け手はこれより下に無い。
+            float lowest = 1e9f;
+            for (const auto& si : insts)
+            {
+                const BoundingBox box = GetModelBoundingBox(cache.at(si.path).model);
+                lowest = std::min(lowest, si.y + std::min(0.0f, box.min.y) * si.scale);
+            }
+            shadowGroundY = (lowest > 1e8f ? 0.0f : lowest) - 0.25f;
+        }
+        const auto setShadowView = [&](const Camera3D& viewCam) {
+            shadowViewValid = true;
+            if (viewCam.projection == CAMERA_ORTHOGRAPHIC)
+            {
+                const OrthoFrustum f = OrthoFrustum::FromCamera(viewCam, screenW, screenH);
+                shadowView.kind = shadowcull::ViewVolume::Kind::Ortho;
+                shadowView.origin = {f.origin.x, f.origin.y, f.origin.z};
+                shadowView.right = {f.right.x, f.right.y, f.right.z};
+                shadowView.up = {f.up.x, f.up.y, f.up.z};
+                shadowView.halfW = f.halfW;
+                shadowView.halfH = f.halfH;
+            }
+            else
+            {   // 透視: 左右・上下の 4 平面（奥行きは無限として扱う。保守側）
+                const Matrix proj = MatrixPerspective(viewCam.fovy * DEG2RAD, static_cast<double>(screenW) / screenH, 0.05, 1000.0);
+                const CameraFrustum f = CameraFrustum::FromViewProj(MatrixMultiply(GetCameraMatrix(viewCam), proj));
+                shadowView.kind = shadowcull::ViewVolume::Kind::Planes;
+                shadowView.planeCount = 4;
+                for (int i = 0; i < 4; ++i) shadowView.planes[static_cast<size_t>(i)] = {f.planes[i].x, f.planes[i].y, f.planes[i].z, f.planes[i].w};
+            }
+        };
+        const auto shadowSweepNeeded = [&](Vector3 center, float radius) {
+            const Vector3 l = Vector3Normalize(shaders.lightDirUnit);
+            return shadowcull::ShadowReachesView(shadowView, {center.x, center.y, center.z}, radius, {l.x, l.y, l.z}, shadowGroundY, 80.0f);
+        };
+
         auto drawStaticShadowBatches = [&](const Camera3D& lcam, const OrthoFrustum& lfr,
                                            envfx::DrawCounts* counts, long long& tris) {
             InstancedDrawPass pass;
@@ -3759,15 +3827,18 @@ int main(int argc, char** argv)
 
                 sb.visibleScratch.clear();
                 if (sb.visibleScratch.capacity() < sb.allPacked.size()) sb.visibleScratch.reserve(sb.allPacked.size());
+                const bool sweep = shadowOpts.cull && shadowViewValid;
+                shadowStats.staticTotal += totalInBatch;
                 for (int k = 0; k < totalInBatch; ++k)
                 {
-                    if (lfr.IntersectsSphere(sb.centers[k], sb.radii[k]))
-                    {
-                        sb.visibleScratch.push_back(sb.allPacked[k]);
-                    }
+                    if (!lfr.IntersectsSphere(sb.centers[k], sb.radii[k])) continue;
+                    ++shadowStats.staticInLightBox;
+                    if (sweep && !shadowSweepNeeded(sb.centers[k], sb.radii[k])) continue;
+                    sb.visibleScratch.push_back(sb.allPacked[k]);
                 }
                 int drawCount = static_cast<int>(sb.visibleScratch.size());
                 if (drawCount <= 0) continue;
+                shadowStats.staticDrawn += drawCount;
                 const PersistentInstanceBuffer* useBuf = &sb.fullBuf;
                 if (drawCount < totalInBatch)
                 {
@@ -3813,6 +3884,7 @@ int main(int argc, char** argv)
                                     envfx::DrawCounts* counts = nullptr, long long* triangles = nullptr) {
             if (!shadowMap.target.loaded) return;
             long long tris = 0;
+            shadowStats = {};
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
             Camera3D lcam = shadowMap.BuildLightCamera(focusCenter, shaders.lightDirUnit, shadowSpan);
             OrthoFrustum lfr = OrthoFrustum::FromCamera(lcam, shadowMap.size, shadowMap.size);
@@ -3837,18 +3909,28 @@ int main(int argc, char** argv)
             SetShaderValue(shaders.shadowDepthSkin, shaders.shadowSkinUseLoc, &skinOn, SHADER_UNIFORM_INT);
             for (const auto& si : riggedInsts)
             {
+                if (shadowOpts.skipShadowRigs) break;   // 診断（ベンチ専用）
                 LoadedAsset& a = cache[si.path];
+                ++shadowStats.riggedTotal;
+                Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
+                Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
+                Matrix tr = MatrixTranslate(si.x, si.y, si.z);
+                Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
+                Matrix full = MatrixMultiply(a.baseTransform, world);
+                if (shadowOpts.cull)
+                {   // 攻撃などで基本姿勢の外へ出るので、輪郭の矩形と同じ余裕（1.75 倍 + 0.4 m）を取った外接球で判定する。
+                    const Vector3 center = Vector3Transform(a.localCenter, full);
+                    const float radius = a.boundingRadius * si.scale * 1.75f + 0.4f;
+                    if (!lfr.IntersectsSphere(center, radius)) continue;
+                    if (shadowViewValid && !shadowSweepNeeded(center, radius)) continue;
+                }
+                ++shadowStats.riggedDrawn;
                 int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
                 int fc = std::max(1, a.anims[cIdx].frameCount);
                 int fr = (animTimeSec >= 0.0f)
                     ? (static_cast<int>(animTimeSec * 60.0f) % fc)
                     : std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
                 UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
-                Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
-                Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
-                Matrix tr = MatrixTranslate(si.x, si.y, si.z);
-                Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
-                Matrix full = MatrixMultiply(a.baseTransform, world);
                 for (int m = 0; m < a.model.meshCount; ++m)
                 {
                     Material mat = a.model.materials[a.model.meshMaterial[m]];
@@ -3863,6 +3945,7 @@ int main(int argc, char** argv)
             rlColorMask(true, true, true, true);
             EndTextureMode();
             if (triangles) *triangles = tris;
+            shadowViewValid = false;  // ビューは呼び出しごとに setShadowView で渡す（古いカメラのまま次の呼び出しで間引かない）
         };
 
         auto presentSceneWithDoF = [&](const DepthRenderTarget& srcRt, const Camera3D& activeCam, Vector3 focusWorld, int dofLvl, bool hazeOn, float zNear, float zFar, float overrideFocusDistM = -1.0f) {
@@ -4174,6 +4257,7 @@ int main(int argc, char** argv)
                 long long tris = 0, shadowTris = 0;
             };
             std::array<WindSample, 2> windSamples;
+            std::array<decltype(shadowStats), 2> shadowStatsByCond{};  // 条件 A / B ごとの、最後の測定フレームの影パスの内訳
             timer.split = envOptions.windAB;
             // フレームごとの記録。ループ中はメモリへ積むだけで、ファイル I/O はループの後に行う。
             struct TraceRow
@@ -4222,9 +4306,10 @@ int main(int argc, char** argv)
                     row.keep = 1;
                 }
                 const size_t windOn = envOptions.windAB ? static_cast<size_t>(frame % 2) : (row.cond == 'B' ? 1 : 0);
-                const bool windEnabled = cliOutlineAb ? true :  // 輪郭の A/B 比較では、風は両条件で ON（輪郭だけを変える）
+                const bool windEnabled = (cliOutlineAb || cliShadowAb) ? true :  // 輪郭の A/B 比較では、風は両条件で ON（輪郭だけを変える）
                     abba ? (row.cond == 'B' && !envOptions.abbaSame) : (!envOptions.windAB || windOn != 0);
                 const outline::Mode frameMode = benchOutline ? benchModeFor(row.cond) : outline::Mode::Off;
+                shadowOpts = cliShadowAb ? (row.cond == 'B' ? cliShadowAbB : cliShadowAbA) : cliShadowOpt;
                 hookTargets = frameMode == outline::Mode::Targets && post;
                 hookTargetsMaskCalls = 0;
                 cpuSections = {};
@@ -4257,7 +4342,9 @@ int main(int argc, char** argv)
                 if (shadows)
                 {
                     const float span = cliCamMode == 0 ? std::clamp(benchCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
+                    setShadowView(benchCam);
                     renderShadowPass(cliCamMode == 0 ? benchCam.target : foot, span, -1.0f, &counts, &shadowTris);
+                    if (measure) shadowStatsByCond[row.cond == 'B' ? 1 : 0] = shadowStats;
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
                     envfx::PassDone(envfx::PassShadow);
                 }
@@ -4272,7 +4359,7 @@ int main(int argc, char** argv)
                 // full_fx は対話ビューと同じく、全カメラで視錐台カリングを使う（対話ループは useCulling が既定で ON）。
                 drawStaticBatches(benchCam, (cliCamMode != 0 || fullFx) ? &frustum : nullptr, faceCull, dc, visible, tris, &counts);
                 const int staticDc = dc;
-                drawRiggedInsts(-1.0f, dc, visible, tris, skipRig);
+                if (!shadowOpts.skipMainRigs) drawRiggedInsts(-1.0f, dc, visible, tris, skipRig);
                 envfx::PassDone(envfx::PassUnits);
                 counts.rigged = dc - staticDc;
                 if (hasEffects) drawChestFrame(benchCam, frustum, true, chestFrameTime(frame - envOptions.warmup),
@@ -4549,6 +4636,24 @@ int main(int argc, char** argv)
                     {"outline_ab", cliOutlineAb ? std::string(outline::ModeName(cliOutlineAbA)) + "," + outline::ModeName(cliOutlineAbB) : std::string(), true},
                     {"outline_targets_exist", anyOutlineTarget ? "true" : "false"},
                     {"trace", envOptions.tracePath.generic_u8string(), true}});
+                {
+                    const auto stat = [&](const char* key, size_t cond, long long value) { return Report::Field{std::string(key) + (cond ? "_b" : "_a"), num(value)}; };
+                    Report::Fields shadowFields{
+                        {"shadow_opt_a", shadowcull::OptionsName(cliShadowAb ? cliShadowAbA : cliShadowOpt), true},
+                        {"shadow_opt_b", shadowcull::OptionsName(cliShadowAb ? cliShadowAbB : cliShadowOpt), true},
+                        {"shadow_ab", cliShadowAb ? "true" : "false"},
+                        {"ground_y", num(shadowGroundY)}};
+                    for (size_t c = 0; c < 2; ++c)
+                    {
+                        const auto& st = shadowStatsByCond[c];
+                        shadowFields.push_back(stat("static_total", c, st.staticTotal));
+                        shadowFields.push_back(stat("static_in_light_box", c, st.staticInLightBox));
+                        shadowFields.push_back(stat("static_drawn", c, st.staticDrawn));
+                        shadowFields.push_back(stat("rigged_total", c, st.riggedTotal));
+                        shadowFields.push_back(stat("rigged_drawn", c, st.riggedDrawn));
+                    }
+                    report.groups.emplace_back("shadow_opt", std::move(shadowFields));
+                }
                 report.groups.emplace_back("gl_info", Report::Fields{
                     {"glsl_version", GetViewerGlString(0x8B8C), true}, {"timestamp_bits", num(passTimer.counterBits)},
                     {"refresh_hz", num(GetMonitorRefreshRate(GetCurrentMonitor()))}});
@@ -4957,7 +5062,11 @@ int main(int argc, char** argv)
                 if (cliShadow)
                 {
                     float sSpan = (cliCamMode == 0) ? std::clamp(capCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
+                    setShadowView(capCam);
                     renderShadowPass(cliCamMode == 0 ? capCam.target : heroFoot, sSpan, -1.0f);
+                    std::cout << "[SHADOW OPT] " << shadowcull::OptionsName(shadowOpts) << " | static " << shadowStats.staticDrawn << "/"
+                              << shadowStats.staticInLightBox << " (of " << shadowStats.staticTotal << ") | rigged " << shadowStats.riggedDrawn
+                              << "/" << shadowStats.riggedTotal << "\n";
                     shaders.SetShadowEnabled(true);
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
                 }
@@ -5642,6 +5751,7 @@ int main(int argc, char** argv)
                 {
                     Vector3 shadowCenter = (camMode == 0 && quarterFreePan) ? curTarget : heroFoot;
                     float shadowSpan = (camMode == 0) ? std::clamp(curOrtho * 1.65f, 18.0f, 52.0f) : 26.0f;
+                    setShadowView(liveCam);
                     renderShadowPass(shadowCenter, shadowSpan, animT);
                     shaders.SetShadowEnabled(true);
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);

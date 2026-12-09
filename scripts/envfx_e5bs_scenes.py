@@ -68,14 +68,34 @@ def unit_scene_lines(base_lines, units=UNITS, chests=CHESTS, center=CENTER):
     return out
 
 
+def scene_text_from(head, lines):
+    return "\n".join([*head, *lines]) + "\n"
+
+
 def scene_text(base_lines):
     head = ["# E5b-S ゲートシーン: 60x60 実マップ + 味方・敵 12 体 + 宝箱 3 個（outline=1）",
             "# Format: glb_path  x  y  z  rotY_deg  scale  outline  clip  anim_frac"]
-    return "\n".join(head + unit_scene_lines(base_lines)) + "\n"
+    return scene_text_from(head, unit_scene_lines(base_lines))
 
 
-def write_unit_scene(scene_dir):
+def write_unit_scene(scene_dir, name=UNITS_SCENE_NAME, units=UNITS, chests=CHESTS):
     base = (scene_dir / f"{BASE_SCENE_NAME}.scene").read_text(encoding="utf-8").splitlines()
-    path = scene_dir / f"{UNITS_SCENE_NAME}.scene"
-    path.write_text(scene_text(base), encoding="utf-8")
+    path = scene_dir / f"{name}.scene"
+    head = ["# E5b-S ユニット費用の測定用シーン: 60x60 実マップ + ユニット %d 体 + 宝箱 %d 個（outline=1）" % (len(units), len(chests)),
+            "# Format: glb_path  x  y  z  rotY_deg  scale  outline  clip  anim_frac"]
+    path.write_text(scene_text_from(head, unit_scene_lines(base, units, chests)), encoding="utf-8")
     return path
+
+
+def class_units(cls, count=12):
+    """級（hero / mass）のユニットを count 体。UNITS の同じ級の資産を順に繰り返す。"""
+    pool = [u for u in UNITS if u[1] == cls]
+    return tuple(pool[i % len(pool)] for i in range(count))
+
+
+# 費用測定用のシーン（名前 → (ユニット, 宝箱)）。ユニット 1 体あたりの費用は、ユニット数で割って出す。
+COST_SCENES = {
+    "units_hero12_e5bs": (class_units("hero"), ()),
+    "units_mass12_e5bs": (class_units("mass"), ()),
+    "units_chest12_e5bs": ((), tuple(CHESTS[i % len(CHESTS)] for i in range(12))),
+}
