@@ -25,6 +25,10 @@ namespace envfx {
 struct Options {
     bool enabled = false, noHud = false, bench = false, vsync = false;
     double fixedTime = -1.0;
+    float windSpeed = 4.0f, windYaw = 25.0f;
+    bool windAB = false;
+    bool modeSpecified = false;
+    float captureOrthoEnd = 0.0f;
     std::string quality = "medium", mode = "persistent";
     int warmup = 120, frames = 600;
     std::filesystem::path jsonPath, csvPath;
@@ -53,6 +57,18 @@ struct Options {
         };
         if (flag == "--no-hud") noHud = true;
         else if (flag == "--envfx-bench") bench = true;
+        else if (flag == "--bench-wind-ab") windAB = true;
+        else if (flag == "--wind-speed" || flag == "--wind-dir" || flag == "--capture-ortho-end") {
+            const auto input = value();
+            const bool speed = flag == "--wind-speed";
+            const bool ortho = flag == "--capture-ortho-end";
+            auto& dest = speed ? windSpeed : ortho ? captureOrthoEnd : windYaw;
+            const auto parsed = std::from_chars(input.data(), input.data() + input.size(), dest);
+            const float limit = speed ? 8.0f : 360.0f;
+            if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() ||
+                input.find_first_of("nNiI") != std::string_view::npos ||
+                !(dest >= (speed ? 0.0f : ortho ? 0.1f : -limit) && dest <= limit)) throw invalid();
+        }
         else if (flag == "--envfx" || flag == "--bench-vsync") {
             const auto input = value();
             if (input != "0" && input != "1") throw invalid();
@@ -87,6 +103,7 @@ struct Options {
         } else if (flag == "--bench-mode") {
             mode = value();
             if (mode != "persistent" && mode != "face_cull" && mode != "full_fx") throw invalid();
+            modeSpecified = true;
         } else if (flag == "--bench-warmup") warmup = number();
         else if (flag == "--bench-frames") {
             frames = number();
@@ -133,6 +150,7 @@ public:
                 unsigned long long ns = 0;
                 result(ids[slot], 0x8866, &ns); // GL_QUERY_RESULT
                 samples.push_back(static_cast<double>(ns) / 1.0e6);
+                if (split) alternating[submitted[slot] % 2].push_back(samples.back());
                 maxDelay = std::max(maxDelay, frame - submitted[slot]);
                 submitted[slot] = -1;
             }
@@ -172,6 +190,8 @@ public:
     }
 
     std::vector<double> samples;
+    bool split = false;
+    std::array<std::vector<double>, 2> alternating;
     long long maxDelay = 0, skipped = 0;
 
 private:

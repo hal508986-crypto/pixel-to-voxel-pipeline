@@ -8,6 +8,7 @@
 #include "char_creator.h"
 #include "action_lab.h"
 #include "envfx_bench.h"
+#include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
 
@@ -58,6 +59,7 @@ struct LoadedAsset
     int totalMeshes = 0;
     int boneCount = 0;
     std::vector<VoxelFaceBuckets> faceBuckets;
+    std::vector<unsigned int> foliageIndexBuffers;
     std::vector<envfx::Surface> envfxSurfaces;
 
     bool Load(const std::string& assetId, const std::string& assetLabel, const std::string& filePath, float desiredHeight)
@@ -153,6 +155,8 @@ struct LoadedAsset
     void Unload()
     {
         if (!loaded) return;
+        for (const auto id : foliageIndexBuffers) rlUnloadVertexBuffer(id);
+        foliageIndexBuffers.clear();
         if (anims && animCount > 0)
         {
             UnloadModelAnimations(anims, animCount);
@@ -191,6 +195,8 @@ struct ShaderBundle
         int noise = -1, shape = -1, time = -1;
     };
     WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
+    envfx::FoliageShader foliageLit, foliageShadow, foliageMask;
+    envfx::WindSampler windSampler;
     envfx::MagmaNoise magmaNoise;
     bool envfxLive = false;
     struct FxLighting {
@@ -351,7 +357,7 @@ struct ShaderBundle
     int cachedCel = -1;
     int cachedShadow = -1;
 
-    bool Load(const fs::path& shaderDir, bool envfxEnabled)
+    bool Load(const fs::path& shaderDir, bool envfxEnabled, bool lowWind)
     {
         std::string litVs = (shaderDir / "voxel_lit.vs").string();
         std::string instVs = (shaderDir / "voxel_instanced.vs").string();
@@ -430,10 +436,15 @@ struct ShaderBundle
                 instancedStaticWaterDeep.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_DEEP 1\n", true);
                 instancedStaticWaterFar.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_FAR 1\n", true);
             }
+            foliageLit.Load(instStaticVs, litFs, lowWind);
+            foliageShadow.Load(shadowStatVs, shadowFs, lowWind);
+            foliageMask.Load(instStaticVs, shaderDir / "scene_outline_mask.fs", lowWind);
+            if (!foliageLit.shader.id || !foliageShadow.shader.id || !foliageMask.shader.id) return false;
             if (vs) UnloadFileText(vs);
             if (fsText) UnloadFileText(fsText);
             for (auto& shader : {instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader,
-                                 instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader})
+                                 instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader,
+                                 foliageLit.shader})
             {
                 if (!shader.id || shader.id == rlGetShaderIdDefault()) return false;
                 auto location = [&](const char* name) { return GetShaderLocation(shader, name); };
@@ -738,6 +749,10 @@ struct ShaderBundle
         if (instancedStaticWater.shader.id > 0) UnloadShader(instancedStaticWater.shader);
         if (instancedStaticWaterDeep.shader.id > 0) UnloadShader(instancedStaticWaterDeep.shader);
         if (instancedStaticWaterFar.shader.id > 0) UnloadShader(instancedStaticWaterFar.shader);
+        foliageLit.Unload();
+        foliageShadow.Unload();
+        foliageMask.Unload();
+        windSampler.Unload();
         if (magmaNoise.texture.id > 0) UnloadTexture(magmaNoise.texture);
         if (shadowDepthStatic.id > 0) UnloadShader(shadowDepthStatic);
         if (shadowDepthSkin.id > 0) UnloadShader(shadowDepthSkin);
@@ -1706,6 +1721,11 @@ int main(int argc, char** argv)
         std::cerr << "[ERROR] --envfx-bench requires --scene and its own benchmark run\n";
         return 1;
     }
+    if (envOptions.windAB && (!envOptions.bench || !envOptions.enabled || envOptions.frames < 2 || envOptions.windSpeed == 0))
+    {
+        std::cerr << "[ERROR] --bench-wind-ab requires --envfx-bench, active wind and at least two frames\n";
+        return 1;
+    }
     gNoCaptureHud = envOptions.noHud;
     if (envOptions.captureFrames && (!sceneMode || benchScene || benchVfx || envOptions.bench))
     {
@@ -1725,7 +1745,7 @@ int main(int argc, char** argv)
     SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || (sceneMode && !sceneInteractive) || (charCreatorMode && !creatorInteractive) || (actionLabMode && !actionInteractive)) ? 0 : 60);
 
     ShaderBundle shaders;
-    if (!shaders.Load(repoRoot / "viewer" / "shaders", sceneMode && envOptions.enabled))
+    if (!shaders.Load(repoRoot / "viewer" / "shaders", sceneMode && envOptions.enabled, envOptions.quality == "low"))
     {
         std::cerr << "[ERROR] Failed to load shaders.\n";
         UnloadGlobalRenderCaches();
@@ -2900,7 +2920,7 @@ int main(int argc, char** argv)
         struct SceneInst
         {
             std::string path;
-            std::string waterAsset;
+            std::string envfxAsset;
             float x = 0.0f, y = 0.0f, z = 0.0f;
             float rotY = 0.0f;
             float scale = 1.0f;
@@ -2933,7 +2953,7 @@ int main(int argc, char** argv)
                 iss >> si.rotY >> si.scale >> si.outline >> si.clip >> si.animFrac;
                 std::string extension;
                 if (envOptions.enabled && iss >> extension && extension.rfind("envfx=", 0) == 0)
-                    si.waterAsset = extension.substr(6);
+                    si.envfxAsset = extension.substr(6);
                 if (si.scale <= 0.0f) si.scale = 1.0f;
                 insts.push_back(si);
             }
@@ -2942,8 +2962,8 @@ int main(int argc, char** argv)
         std::unordered_map<std::string, LoadedAsset> cache;
         std::unordered_map<std::string, envfx::AssetSidecar> chestSidecars;
         std::unordered_map<std::string, envfx::AssetSidecar> waterEmitters;
-        std::unordered_map<std::string, std::vector<envfx::Surface>> waterVariants;
-        const auto variantKey = [](const SceneInst& si) { return si.path + "\n" + si.waterAsset; };
+        std::unordered_map<std::string, std::vector<envfx::Surface>> envVariants;
+        const auto variantKey = [](const SceneInst& si) { return si.path + "\n" + si.envfxAsset; };
         envfx::ChestSystem chests;
         const bool evaluateChests = envOptions.enabled || !envOptions.chestScript.empty();
         const auto poseChest = +[](Model& model, const ModelAnimation& clip, float time) {
@@ -2951,10 +2971,36 @@ int main(int argc, char** argv)
         };
         bool sceneHasEnvfx = false;
         bool sceneUsesFlowNoise = false;
-        const auto prepareSurfaces = [&](std::vector<envfx::Surface>& surfaces, const Model& model) {
+        bool sceneHasFoliage = false;
+        std::unordered_map<const envfx::Surface*, envfx::FoliageBuckets> foliageBuckets;
+        const auto prepareSurfaces = [&](std::vector<envfx::Surface>& surfaces, LoadedAsset& asset) {
+            const auto& model = asset.model;
             for (size_t i = 0; i < surfaces.size(); ++i)
             {
                 auto& surface = surfaces[i];
+                if (surface.kind == envfx::EnvFxMaterialClass::Foliage)
+                {
+                    if (!envfx::PrepareFoliage(model.meshes[i], surface.foliage))
+                    {
+                        std::cerr << "[ENVFX WARNING] invalid foliage TEXCOORD_1; using static material\n";
+                        surface = {};
+                    }
+                    else
+                    {
+                        sceneHasFoliage = true;
+                        sceneUsesFlowNoise = true;
+                        if (i < asset.faceBuckets.size())
+                        {
+                            const auto crown = envfx::MakeFoliageBuckets(model.meshes[i], asset.faceBuckets[i], surface.foliage, false);
+                            const auto leaves = envfx::MakeFoliageBuckets(model.meshes[i], asset.faceBuckets[i], surface.foliage, true);
+                            if (crown.valid) asset.foliageIndexBuffers.push_back(crown.bufferId);
+                            if (leaves.valid) asset.foliageIndexBuffers.push_back(leaves.bufferId);
+                            foliageBuckets.emplace(&surface, envfx::FoliageBuckets{crown, leaves});
+                        }
+                        std::cout << "[ENVFX FOLIAGE] TEXCOORD_1 loaded | vertices="
+                                  << model.meshes[i].vertexCount << " | clusters=" << surface.foliage.count << "\n";
+                    }
+                }
                 const bool magma = surface.kind == envfx::EnvFxMaterialClass::Magma;
                 const bool water = envfx::IsWater(surface.kind);
                 sceneHasEnvfx |= surface.kind != envfx::EnvFxMaterialClass::Static;
@@ -3005,27 +3051,27 @@ int main(int argc, char** argv)
                     auto data = envfx::LoadAssetSidecar(p, repoRoot, la.model.meshCount, false);
                     la.envfxSurfaces = std::move(data.surfaces);
                     if (!data.events.empty()) waterEmitters.emplace(si.path + "\n", std::move(data));
-                    prepareSurfaces(la.envfxSurfaces, la.model);
+                    prepareSurfaces(la.envfxSurfaces, la);
                 }
                 pathOrder.push_back(si.path);
                 cache.emplace(si.path, std::move(la));
             }
-            if (!si.waterAsset.empty())
+            if (!si.envfxAsset.empty())
             {
                 const auto key = variantKey(si);
-                if (waterVariants.find(key) == waterVariants.end())
+                if (envVariants.find(key) == envVariants.end())
                 {
-                    const auto& model = cache.at(si.path).model;
+                    auto& asset = cache.at(si.path);
                     const auto path = repoRoot / fs::path(si.path);
-                    auto data = envfx::LoadAssetSidecar(path, repoRoot, model.meshCount, true, si.waterAsset);
-                    prepareSurfaces(data.surfaces, model);
-                    waterVariants.emplace(key, std::move(data.surfaces));
+                    auto data = envfx::LoadAssetSidecar(path, repoRoot, asset.model.meshCount, true, si.envfxAsset);
+                    prepareSurfaces(data.surfaces, asset);
+                    envVariants.emplace(key, std::move(data.surfaces));
                     if (!data.events.empty()) waterEmitters.emplace(key, std::move(data));
                 }
             }
         }
 
-        if (sceneUsesFlowNoise && !shaders.magmaNoise.Load())
+        if ((sceneUsesFlowNoise && !shaders.magmaNoise.Load()) || (sceneHasFoliage && !shaders.windSampler.Load()))
         {
             std::cerr << "[ERROR] Could not create shared envfx flow noise texture\n";
             for (auto& kv : cache) kv.second.Unload();
@@ -3044,6 +3090,8 @@ int main(int argc, char** argv)
             const std::vector<envfx::Surface>* surfaces = nullptr;
             bool uniformRotY = false;
             float batchRotYDeg = 0.0f;
+            bool foliage = false;
+            int outline = 0;
             std::vector<float16> allPacked;
             std::vector<Vector3> centers;
             std::vector<float> radii;
@@ -3057,7 +3105,11 @@ int main(int argc, char** argv)
         std::vector<SceneInst> riggedInsts;
         SceneWalkGrid walkGrid;
         long long totalTris = 0;
+        float maxTreeScale = 1.0f;
 
+        const auto sceneSurfaces = [&](const SceneInst& si, const LoadedAsset& asset) -> const std::vector<envfx::Surface>& {
+            return si.envfxAsset.empty() ? asset.envfxSurfaces : envVariants.at(variantKey(si));
+        };
         for (const auto& si : insts)
         {
             LoadedAsset& a = cache[si.path];
@@ -3101,7 +3153,14 @@ int main(int argc, char** argv)
             }
 
             std::string batchKey = uniformRot ? (si.path + "#R" + std::to_string(rotSlot)) : si.path;
-            if (!si.waterAsset.empty()) batchKey += "\n" + si.waterAsset;
+            if (!si.envfxAsset.empty()) batchKey += "\n" + si.envfxAsset;
+            const auto& surfaces = sceneSurfaces(si, a);
+            float sway = 0.0f;
+            for (const auto& surface : surfaces)
+                if (surface.kind == envfx::EnvFxMaterialClass::Foliage)
+                    sway = std::max(sway, surface.foliage.shape[1]);
+            if (sway > 0.0f) maxTreeScale = std::max(maxTreeScale, si.scale);
+            if (sway > 0.0f && si.outline) batchKey += "#outline";
             auto it = batchIdxMap.find(batchKey);
             if (it == batchIdxMap.end())
             {
@@ -3109,7 +3168,9 @@ int main(int argc, char** argv)
                 batchIdxMap.emplace(batchKey, idx);
                 StaticBatch sb;
                 sb.asset = &a;
-                sb.surfaces = si.waterAsset.empty() ? &a.envfxSurfaces : &waterVariants.at(variantKey(si));
+                sb.surfaces = &surfaces;
+                sb.foliage = sway > 0.0f;
+                sb.outline = si.outline != 0;
                 sb.uniformRotY = uniformRot;
                 sb.batchRotYDeg = uniformRot ? (rotSlot * 90.0f) : 0.0f;
                 staticBatches.push_back(std::move(sb));
@@ -3123,7 +3184,7 @@ int main(int argc, char** argv)
             Matrix full = MatrixMultiply(a.baseTransform, world);
             sb.allPacked.push_back(MatrixToFloatV(full));
             sb.centers.push_back(Vector3Transform(a.localCenter, full));
-            sb.radii.push_back(a.boundingRadius * si.scale + 0.15f);
+            sb.radii.push_back((a.boundingRadius + sway) * si.scale + 0.15f);
         }
 
         for (auto& sb : staticBatches)
@@ -3149,6 +3210,32 @@ int main(int argc, char** argv)
         shaders.SetCelShading(true);
 
         const float envQuality = envOptions.quality == "low" ? 0.0f : (envOptions.quality == "high" ? 2.0f : 1.0f);
+        float windSpeed = envOptions.windSpeed;
+        envfx::WindFrame wind;
+        const auto prepareWind = [&](const Camera3D& eye, double time, bool enabled = true) {
+            if (sceneHasFoliage)
+                wind.Set(eye, float(std::max(1, GetRenderHeight())), time,
+                    enabled && shaders.envfxLive ? windSpeed : 0.0f, envOptions.windYaw, envQuality);
+        };
+        const auto activeFoliage = [&](const envfx::Surface* surface) {
+            return surface && surface->kind == envfx::EnvFxMaterialClass::Foliage && wind.Active(surface->foliage, maxTreeScale);
+        };
+        const auto beginWind = [&](InstancedDrawPass& pass, const envfx::FoliageShader& shader) {
+            pass.Begin(shader.shader);
+            shaders.BindFlowNoise(shader.noise);
+            shaders.windSampler.Bind();
+            shader.Frame(wind);
+        };
+        const auto visibleBuckets = [&](const LoadedAsset& asset, size_t mesh, const envfx::Surface* moving) {
+            if (moving)
+            {
+                const auto found = foliageBuckets.find(moving);
+                if (found == foliageBuckets.end()) return static_cast<const VoxelFaceBuckets*>(nullptr);
+                const auto& buckets = wind.Detailed(moving->foliage, maxTreeScale) ? found->second.leaves : found->second.crown;
+                return buckets.valid ? &buckets : nullptr;
+            }
+            return mesh < asset.faceBuckets.size() && asset.faceBuckets[mesh].valid ? &asset.faceBuckets[mesh] : nullptr;
+        };
         const bool hasChests = !chests.Empty();
         const bool hasEffects = hasChests || chests.HasSpray();
         if (hasEffects) chests.Init(envOptions.LegacyChestPath(), static_cast<int>(envQuality),
@@ -3199,15 +3286,19 @@ int main(int argc, char** argv)
             return envOptions.fixedTime >= 0 ? envOptions.fixedTime :
                 envOptions.captureStart + std::max(0LL, frame) / envOptions.captureFps;
         };
+        const bool captureFoliageCull = !envOptions.modeSpecified || envOptions.mode != "persistent";
         auto drawStaticBatches = [&](const Camera3D& activeCam, const CameraFrustum* frustum, bool faceCull,
                                      int& outDC, int& outVisInsts, long long& outVisTris, envfx::DrawCounts* counts = nullptr,
-                                     double captureTime = -1.0) {
+                                     double captureTime = -1.0, bool foliageOnly = false) {
             // 6-direction parallel face culling is exact for orthographic cameras; perspective cameras rely on hardware backface culling!
             bool effectiveFaceCull = faceCull && (activeCam.projection == CAMERA_ORTHOGRAPHIC);
             InstancedDrawPass pass;
             const envfx::Surface* currentSurface = nullptr;
             double time = 0;
             float flatPixelSize = 0.0f;
+            CameraFrustum foliageFrustum;
+            if (!frustum && activeCam.projection == CAMERA_ORTHOGRAPHIC && sceneHasFoliage)
+                foliageFrustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
             if (sceneHasEnvfx && shaders.envfxLive)
             {
                 time = captureTime >= 0 ? captureTime :
@@ -3222,13 +3313,17 @@ int main(int argc, char** argv)
             }
             for (auto& sb : staticBatches)
             {
+                if (foliageOnly && (!sb.foliage || !std::any_of(sb.surfaces->begin(), sb.surfaces->end(),
+                    [&](const envfx::Surface& surface) { return activeFoliage(&surface); }))) continue;
                 const int totalInBatch = static_cast<int>(sb.allPacked.size());
                 if (totalInBatch <= 0) continue;
 
                 const PersistentInstanceBuffer* useBuf = &sb.fullBuf;
                 int drawCount = totalInBatch;
 
-                if (frustum != nullptr)
+                const auto* batchFrustum = frustum ? frustum :
+                    (sb.foliage && activeCam.projection == CAMERA_ORTHOGRAPHIC ? &foliageFrustum : nullptr);
+                if (batchFrustum != nullptr)
                 {
                     sb.visibleScratch.clear();
                     if (sb.visibleScratch.capacity() < sb.allPacked.size())
@@ -3237,7 +3332,7 @@ int main(int argc, char** argv)
                     }
                     for (int k = 0; k < totalInBatch; ++k)
                     {
-                        if (frustum->IntersectsSphere(sb.centers[k], sb.radii[k]))
+                        if (batchFrustum->IntersectsSphere(sb.centers[k], sb.radii[k]))
                         {
                             sb.visibleScratch.push_back(sb.allPacked[k]);
                         }
@@ -3253,11 +3348,13 @@ int main(int argc, char** argv)
                 }
 
                 LoadedAsset& a = *sb.asset;
-                uint8_t visMask = effectiveFaceCull ? VoxelFaceBuckets::ComputeVisibleMask(activeCam, sb.uniformRotY, sb.batchRotYDeg) : 0x7Fu;
                 for (int m = 0; m < a.model.meshCount; ++m)
                 {
                     const auto* surface = shaders.envfxLive && !sb.surfaces->empty() ? &(*sb.surfaces)[m] : nullptr;
-                    if (surface && surface->kind == envfx::EnvFxMaterialClass::Static) surface = nullptr;
+                    const bool foliage = activeFoliage(surface);
+                    if (foliageOnly && !foliage) continue;
+                    if (surface && (surface->kind == envfx::EnvFxMaterialClass::Static ||
+                        (surface->kind == envfx::EnvFxMaterialClass::Foliage && !foliage))) surface = nullptr;
                     const bool magma = surface && surface->kind == envfx::EnvFxMaterialClass::Magma;
                     const bool water = surface && envfx::IsWater(surface->kind);
                     // GLSL の縮退点 1.65 より余裕を持たせ、切替点の浮動小数点誤差を吸収する。
@@ -3267,28 +3364,32 @@ int main(int argc, char** argv)
                     const bool waterDeep = water && surface->flatHorizontal && surface->water.shape == envfx::WaterShape::Lake;
                     const auto& waterShader = waterFar ? shaders.instancedStaticWaterFar :
                         waterDeep ? shaders.instancedStaticWaterDeep : shaders.instancedStaticWater;
-                    const Shader& shader = magma ? magmaShader.shader :
+                    const Shader& shader = foliage ? shaders.foliageLit.shader : magma ? magmaShader.shader :
                         water ? waterShader.shader :
                         surface ? shaders.instancedStaticEnvfx : shaders.instancedStatic;
                     if (pass.shader != &shader)
                     {
                         if (pass.shader) pass.End();
-                        pass.Begin(shader);
+                        shaders.windSampler.Restore();
+                        if (foliage) beginWind(pass, shaders.foliageLit);
+                        else pass.Begin(shader);
                         if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
-                        else if (surface) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
+                        else if (surface && !foliage) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
                     if (surface && surface != currentSurface)
                     {
-                        if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
+                        if (foliage) shaders.foliageLit.Surface(surface->foliage);
+                        else if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
                         else if (water)
                             shaders.SetWaterSurface(waterShader, *surface, envQuality > 0.0f, time, flatPixelSize * 24.0f);
                         else shaders.SetEnvfxSurface(surface, envQuality);
                     }
                     currentSurface = surface;
                     Material& mat = a.model.materials[a.model.meshMaterial[m]];
-                    const VoxelFaceBuckets* fb = (effectiveFaceCull && static_cast<size_t>(m) < a.faceBuckets.size() && a.faceBuckets[static_cast<size_t>(m)].valid)
-                        ? &a.faceBuckets[static_cast<size_t>(m)]
-                        : nullptr;
+                    const bool cullMesh = effectiveFaceCull && (!foliage || envOptions.bench || captureFoliageCull);
+                    const VoxelFaceBuckets* fb = cullMesh ? visibleBuckets(a, m, foliage ? surface : nullptr) : nullptr;
+                    const uint8_t visMask = fb ? VoxelFaceBuckets::ComputeVisibleMask(
+                        activeCam, sb.uniformRotY, sb.batchRotYDeg, fb->facingSlack) : 0x7Fu;
                     int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
                     if (counts)
                     {
@@ -3303,6 +3404,7 @@ int main(int argc, char** argv)
                 outVisInsts += drawCount;
             }
             if (pass.shader) pass.End();
+            shaders.windSampler.Restore();
         };
 
         auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1) {
@@ -3352,22 +3454,36 @@ int main(int argc, char** argv)
                     int fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
                     UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
                 }
+                const auto& surfaces = sceneSurfaces(si, a);
+                const bool moving = !useSkin && std::any_of(surfaces.begin(), surfaces.end(),
+                    [&](const envfx::Surface& surface) { return activeFoliage(&surface); });
+                if (moving && std::all_of(surfaces.begin(), surfaces.end(),
+                    [&](const envfx::Surface& surface) { return activeFoliage(&surface); })) continue;
                 Matrix sc = MatrixScale(si.scale, si.scale, si.scale);
                 Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
                 Matrix tr = MatrixTranslate(si.x, si.y, si.z);
                 Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
-                if (mask)
+                if (mask || moving)
                 {
-                    int selected = si.outline != 0, skin = useSkin;
-                    SetShaderValue(*mask, maskSkinLoc, &skin, SHADER_UNIFORM_INT);
-                    SetShaderValue(*mask, maskSelectedLoc, &selected, SHADER_UNIFORM_INT);
+                    if (mask)
+                    {
+                        int selected = si.outline != 0, skin = useSkin;
+                        SetShaderValue(*mask, maskSkinLoc, &skin, SHADER_UNIFORM_INT);
+                        SetShaderValue(*mask, maskSelectedLoc, &selected, SHADER_UNIFORM_INT);
+                    }
+                    else shaders.SetLitSkinning(0);
                     Matrix full = MatrixMultiply(a.baseTransform, world);
                     for (int m = 0; m < a.model.meshCount; ++m)
                     {
+                        if (moving && activeFoliage(&surfaces[m])) continue;
                         Material mat = a.model.materials[a.model.meshMaterial[m]];
-                        mat.shader = *mask;
+                        mat.shader = mask ? *mask : shaders.lit;
                         DrawMesh(a.model.meshes[m], mat, full);
+                        ++outDC;
+                        outVisTris += a.model.meshes[m].triangleCount;
                     }
+                    if (!moving) ++outVisInsts;
+                    continue;
                 }
                 else
                 {
@@ -3402,6 +3518,27 @@ int main(int argc, char** argv)
             int dc = 0, visible = 0;
             long long tris = 0;
             drawLegacySingleAll(dc, visible, tris, &mask, skipRigIdx);
+            if (sceneHasFoliage && wind.motion[2] > 0)
+            {
+                InstancedDrawPass pass;
+                const auto& fx = shaders.foliageMask;
+                const int selectedLoc = GetShaderLocation(fx.shader, "outlineSelected");
+                for (auto& sb : staticBatches)
+                {
+                    for (size_t m = 0; m < sb.surfaces->size(); ++m)
+                    {
+                        const auto& surface = (*sb.surfaces)[m];
+                        if (!activeFoliage(&surface)) continue;
+                        if (!pass.shader) beginWind(pass, fx);
+                        rlSetUniform(selectedLoc, &sb.outline, SHADER_UNIFORM_INT, 1);
+                        fx.Surface(surface.foliage);
+                        auto& model = sb.asset->model;
+                        pass.DrawMeshPersistent(model.meshes[m], model.materials[model.meshMaterial[m]], sb.fullBuf);
+                    }
+                }
+                if (pass.shader) pass.End();
+                shaders.windSampler.Restore();
+            }
             rlEnableColorBlend();
             EndMode3D();
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
@@ -3468,7 +3605,6 @@ int main(int argc, char** argv)
         auto drawStaticShadowBatches = [&](const Camera3D& lcam, const OrthoFrustum& lfr,
                                            envfx::DrawCounts* counts, long long& tris) {
             InstancedDrawPass pass;
-            pass.Begin(shaders.shadowDepthStatic);
             for (auto& sb : staticBatches)
             {
                 const int totalInBatch = static_cast<int>(sb.allPacked.size());
@@ -3495,13 +3631,24 @@ int main(int argc, char** argv)
 
                 LoadedAsset& a = *sb.asset;
                 // Only sun-facing voxel faces need to cast depth (cuts shadow pass tris by ~40-50%!)
-                uint8_t visMask = VoxelFaceBuckets::ComputeVisibleMask(lcam, sb.uniformRotY, sb.batchRotYDeg);
                 for (int m = 0; m < a.model.meshCount; ++m)
                 {
+                    const auto* surface = sb.surfaces->empty() ? nullptr : &(*sb.surfaces)[m];
+                    const bool foliage = activeFoliage(surface);
+                    const Shader& shader = foliage ? shaders.foliageShadow.shader : shaders.shadowDepthStatic;
+                    if (pass.shader != &shader)
+                    {
+                        if (pass.shader) pass.End();
+                        shaders.windSampler.Restore();
+                        if (foliage) beginWind(pass, shaders.foliageShadow);
+                        else pass.Begin(shader);
+                    }
+                    if (foliage) shaders.foliageShadow.Surface(surface->foliage);
                     Material& mat = a.model.materials[a.model.meshMaterial[m]];
-                    const VoxelFaceBuckets* fb = (static_cast<size_t>(m) < a.faceBuckets.size() && a.faceBuckets[static_cast<size_t>(m)].valid)
-                        ? &a.faceBuckets[static_cast<size_t>(m)]
-                        : nullptr;
+                    const VoxelFaceBuckets* fb = (!foliage || envOptions.bench || captureFoliageCull)
+                        ? visibleBuckets(a, m, foliage ? surface : nullptr) : nullptr;
+                    const uint8_t visMask = fb ? VoxelFaceBuckets::ComputeVisibleMask(
+                        lcam, sb.uniformRotY, sb.batchRotYDeg, fb->facingSlack) : 0x7Fu;
                     const int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
                     if (counts)
                     {
@@ -3511,7 +3658,8 @@ int main(int argc, char** argv)
                     }
                 }
             }
-            pass.End();
+            if (pass.shader) pass.End();
+            shaders.windSampler.Restore();
         };
 
         auto renderShadowPass = [&](Vector3 focusCenter, float shadowSpan, float animTimeSec,
@@ -3654,6 +3802,13 @@ int main(int argc, char** argv)
             long long measuredTris = 0, measuredShadowTris = 0;
             int measuredVisible = 0;
             const double benchmarkLoadMs = envfx::ElapsedMs(loadStart);
+            struct WindSample {
+                std::vector<double> frames, cpu;
+                envfx::DrawCounts counts;
+                long long tris = 0, shadowTris = 0;
+            };
+            std::array<WindSample, 2> windSamples;
+            timer.split = envOptions.windAB;
             const long long measuredEnd = static_cast<long long>(envOptions.warmup) + envOptions.frames;
             const long long end = measuredEnd + (timer.Supported() ? envfx::GpuTimer::Delay : 0);
             for (long long frame = 0; frame < end && !WindowShouldClose(); ++frame)
@@ -3662,6 +3817,9 @@ int main(int argc, char** argv)
                 const bool measure = frame >= envOptions.warmup && frame < measuredEnd;
                 timer.BeginFrame(frame, measure);
                 const auto submitStart = envfx::Clock::now();
+                const size_t windOn = frame % 2;
+                const auto windFrame = envOptions.windAB ? frame / 2 - envOptions.warmup / 2 : frame - envOptions.warmup;
+                prepareWind(benchCam, chestFrameTime(windFrame), !envOptions.windAB || windOn != 0);
                 envfx::DrawCounts counts;
                 int dc = 0, visible = 0;
                 long long tris = 0, shadowTris = 0;
@@ -3714,6 +3872,15 @@ int main(int argc, char** argv)
                 {
                     frameMs.push_back(envfx::ElapsedMs(frameStart));
                     submitMs.push_back(submit);
+                    if (envOptions.windAB)
+                    {
+                        auto& sample = windSamples[windOn];
+                        sample.frames.push_back(frameMs.back());
+                        sample.cpu.push_back(submit);
+                        sample.counts = counts;
+                        sample.tris = tris;
+                        sample.shadowTris = shadowTris;
+                    }
                     measuredCounts = counts;
                     measuredTris = tris;
                     measuredShadowTris = shadowTris;
@@ -3806,6 +3973,23 @@ int main(int argc, char** argv)
                 {"estimated_memory", {{"cpu_bytes", num(memory.cpu)}, {"gpu_mesh_bytes", num(memory.mesh)},
                     {"gpu_texture_bytes", num(memory.texture)}, {"gpu_instance_bytes", num(memory.instance)}}},
             };
+            if (envOptions.windAB)
+            {
+                for (size_t i = 0; i < windSamples.size(); ++i)
+                {
+                    const std::string name = i == 0 ? "wind_off" : "wind_on";
+                    const auto& sample = windSamples[i];
+                    report.groups.emplace_back(name + "_gpu_ms", Report::Stats(timer.alternating[i]));
+                    report.groups.emplace_back(name + "_frame_ms", Report::Stats(sample.frames));
+                    report.groups.emplace_back(name + "_cpu_submit_ms", Report::Stats(sample.cpu));
+                    report.groups.emplace_back(name, Report::Fields{
+                        {"shadow_calls", num(sample.counts.shadow)}, {"opaque_calls", num(sample.counts.opaque)},
+                        {"envfx_calls", num(sample.counts.envfx)}, {"rigged_calls", num(sample.counts.rigged)},
+                        {"particle_calls", num(sample.counts.particles)}, {"post_calls", num(sample.counts.postprocess)},
+                        {"total_calls", num(sample.counts.Total())},
+                        {"main_triangles", num(sample.tris)}, {"shadow_triangles", num(sample.shadowTris)}});
+                }
+            }
             if (!report.Write(envOptions.jsonPath, false))
             {
                 std::cerr << "[ERROR] Failed to write " << envOptions.jsonPath << "\n";
@@ -3902,6 +4086,7 @@ int main(int argc, char** argv)
                         chests.Update(chestFrameTime(it - warmup), poseChest);
                         setChestLights(focusWorld, tier.vfxKind >= 0 ? combatLights() : std::array<envfx::LocalLight, 2>{}, {});
                     }
+                    prepareWind(bCam, chestFrameTime(it - warmup));
                     renderShadowPass(bCam.target, std::clamp(bCam.fovy * 1.65f, 18.0f, 44.0f), -1.0f);
                     shaders.SetShadowEnabled(true);
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
@@ -4011,6 +4196,7 @@ int main(int argc, char** argv)
                     const float zNear = static_cast<float>(RL_CULL_DISTANCE_NEAR);
                     const float zFar = static_cast<float>(RL_CULL_DISTANCE_FAR);
                     if (hasChests) chests.Update(chestFrameTime(it - warmup), poseChest);
+                    prepareWind(bCam, chestFrameTime(it - warmup));
 
                     if (useFullFx)
                     {
@@ -4066,6 +4252,7 @@ int main(int argc, char** argv)
                         else
                         {
                             drawLegacySingleAll(dc, vis, tris);
+                            drawStaticBatches(bCam, nullptr, useFaceCull, dc, vis, tris, nullptr, -1.0, true);
                         }
                         if (hasEffects)
                         {
@@ -4159,6 +4346,7 @@ int main(int argc, char** argv)
             Color bgCol = cliCaveMood ? Color{ 9, 11, 18, 255 } : Color{ 30, 38, 52, 255 };
 
             const auto captureFrame = [&](double envTime, const std::string& output) {
+                prepareWind(capCam, envOptions.fixedTime >= 0 ? envOptions.fixedTime : envTime);
                 shaders.SetCaveMood(cliCaveMood);
                 if (vfxKind >= 0)
                 {
@@ -4286,6 +4474,8 @@ int main(int argc, char** argv)
                 const double start = envOptions.captureFrames || envOptions.fixedTime < 0 ? envOptions.captureStart : envOptions.fixedTime;
                 for (int frame = 0; frame < frames; ++frame)
                 {
+                    if (capCam.projection == CAMERA_ORTHOGRAPHIC && frames > 1 && envOptions.captureOrthoEnd > 0)
+                        capCam.fovy = Lerp(cam.fovy, envOptions.captureOrthoEnd, float(frame) / float(frames - 1));
                     const std::string output = envOptions.captureFrames ?
                         (directory / TextFormat("frame_%06d.png", frame)).string() : outPngArg;
                     if (!captureFrame(start + frame / envOptions.captureFps, output))
@@ -4370,6 +4560,8 @@ int main(int argc, char** argv)
                 if (IsKeyPressed(KEY_M)) { caveMood = !caveMood; shaders.SetCaveMood(caveMood); }
                 if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; SetTargetFPS(uncappedFps ? 0 : 60); }
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
+                if (sceneHasFoliage && IsKeyPressed(KEY_Y))
+                    windSpeed = windSpeed <= 0 ? 4.0f : windSpeed < 8.0f ? 8.0f : 0.0f;
 
                 const double envTime = hasEffects ? GetTime() - chestStart : 0.0;
                 if (hasChests && IsKeyPressed(KEY_O)) chests.ToggleAll(envTime);
@@ -4664,6 +4856,7 @@ int main(int argc, char** argv)
                 long long visTris = 0;
 
                 // Pass 1: Real-time tracking 2048px shadow map centered on active hero / target
+                prepareWind(liveCam, envOptions.fixedTime >= 0 ? envOptions.fixedTime : GetTime());
                 if (shadowOn)
                 {
                     Vector3 shadowCenter = (camMode == 0 && quarterFreePan) ? curTarget : heroFoot;
@@ -4693,6 +4886,7 @@ int main(int argc, char** argv)
                     else
                     {
                         drawLegacySingleAll(dc, vis, visTris);
+                        drawStaticBatches(liveCam, nullptr, useFaceCull, dc, vis, visTris, nullptr, envTime, true);
                     }
                     if (hasEffects)
                     {
@@ -4753,7 +4947,12 @@ int main(int argc, char** argv)
                 DrawText("1: Oni 1x3 | 2: Oni 3x3 | 3: Oni 5x5 | 4: Oni 9x9 | Space: One-Shot+Attack | V: Toggle VFX | B: Next VFX | U: Uncap FPS", 22, 70, 14, { 255, 200, 140, 255 });
                 DrawText("WASD/Arrows: Move (+Shift Dash) | L-Drag/Q,E: Look/Orbit | Wheel: Zoom | P: Quarter/TPS/FPS | Tab: Switch Hero | O: Chest | R: Reset", 22, 94, 14, { 180, 200, 225, 255 });
                 if (sceneHasEnvfx && !envOptions.noHud)
-                    DrawText(TextFormat("EnvFX [X]: %s | emissive ore/crystal pulse (t=%.1fs)", envfxLive ? "ON" : "OFF", static_cast<float>(GetTime())),
+                    DrawText(sceneHasFoliage
+                        ? TextFormat("EnvFX [X]: %s | Wind [Y]: %s (%.1f m/s)", envfxLive ? "ON" : "OFF",
+                                     !envfxLive || windSpeed == 0 ? "Calm" : windSpeed >= 8 ? "Strong" : "Normal",
+                                     envfxLive ? windSpeed : 0.0f)
+                        : TextFormat("EnvFX [X]: %s | emissive ore/crystal pulse (t=%.1fs)",
+                                     envfxLive ? "ON" : "OFF", static_cast<float>(GetTime())),
                              22, 118, 15, envfxLive ? Color{ 120, 230, 255, 255 } : Color{ 255, 150, 150, 255 });
                 EndDrawing();
             }

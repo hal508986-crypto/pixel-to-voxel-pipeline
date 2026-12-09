@@ -217,6 +217,10 @@ def validate_envfx_sidecar(data, glb_path=None):
             raise ValueError("invalid water parameters or voxel density")
     elif parameters.keys() & WATER_PARAMETERS:
         raise ValueError("water parameters require the water material")
+    if material == "foliage" and (parameters.keys() != {"foliage"} or data["voxel_density"] > 64):
+        raise ValueError("invalid foliage parameters")
+    if material != "foliage" and "foliage" in parameters:
+        raise ValueError("foliage parameters require the foliage material")
     waterfall = parameters.get("water_shape") == "river_waterfall"
     allowed = {effect, "solid_bank" if material == "water" else "solid_rock"}
     if waterfall:
@@ -239,7 +243,34 @@ def validate_envfx_sidecar(data, glb_path=None):
     layout = read_glb_json(glb_path) if glb_path is not None else None
     if layout is not None:
         _validate_layout(bindings, layout)
+        if material == "foliage":
+            _validate_foliage_uv(glb_path, layout, bindings, len(parameters["foliage"]["clusters"]))
     _validate_anchors(data["anchors"], data["events"], layout, waterfall)
+
+
+def _validate_foliage_uv(path, layout, bindings, count):
+    from pygltflib import GLTF2
+    from run_phase6_mesh_opt import _read_accessor_np
+
+    glb = GLTF2().load(str(path))
+    try:
+        for (mesh, primitive), semantic in bindings.items():
+            if semantic != "foliage":
+                continue
+            attrs = layout["meshes"][mesh]["primitives"][primitive]["attributes"]
+            index = attrs["TEXCOORD_1"]
+            if not _integer(index) or not 0 <= index < len(glb.accessors):
+                raise ValueError("invalid foliage TEXCOORD_1 index")
+            acc = glb.accessors[index]
+            if (acc.type != "VEC2" or acc.componentType != 5126
+                    or acc.count != glb.accessors[attrs["POSITION"]].count
+                    or glb.bufferViews[acc.bufferView].byteStride not in (None, 8)):
+                raise ValueError("invalid foliage TEXCOORD_1 layout")
+            for leaf_id, rigidity in _read_accessor_np(glb, glb.binary_blob(), index):
+                if not _integer(float(leaf_id)) or not 0 <= leaf_id < count or not 0 <= rigidity <= 1:
+                    raise ValueError("invalid foliage leaf id or rigidity")
+    except (KeyError, IndexError, AttributeError, TypeError) as error:
+        raise ValueError("missing foliage TEXCOORD_1") from error
 
 
 @dataclass(frozen=True)

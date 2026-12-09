@@ -11,7 +11,15 @@
 
 namespace envfx {
 
-enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3, Water = 4, Waterfall = 5 };
+enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3, Water = 4, Waterfall = 5, Foliage = 6 };
+
+struct FoliageParams {
+    std::array<float, 4> fix{};
+    std::array<float, 4> shape{};
+    Vector3 crown{};
+    std::array<Vector3, 6> pivots{};
+    size_t count = 0;
+};
 
 enum class WaterShape { Straight, Corner, Junction, Cross, End, Waterfall, Lake, LakeShore, LakeInner, JunctionEast };
 
@@ -32,6 +40,7 @@ struct Surface {
     EnvFxMaterialClass kind = EnvFxMaterialClass::Static;
     EnvFxMaterialParams params;
     WaterParams water;
+    FoliageParams foliage;
     bool flatHorizontal = false; // ロード後にメッシュの頂点と法線から判定する。
 };
 
@@ -174,7 +183,8 @@ inline bool ReadWaterParams(const JsonVal& json, WaterParams& params) {
 }
 
 inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std::string& material,
-                         const EnvFxMaterialParams& params, const WaterParams& water, std::vector<Surface>& dest) {
+                         const EnvFxMaterialParams& params, const WaterParams& water, const FoliageParams& foliage,
+                         std::vector<Surface>& dest) {
     const auto* meshes = glb.Get("meshes");
     const auto* nodes = glb.Get("nodes");
     if (!meshes || !meshes->IsArray() || !nodes || !nodes->IsArray()) return false;
@@ -212,6 +222,10 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
         if (semantic == "magma_surface") primitive.surface.kind = EnvFxMaterialClass::Magma;
         else if (semantic == "emissive_ore") primitive.surface.kind = EnvFxMaterialClass::EmissiveOre;
         else if (isWater) primitive.surface.kind = EnvFxMaterialClass::Water;
+        else if (material == "foliage") {
+            primitive.surface.kind = EnvFxMaterialClass::Foliage;
+            primitive.surface.foliage = foliage;
+        }
         else primitive.surface.kind = EnvFxMaterialClass::EmissiveCrystal;
         primitive.surface.params = params;
         primitive.surface.water = water;
@@ -247,6 +261,40 @@ inline bool ReadVector(const JsonVal* value, Vector3& out) {
         if (!axis.IsNumber() || !Finite(axis.num) || std::abs(axis.num) > std::numeric_limits<float>::max())
             return false;
     out = {float(value->arr[0].num), float(value->arr[1].num), float(value->arr[2].num)};
+    return true;
+}
+
+inline bool ReadFoliageParams(const JsonVal& parameters, double density, FoliageParams& out) {
+    const auto* value = parameters.Get("foliage");
+    if (parameters.obj.size() != 1 || !value || !value->IsObject() || value->obj.size() != 9) return false;
+    const auto read = [&](const char* key, double low, double high, float& field) {
+        const auto* number = value->Get(key);
+        if (!number || !number->IsNumber() || !Finite(number->num) || number->num < low || number->num > high)
+            return false;
+        field = float(number->num);
+        return true;
+    };
+    const auto fixed = value->GetString("fixed_edge");
+    if (fixed != "ground" && fixed != "top") return false;
+    out.fix[2] = fixed == "ground" ? 1.0f : -1.0f;
+    if (!read("fixed_y", -16, 16, out.fix[0]) || !read("release_m", 0.04, 4, out.fix[1]) ||
+        !read("max_angle_deg", 0, 12, out.fix[3]) || !read("stiffness", 0, 1, out.shape[0]) ||
+        !read("max_sway_m", 0.01, 0.6, out.shape[1])) return false;
+    out.fix[3] *= DEG2RAD;
+    size_t seed = 0;
+    if (!Index(value->Get("seed"), 65536, seed) || density > 64) return false;
+    out.shape[2] = float(seed);
+    out.shape[3] = float(density);
+    const auto pivot = [](const JsonVal* vector, Vector3& p) {
+        return ReadVector(vector, p) && std::abs(p.x) <= 16 && std::abs(p.y) <= 16 && std::abs(p.z) <= 16;
+    };
+    if (!pivot(value->Get("crown_pivot"), out.crown)) return false;
+    const auto* clusters = value->Get("clusters");
+    if (!clusters || !clusters->IsArray() || clusters->arr.empty() || clusters->arr.size() > out.pivots.size())
+        return false;
+    out.count = clusters->arr.size();
+    for (size_t i = 0; i < out.count; ++i)
+        if (!pivot(&clusters->arr[i], out.pivots[i])) return false;
     return true;
 }
 
@@ -391,7 +439,7 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
     if (!version || !version->IsNumber() || !Finite(version->num) || version->num != 1.0) return "unsupported schema_version";
     const auto material = json.GetString("material_class");
     if (material != "static" && material != "emissive_ore" && material != "emissive_crystal" &&
-        material != "magma" && material != "water")
+        material != "magma" && material != "water" && material != "foliage")
         return "unknown material_class";
     const auto* density = json.Get("voxel_density");
     const auto* bindings = json.Get("surface_bindings");
@@ -408,11 +456,13 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
         return "invalid sidecar fields";
     EnvFxMaterialParams params;
     WaterParams water;
+    FoliageParams foliage;
     if (!parameters || (material == "water"
         ? density->num != 24 || !ReadWaterParams(*parameters, water)
+        : material == "foliage" ? !ReadFoliageParams(*parameters, density->num, foliage)
         : !ReadParams(*parameters, params))) return "invalid material parameters";
     candidate.surfaces.resize(static_cast<size_t>(std::max(0, rayMeshCount)));
-    if (!BindSurfaces(glb, *bindings, material, params, water, candidate.surfaces))
+    if (!BindSurfaces(glb, *bindings, material, params, water, foliage, candidate.surfaces))
         return "surface bindings do not match GLB primitives";
     if (!ReadAnchors(*anchors, glb, candidate.anchors) ||
         !ReadEvents(*events, glb, candidate, material == "water" && water.shape == WaterShape::Waterfall))
@@ -446,8 +496,9 @@ inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayM
     JsonVal glbJson;
     if (!ReadGlbJson(glb, glbJson)) return warn("invalid GLB JSON");
     AssetSidecar result;
-    if (!assetId.empty() && (json.GetString("asset_id") != assetId || json.GetString("material_class") != "water"))
-        return warn("incorrect water asset variant");
+    const auto material = json.GetString("material_class");
+    if (!assetId.empty() && (json.GetString("asset_id") != assetId || (material != "water" && material != "foliage")))
+        return warn("incorrect environment asset variant");
     if (const auto* error = ParseSidecar(json, glbJson, rayMeshCount, result)) return warn(error);
     return result;
 }

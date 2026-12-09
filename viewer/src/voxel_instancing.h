@@ -211,6 +211,8 @@ struct CameraFrustum
 struct VoxelFaceBuckets
 {
     bool valid = false;
+    unsigned int bufferId = 0; // 0 の場合はメッシュ自身のインデックスを使う。
+    float facingSlack = 0.001f;
     int offset[7] = { 0, 0, 0, 0, 0, 0, 0 }; // index offset (in unsigned short elements)
     int count[7] = { 0, 0, 0, 0, 0, 0, 0 };  // index count (multiple of 3)
 
@@ -281,12 +283,12 @@ struct VoxelFaceBuckets
         return true;
     }
 
-    static uint8_t ComputeVisibleMask(const Camera3D& cam, bool uniformRotY, float rotYDeg)
+    static uint8_t ComputeVisibleMask(const Camera3D& cam, bool uniformRotY, float rotYDeg, float slack = 0.001f)
     {
         Vector3 toCam = Vector3Normalize(Vector3Subtract(cam.position, cam.target));
         uint8_t mask = (1u << 6); // Other (non-axis-aligned) is always drawn
-        if (toCam.y > -0.001f) mask |= (1u << 2); // +Y visible
-        if (toCam.y <  0.001f) mask |= (1u << 3); // -Y visible
+        if (toCam.y > -slack) mask |= (1u << 2); // +Y visible
+        if (toCam.y <  slack) mask |= (1u << 3); // -Y visible
 
         if (!uniformRotY)
         {
@@ -306,7 +308,7 @@ struct VoxelFaceBuckets
         for (int i = 0; i < 4; ++i)
         {
             Vector3 wn = Vector3Transform(kHorizNormals[i], rot);
-            if (Vector3DotProduct(wn, toCam) > -0.001f)
+            if (Vector3DotProduct(wn, toCam) > -slack)
             {
                 mask |= static_cast<uint8_t>(1u << kHorizBucket[i]);
             }
@@ -417,6 +419,8 @@ struct InstancedDrawPass
         int drawsIssued = 0;
         if (buckets != nullptr && buckets->valid && mesh.indices != nullptr && visibleMask != 0x7Fu)
         {
+            if (buckets->bufferId)
+                rlEnableVertexBufferElement(buckets->bufferId);
             // Coalesce contiguous visible buckets into single draw calls!
             int b = 0;
             while (b < 7)
@@ -438,6 +442,8 @@ struct InstancedDrawPass
                 ++drawsIssued;
                 b = nextB;
             }
+            if (buckets->bufferId)
+                rlEnableVertexBufferElement(mesh.vboId[RL_DEFAULT_SHADER_ATTRIB_LOCATION_INDICES]);
         }
         else if (mesh.indices != nullptr)
         {

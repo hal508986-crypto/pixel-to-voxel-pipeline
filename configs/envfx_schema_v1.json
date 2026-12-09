@@ -27,7 +27,8 @@
         "emissive_ore",
         "emissive_crystal",
         "magma",
-        "water"
+        "water",
+        "foliage"
       ]
     },
     "voxel_density": {
@@ -100,6 +101,26 @@
         "wave_amp_m": {"type": "number", "minimum": 0, "maximum": 0, "default": 0},
         "shore_foam_width_m": {"type": "number", "minimum": 0, "maximum": 0.25, "default": 0.08},
         "flow_sign": {"type": "integer", "enum": [-1, 1], "default": 1},
+        "foliage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fixed_edge", "fixed_y", "release_m", "max_angle_deg", "stiffness", "max_sway_m",
+                       "seed", "crown_pivot", "clusters"],
+          "properties": {
+            "fixed_edge": {"enum": ["ground", "top"]},
+            "fixed_y": {"type": "number", "minimum": -16, "maximum": 16},
+            "release_m": {"type": "number", "minimum": 0.04, "maximum": 4},
+            "max_angle_deg": {"type": "number", "minimum": 0, "maximum": 12},
+            "stiffness": {"type": "number", "minimum": 0, "maximum": 1},
+            "max_sway_m": {"type": "number", "minimum": 0.01, "maximum": 0.6},
+            "seed": {"type": "integer", "minimum": 0, "maximum": 65535},
+            "crown_pivot": {"type": "array", "minItems": 3, "maxItems": 3,
+                            "items": {"type": "number", "minimum": -16, "maximum": 16}},
+            "clusters": {"type": "array", "minItems": 1, "maxItems": 6,
+                         "items": {"type": "array", "minItems": 3, "maxItems": 3,
+                                   "items": {"type": "number", "minimum": -16, "maximum": 16}}}
+          }
+        },
         "tint": {
           "type": "array",
           "minItems": 3,
@@ -134,7 +155,8 @@
               "magma_surface",
               "solid_bank",
               "water_surface",
-              "waterfall_surface"
+              "waterfall_surface",
+              "foliage"
             ]
           },
           "mesh": {
@@ -331,6 +353,18 @@
     }
   },
   "allOf": [
+    {
+      "if": {"properties": {"material_class": {"const": "foliage"}}},
+      "then": {"properties": {
+        "voxel_density": {"maximum": 64},
+        "parameters": {"required": ["foliage"], "propertyNames": {"const": "foliage"}},
+        "surface_bindings": {
+          "contains": {"properties": {"semantic": {"const": "foliage"}}},
+          "items": {"properties": {"semantic": {"enum": ["solid_rock", "foliage"]}}}
+        }
+      }},
+      "else": {"properties": {"parameters": {"properties": {"foliage": false}}}}
+    },
     {
       "if": {
         "properties": {
