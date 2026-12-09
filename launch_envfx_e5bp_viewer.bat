@@ -4,6 +4,7 @@ rem E5b-P 製品の描画ループ（フレームペーシング）目視確認�
 rem   使い方: launch_envfx_e5bp_viewer.bat [1-4]   (引数なしでメニュー表示)
 rem   製品設定 = in-flight cap 2 + 60 fps 上限 + 固定時間刻み(1/60 s)のシミュレーション + 描画補間
 rem   比較用   = --pacing legacy （旧既定: 60fps・fence なし・可変 dt）  --pacing uncapped （上限なし・fence なし）
+rem   旧挙動を完全に再現するなら --pacing legacy --warmup-frames 0 （legacy でも既定ではウォームアップ 12 フレームが走る）
 rem   個別指定 = --max-inflight 0..3   --fps-cap N   --fence-pos after^|before   --fence-wait block^|spin^|poll
 rem ============================================================
 chcp 65001 >nul

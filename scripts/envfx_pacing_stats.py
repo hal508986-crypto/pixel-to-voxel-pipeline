@@ -93,7 +93,7 @@ def run_validity(rows, fps_cap, swap_interval=None):
     GPU 律速の正当な実行（木 900 本: frame p50 25 ms ≒ GPU p50 24 ms、swap ≒ 1 ms、fence の待ち 23 ms）は有効とする。
     - swap interval が 0 でない（VSync あり）と分かっていれば無効。取得できない（None / -1）なら判定しない。
     - 上限なし: frame p50 > max(17.5 ms, GPU p50 × 1.3) または cpu_swap p50 > 3 ms なら無効。
-    - 上限あり: frame p50 > max(周期 × 1.15, GPU p50 × 1.3) なら無効。
+    - 上限あり: frame p50 > max(周期 × 1.15, GPU p50 × 1.3) または cpu_swap p50 > 周期 × 1.15 なら無効（後者は C4-a。GPU 律速のシーンでの張り付きを拾う）。
     """
     kept = [r for r in rows if int(r.get("keep", 1))]
     frames = [float(r["frame_ms"]) for r in kept]
@@ -110,6 +110,11 @@ def run_validity(rows, fps_cap, swap_interval=None):
         limit = max(1000.0 / fps_cap * VALIDITY_CAP_MARGIN, gpu_bound_limit)
         if frame_p50 > limit:
             reasons.append(f"frame p50 {frame_p50:.1f} ms が上限 {limit:.1f} ms を超える（FPS 上限 {fps_cap}）")
+        # C4-a: GPU p50 が約 23 ms を超えるシーンでは上の閾値が張り付き（frame p50 約 30 ms）を上回るので、
+        # スワップが周期より長くブロックされている（cpu_swap p50 > 周期 × 1.15）ことでも無効にする（OR 条件）。
+        cap_swap_limit = 1000.0 / fps_cap * VALIDITY_CAP_MARGIN
+        if swap_p50 > cap_swap_limit:
+            reasons.append(f"cpu_swap p50 {swap_p50:.1f} ms が周期 × {VALIDITY_CAP_MARGIN} = {cap_swap_limit:.1f} ms を超える（表示にブロックされている）")
     else:
         limit = max(VALIDITY_UNCAPPED_FRAME_MS, gpu_bound_limit)
         if frame_p50 > limit:

@@ -236,6 +236,16 @@ def test_validity_low_fps_cap_overshoot_is_not_contamination():
     assert pace.run_validity(_run(108.4, 19.4, 104.0), fps_cap=10, swap_interval=0)["valid"]
 
 
+def test_validity_capped_run_stuck_on_a_gpu_heavy_scene_is_invalid_via_cpu_swap():
+    # C4-a: GPU p50 が約 23 ms を超えるシーンでは frame p50 の閾値（GPU p50 × 1.3）が 30 ms を上回り、張り付き（frame p50 約 30 ms）を見逃す。
+    # 上限ありでも「cpu_swap p50 > 周期 × 1.15」を OR 条件にして拾う。正当な GPU 律速（swap 1.3 ms）・正常な 60 fps（swap 13.8 ms）・10 fps（swap 104 ms）は有効のまま。
+    stuck = pace.run_validity(_run(30.0, 24.5, 25.0), fps_cap=60, swap_interval=0)
+    assert not stuck["valid"] and any("cpu_swap" in reason for reason in stuck["reasons"])
+    assert pace.run_validity(_run(25.4, 24.3, 1.3), fps_cap=60, swap_interval=0)["valid"]
+    assert pace.run_validity(_run(16.7, 12.0, 13.8), fps_cap=60, swap_interval=0)["valid"]
+    assert pace.run_validity(_run(108.4, 19.4, 104.0), fps_cap=10, swap_interval=0)["valid"]
+
+
 def test_validity_reports_the_measured_values():
     verdict = pace.run_validity(_run(30.2, 18.0, 24.0), fps_cap=60, swap_interval=0)
     assert verdict["frame_p50"] == pytest.approx(30.2) and verdict["swap_p50"] == pytest.approx(24.0)

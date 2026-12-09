@@ -5389,9 +5389,11 @@ int main(int argc, char** argv)
                 lap(paceRow.post);
                 if (warming)
                 {
-                    // ローディング表示（ウォームアップ中だけ。計測の統計には入らない）。
-                    DrawRectangle(0, screenH - 44, screenW, 44, { 10, 14, 22, 230 });
-                    DrawText(TextFormat("Loading... %d / %d", warmIndex + 1, warmupTotal), 20, screenH - 32, 20, RAYWHITE);
+                    // ローディング表示（ウォームアップ中だけ。計測の統計には入らない）。シーンは同じフレームの中で描き終えている
+                    // （描画コマンドは出すので温め効果は維持）。その上を不透明の画面で全面に覆い、洞窟ムード・DoF・VFX の切り替え（ちらつき）を見せない。
+                    DrawRectangle(0, 0, screenW, screenH, { 10, 14, 22, 255 });
+                    const char* loadingText = TextFormat("Loading... %d / %d", warmIndex + 1, warmupTotal);
+                    DrawText(loadingText, (screenW - MeasureText(loadingText, 28)) / 2, screenH / 2 - 14, 28, RAYWHITE);
                     warmupVfxVoxels.push_back({ sceneVfx.activeVoxelCount, sceneVfx.lastDrawCalls });
                 }
                 if (paceReport || pacingCfg.ProductFencePos() == pacing::FencePos::Before)
