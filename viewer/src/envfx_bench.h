@@ -270,7 +270,8 @@ struct DrawCounts {
     int magmaFar = 0; // envfx の内数。
     int waterFar = 0;
     int chestStatic = 0, chestDynamic = 0, particles = 0, duplicateDraws = 0;
-    int Total() const { return shadow + opaque + envfx + rigged + postprocess + chestStatic + chestDynamic + particles; }
+    int outlineMask = 0, outlineFilter = 0; // E5b-O: 輪郭線のマスク描画とフィルタ描画の draw call 数（モードが off なら 0）
+    int Total() const { return shadow + opaque + envfx + rigged + postprocess + chestStatic + chestDynamic + particles + outlineMask + outlineFilter; }
 };
 
 struct MemoryEstimate {

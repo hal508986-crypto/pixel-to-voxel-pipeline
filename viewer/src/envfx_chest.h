@@ -617,8 +617,25 @@ public:
         return counts;
     }
 
-    void DrawOutline(const Shader& shader, int skinLoc, int selectedLoc, PoseFn poseAtTime) {
+    // 輪郭対象（outlined）の宝箱の、ワールド空間の外接球（開いたふたと開閉の姿勢を含めて余裕を持たせる）。
+    int OutlinedSpheres(std::vector<std::pair<Vector3, float>>& out) const {
+        int count = 0;
+        for (const auto& chest : instances) {
+            if (!chest.outlined) continue;
+            const auto& asset = assets[chest.asset];
+            const float radius = std::max(asset.bounds.radius, asset.openBounds.radius) * 1.65f * chest.scale;
+            out.emplace_back(Vector3Transform(asset.bounds.center, chest.world), radius);
+            ++count;
+        }
+        return count;
+    }
+
+    // onlyOutlined: 輪郭対象の宝箱だけを描く（E5b-O の targets）。false は従来どおり全宝箱（対象外は selected=0 のマスクとして深度だけ書く）。
+    // 戻り値は発行した draw call 数。
+    int DrawOutline(const Shader& shader, int skinLoc, int selectedLoc, PoseFn poseAtTime, bool onlyOutlined = false) {
+        int calls = 0;
         for (auto& chest : instances) {
+            if (onlyOutlined && !chest.outlined) continue;
             auto& asset = assets[chest.asset];
             const int skin = chest.route == Dynamic;
             const int selected = chest.outlined;
@@ -626,7 +643,9 @@ public:
             SetShaderValue(shader, selectedLoc, &selected, SHADER_UNIFORM_INT);
             if (skin) ApplyPose(asset, chest.sample.pose, poseAtTime);
             DrawMeshes(chest, asset, shader);
+            calls += asset.model->meshCount;
         }
+        return calls;
     }
 
     void Reset() {

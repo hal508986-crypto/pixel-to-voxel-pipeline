@@ -39,6 +39,19 @@ void WaitGpuFinish()
     glFinish();
 }
 
+void SetViewerPolygonOffset(bool enable, float factor, float units)
+{
+    if (enable)
+    {
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(factor, units);
+    }
+    else
+    {
+        glDisable(GL_POLYGON_OFFSET_FILL);
+    }
+}
+
 ViewerGlProc FindViewerGlProc(const char* name)
 {
     const auto address = wglGetProcAddress(name);

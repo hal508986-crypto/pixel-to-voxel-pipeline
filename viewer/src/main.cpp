@@ -9,6 +9,7 @@
 #include "action_lab.h"
 #include "envfx_bench.h"
 #include "frame_pacing.h"
+#include "outline_targets.h"
 #include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
@@ -347,6 +348,10 @@ struct ShaderBundle
     int outlineTexelLoc = -1;
     int outlineRadiusLoc = -1;
     int outlineColorLoc = -1;
+    int outlineOnlyLoc = -1;
+    // E5b-O: 輪郭マスク用（本描画と同じ頂点シェーダー + scene_outline_mask.fs）。lit 版は骨付き・単体描画、inst 版は静的バッチ（インスタンス）。
+    Shader outlineMaskLit{}, outlineMaskInst{};
+    int outlineMaskSkinLoc = -1, outlineMaskSelectedLoc = -1, outlineMaskInstSelectedLoc = -1;
 
     Vector3 lightDirUnit{ 0.43f, 0.76f, 0.49f };
 
@@ -527,7 +532,21 @@ struct ShaderBundle
         dofEnableHazeLoc = GetShaderLocation(dofPost, "enableHaze");
         dofHazeColorLoc = GetShaderLocation(dofPost, "hazeColor");
 
+        {
+            const std::string maskFs = (shaderDir / "scene_outline_mask.fs").string();
+            outlineMaskLit = LoadShader(litVs.c_str(), maskFs.c_str());
+            outlineMaskLit.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib(outlineMaskLit, "vertexBoneIds");
+            outlineMaskLit.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib(outlineMaskLit, "vertexBoneWeights");
+            outlineMaskLit.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation(outlineMaskLit, "boneMatrices");
+            outlineMaskSkinLoc = GetShaderLocation(outlineMaskLit, "useSkinning");
+            outlineMaskSelectedLoc = GetShaderLocation(outlineMaskLit, "outlineSelected");
+            outlineMaskInst = LoadShader(instStaticVs.c_str(), maskFs.c_str());
+            outlineMaskInst.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(outlineMaskInst, "mvp");
+            outlineMaskInst.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib(outlineMaskInst, "instanceTransform");
+            outlineMaskInstSelectedLoc = GetShaderLocation(outlineMaskInst, "outlineSelected");
+        }
         outline = LoadShader(nullptr, outlineFs.c_str());
+        outlineOnlyLoc = GetShaderLocation(outline, "outlineOnly");
         outlineTexelLoc = GetShaderLocation(outline, "texelSize");
         outlineRadiusLoc = GetShaderLocation(outline, "outlineRadius");
         outlineColorLoc = GetShaderLocation(outline, "outlineColor");
@@ -759,6 +778,8 @@ struct ShaderBundle
         if (shadowDepthSkin.id > 0) UnloadShader(shadowDepthSkin);
         if (dofPost.id > 0) UnloadShader(dofPost);
         if (outline.id > 0) UnloadShader(outline);
+        if (outlineMaskLit.id > 0) UnloadShader(outlineMaskLit);
+        if (outlineMaskInst.id > 0) UnloadShader(outlineMaskInst);
     }
 };
 
@@ -1634,6 +1655,9 @@ int main(int argc, char** argv)
     std::string vfxModeArg;
     bool cliShadow = false;
     bool cliSceneOutline = false;
+    outline::Mode cliOutlineMode = outline::DefaultMode(); // E5b-O: --outline-mode targets|legacy|off（既定 targets）
+    bool cliOutlineAb = false;                              // ベンチ専用: --bench-outline-ab A,B（ABBA の条件 A / B の輪郭モード）
+    outline::Mode cliOutlineAbA = outline::Mode::Off, cliOutlineAbB = outline::Mode::Targets;
     int cliDofLevel = 0;
     bool cliHaze = false;
     float cliVfxFrac = 0.50f;
@@ -1701,6 +1725,23 @@ int main(int argc, char** argv)
         else if (arg == "--vfx" && i + 1 < argc) vfxModeArg = argv[++i];
         else if (arg == "--shadow") cliShadow = true;
         else if (arg == "--scene-outline") cliSceneOutline = true;
+        else if (arg == "--outline-mode" && i + 1 < argc)
+        {
+            if (!outline::ParseMode(argv[++i], cliOutlineMode))
+            {
+                std::cerr << "[ERROR] invalid value for --outline-mode (targets|legacy|off)\n";
+                return 1;
+            }
+        }
+        else if (arg == "--bench-outline-ab" && i + 1 < argc)
+        {
+            if (!outline::ParseModePair(argv[++i], cliOutlineAbA, cliOutlineAbB))
+            {
+                std::cerr << "[ERROR] invalid value for --bench-outline-ab (e.g. off,targets)\n";
+                return 1;
+            }
+            cliOutlineAb = true;
+        }
         else if (arg == "--dof" && i + 1 < argc) cliDofLevel = std::clamp(std::stoi(argv[++i]), 0, 3);
         else if (arg == "--haze") cliHaze = true;
         else if (arg == "--vfx-frac" && i + 1 < argc) cliVfxFrac = std::clamp(std::stof(argv[++i]), 0.0f, 1.0f);
@@ -1729,9 +1770,9 @@ int main(int argc, char** argv)
         return 1;
     }
     if (envOptions.abbaBlocks > 0 && (!envOptions.bench || envOptions.windAB || envOptions.segmentFrames <= envOptions.discardFrames ||
-        (!envOptions.abbaSame && (!envOptions.enabled || envOptions.windSpeed == 0))))
+        (!envOptions.abbaSame && !cliOutlineAb && (!envOptions.enabled || envOptions.windSpeed == 0))))
     {
-        std::cerr << "[ERROR] --bench-abba requires --envfx-bench, active wind (or --bench-aa), no --bench-wind-ab, and segment frames > discard\n";
+        std::cerr << "[ERROR] --bench-abba requires --envfx-bench, active wind (or --bench-aa / --bench-outline-ab), no --bench-wind-ab, and segment frames > discard\n";
         return 1;
     }
     gNoCaptureHud = envOptions.noHud;
@@ -3171,7 +3212,7 @@ int main(int argc, char** argv)
                 if (surface.kind == envfx::EnvFxMaterialClass::Foliage)
                     sway = std::max(sway, surface.foliage.shape[1]);
             if (sway > 0.0f) maxTreeScale = std::max(maxTreeScale, si.scale);
-            if (sway > 0.0f && si.outline) batchKey += "#outline";
+            if (si.outline) batchKey += "#outline";
             auto it = batchIdxMap.find(batchKey);
             if (it == batchIdxMap.end())
             {
@@ -3283,10 +3324,13 @@ int main(int argc, char** argv)
         };
         const int chestSkinLoc = hasChests ? GetShaderLocation(shaders.lit, "useSkinning") : -1;
         const auto drawChestFrame = [&](const Camera3D& eye, const CameraFrustum& frustum, bool cull, double time,
-                                       int& dc, int& visible, long long& tris, envfx::DrawCounts* counts = nullptr) {
+                                       int& dc, int& visible, long long& tris, envfx::DrawCounts* counts = nullptr,
+                                       const std::function<void()>& betweenUnitsAndEffects = nullptr) {
             const auto render = hasChests ? chests.Draw(shaders.instancedStatic, shaders.lit, chestSkinLoc,
                 cull ? &frustum : nullptr, poseChest, counts != nullptr) : envfx::ChestDraw{};
             envfx::PassDone(envfx::PassUnits);
+            // E5b-O: 輪郭マスクは、深度を書く effects（粒子・VFX）より前の深度を使う（手前の粒子がマスクに穴を開けて黒いドットを作らない）。
+            if (betweenUnitsAndEffects) betweenUnitsAndEffects();
             const int effects = chests.DrawEffects(eye, frustum, time, shaders.envfxLive);
             envfx::PassDone(envfx::PassVfx);
             dc += render.Calls() + effects;
@@ -3432,11 +3476,14 @@ int main(int argc, char** argv)
             envfx::PassClose();
         };
 
-        auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1) {
+        // mask != nullptr: 輪郭対象（outline フラグ付き）の骨付きだけを、本描画と同じ姿勢（riggedInsts・animTimeSec・skipRigIdx）でマスク用シェーダーで描く。
+        auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1,
+                                   const Shader* mask = nullptr) {
             for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri)
             {
                 if (ri == skipRigIdx) continue;
                 const auto& si = riggedInsts[ri];
+                if (mask && !si.outline) continue;
                 LoadedAsset& a = cache[si.path];
                 int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
                 int fc = std::max(1, a.anims[cIdx].frameCount);
@@ -3454,31 +3501,62 @@ int main(int argc, char** argv)
                 Matrix rot = MatrixRotateY(si.rotY * DEG2RAD);
                 Matrix tr = MatrixTranslate(si.x, si.y, si.z);
                 Matrix world = MatrixMultiply(MatrixMultiply(sc, rot), tr);
-                DrawAssetSingle(a, shaders, world, true);
+                if (mask)
+                {
+                    const int one = 1;
+                    SetShaderValue(*mask, shaders.outlineMaskSkinLoc, &one, SHADER_UNIFORM_INT);
+                    SetShaderValue(*mask, shaders.outlineMaskSelectedLoc, &one, SHADER_UNIFORM_INT);
+                    const Matrix full = MatrixMultiply(a.baseTransform, world);
+                    for (int m = 0; m < a.model.meshCount; ++m)
+                    {
+                        Material mat = a.model.materials[a.model.meshMaterial[m]];
+                        mat.shader = *mask;
+                        DrawMesh(a.model.meshes[m], mat, full);
+                    }
+                }
+                else DrawAssetSingle(a, shaders, world, true);
                 outDC += a.model.meshCount;
                 ++outVisInsts;
                 outVisTris += a.totalTriangles;
             }
         };
 
+        // livePose != nullptr（対話ループの legacy 輪郭）: 骨付きは配置時の insts ではなく、現在の riggedInsts の位置・向き・animT のフレームで描く。
         auto drawLegacySingleAll = [&](int& outDC, int& outVisInsts, long long& outVisTris,
-                                       const Shader* mask = nullptr, int skipRigIdx = -1) {
+                                       const Shader* mask = nullptr, int skipRigIdx = -1,
+                                       const std::vector<SceneInst>* livePose = nullptr, float liveAnimSec = -1.0f) {
             const int maskSkinLoc = mask ? GetShaderLocation(*mask, "useSkinning") : -1;
             const int maskSelectedLoc = mask ? GetShaderLocation(*mask, "outlineSelected") : -1;
             int rigIdx = 0;
-            for (const auto& si : insts)
+            for (const auto& siPlaced : insts)
             {
-                LoadedAsset& a = cache[si.path];
+                LoadedAsset& a = cache[siPlaced.path];
                 if (hasChests && chests.Owns(a.model)) continue;
                 bool useSkin = (a.boneCount > 0 && a.animCount > 0);
+                const SceneInst* poseSource = &siPlaced;
                 if (useSkin)
                 {
-                    if (rigIdx++ == skipRigIdx) continue;
-                    int cIdx = std::clamp(si.clip, 0, a.animCount - 1);
+                    const int thisRig = rigIdx++;
+                    if (thisRig == skipRigIdx) continue;
+                    if (livePose && thisRig < static_cast<int>(livePose->size())) poseSource = &(*livePose)[static_cast<size_t>(thisRig)];
+                    int cIdx = std::clamp(poseSource->clip, 0, a.animCount - 1);
                     int fc = std::max(1, a.anims[cIdx].frameCount);
-                    int fr = std::clamp(static_cast<int>(std::round(si.animFrac * (fc - 1))), 0, fc - 1);
+                    int fr = (livePose && liveAnimSec >= 0.0f)
+                        ? (static_cast<int>(liveAnimSec * 60.0f) % fc)
+                        : std::clamp(static_cast<int>(std::round(poseSource->animFrac * (fc - 1))), 0, fc - 1);
                     UpdateModelAnimationBones(a.model, a.anims[cIdx], fr);
                 }
+                // 輪郭フラグ・資産は配置時のもの、位置・向き・スケールは poseSource。生きている姿勢のとき以外はコピーしない（legacy の費用を変えない）。
+                SceneInst liveCopy;
+                const SceneInst* sp = &siPlaced;
+                if (poseSource != &siPlaced)
+                {
+                    liveCopy = siPlaced;
+                    liveCopy.x = poseSource->x; liveCopy.y = poseSource->y; liveCopy.z = poseSource->z;
+                    liveCopy.rotY = poseSource->rotY; liveCopy.scale = poseSource->scale;
+                    sp = &liveCopy;
+                }
+                const SceneInst& si = *sp;
                 const auto& surfaces = sceneSurfaces(si, a);
                 const bool moving = !useSkin && std::any_of(surfaces.begin(), surfaces.end(),
                     [&](const envfx::Surface& surface) { return activeFoliage(&surface); });
@@ -3523,8 +3601,12 @@ int main(int argc, char** argv)
 
         // ベンチ専用の輪郭線の参考計測用に、シェーダーと RT を 1 回だけ確保して使い回す（--out 経路では nullptr）。
         struct OutlineBenchCache { Shader mask{}; RenderTexture2D target{}, sink{}; };
-        auto compositeSceneOutline = [&](RenderTexture2D capture, const Camera3D& camera,
-                                         float zNear, float zFar, int skipRigIdx, OutlineBenchCache* cache = nullptr) {
+        // 現行（legacy）の全物体マスク方式。capture == nullptr のときは「現在の描画先」（画面など）へ重ねる。
+        // livePose / liveAnimSec: 対話ループでは生きている姿勢で描く。outMaskCalls: マスク描画の draw call 数。
+        auto compositeSceneOutline = [&](RenderTexture2D* capture, const Camera3D& camera,
+                                         float zNear, float zFar, int skipRigIdx, OutlineBenchCache* cache = nullptr,
+                                         const std::vector<SceneInst>* livePose = nullptr, float liveAnimSec = -1.0f,
+                                         int* outMaskCalls = nullptr) {
             if (!std::any_of(insts.begin(), insts.end(), [](const SceneInst& si) { return si.outline != 0; }))
                 return;
             const auto dir = repoRoot / "viewer" / "shaders";
@@ -3535,7 +3617,7 @@ int main(int argc, char** argv)
             mask.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib(mask, "vertexBoneIds");
             mask.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib(mask, "vertexBoneWeights");
             mask.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation(mask, "boneMatrices");
-            auto target = cache ? cache->target : LoadRenderTexture(capture.texture.width, capture.texture.height);
+            auto target = cache ? cache->target : LoadRenderTexture(capture ? capture->texture.width : screenW, capture ? capture->texture.height : screenH);
             // 対象外の遮蔽物も深度を書き、スクリーン上で見える輪郭を抽出する。
             BeginTextureMode(target);
             ClearBackground(BLANK);
@@ -3544,7 +3626,7 @@ int main(int argc, char** argv)
             rlDisableColorBlend();
             int dc = 0, visible = 0;
             long long tris = 0;
-            drawLegacySingleAll(dc, visible, tris, &mask, skipRigIdx);
+            drawLegacySingleAll(dc, visible, tris, &mask, skipRigIdx, livePose, liveAnimSec);
             if (sceneHasFoliage && wind.motion[2] > 0)
             {
                 InstancedDrawPass pass;
@@ -3561,11 +3643,13 @@ int main(int argc, char** argv)
                         fx.Surface(surface.foliage);
                         auto& model = sb.asset->model;
                         pass.DrawMeshPersistent(model.meshes[m], model.materials[model.meshMaterial[m]], sb.fullBuf);
+                        ++dc;
                     }
                 }
                 if (pass.shader) pass.End();
                 shaders.windSampler.Restore();
             }
+            if (outMaskCalls) *outMaskCalls = dc;
             rlEnableColorBlend();
             EndMode3D();
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
@@ -3581,11 +3665,11 @@ int main(int argc, char** argv)
             SetShaderValue(shaders.outline, shaders.outlineTexelLoc, texel, SHADER_UNIFORM_VEC2);
             SetShaderValue(shaders.outline, shaders.outlineRadiusLoc, &radius, SHADER_UNIFORM_FLOAT);
             SetShaderValue(shaders.outline, onlyLoc, &one, SHADER_UNIFORM_INT);
-            BeginTextureMode(capture);
+            if (capture) BeginTextureMode(*capture);
             BeginShaderMode(shaders.outline);
             DrawTextureRec(target.texture, {0, 0, width, -height}, {0, 0}, WHITE);
             EndShaderMode();
-            EndTextureMode();
+            if (capture) EndTextureMode();
             SetShaderValue(shaders.outline, onlyLoc, &zero, SHADER_UNIFORM_INT);
             envfx::PassDone(envfx::PassOutlineFilter);
             if (!cache)
@@ -3793,6 +3877,188 @@ int main(int argc, char** argv)
             EndShaderMode();
         };
 
+        // ======== E5b-O 輪郭線 案 A（targets）========
+        // 対象物（outline フラグ付きのキャラ・宝箱・静的物。風で揺れる樹木は除く）だけをマスクへ描き、地形・樹木・他の物は描き直さない。
+        // マスク用 FBO は本描画の RT（sceneRt）の深度テクスチャを共有し、深度テスト（LEQUAL・書き込みなし・polygon offset）で
+        // 手前の地形・樹木・他の物に隠れる部分を落とす。マスクは「ユニット・宝箱の直後、深度を書く effects・VFX の前」に挟む。
+        // フィルタは対象の画面矩形（最大 4 枚に統合）だけに scissor をかけた 1 枚の全画面クアッド描きを矩形ごとに行う（対象数に比例して増えない）。
+        struct OutlineTargetsState
+        {
+            unsigned fbo = 0;
+            RenderTexture2D rt{};              // texture のみ有効。深度は sceneRt と共有（所有しない）
+            int width = 0, height = 0;
+            std::vector<outline::PixelRect> filterRects;
+            int maskCalls = 0, filterCalls = 0;
+            bool ran = false;                  // 今フレームのマスクが描かれた（対象が画面にある）
+            bool Ensure(const DepthRenderTarget& scene)
+            {
+                if (fbo && width == scene.rt.texture.width && height == scene.rt.texture.height) return true;
+                Unload();
+                width = scene.rt.texture.width;
+                height = scene.rt.texture.height;
+                rlDrawRenderBatchActive();
+                fbo = rlLoadFramebuffer();
+                if (!fbo) return false;
+                rlEnableFramebuffer(fbo);
+                rt.id = fbo;
+                rt.texture.id = rlLoadTexture(nullptr, width, height, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
+                rt.texture.width = width;
+                rt.texture.height = height;
+                rt.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                rt.texture.mipmaps = 1;
+                SetTextureFilter(rt.texture, TEXTURE_FILTER_POINT);
+                SetTextureWrap(rt.texture, TEXTURE_WRAP_CLAMP);
+                rlFramebufferAttach(fbo, rt.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+                rlFramebufferAttach(fbo, scene.rt.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
+                const bool ok = rlFramebufferComplete(fbo);
+                rlDisableFramebuffer();
+                if (!ok) { Unload(); return false; }
+                return true;
+            }
+            void Unload()
+            {
+                if (fbo)
+                {
+                    rlEnableFramebuffer(fbo);
+                    rlFramebufferAttach(fbo, 0, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0); // 共有の深度を unloadFramebuffer に消させない
+                    rlDisableFramebuffer();
+                    if (rt.texture.id) rlUnloadTexture(rt.texture.id);
+                    rlUnloadFramebuffer(fbo);
+                }
+                fbo = 0;
+                rt = RenderTexture2D{};
+                ran = false;
+            }
+        } outlineTargets;
+        constexpr int kOutlineFilterMarginPx = 12;  // 輪郭の半径（最大 3 px）＋姿勢・投影の余裕
+        constexpr size_t kOutlineMaxFilterRects = 4;
+        const auto outlineTargetExists = [&]() {
+            if (std::any_of(riggedInsts.begin(), riggedInsts.end(), [](const SceneInst& si) { return si.outline != 0; })) return true;
+            if (hasChests)
+            {
+                std::vector<std::pair<Vector3, float>> probe;
+                if (chests.OutlinedSpheres(probe) > 0) return true;
+            }
+            return std::any_of(staticBatches.begin(), staticBatches.end(),
+                               [](const StaticBatch& sb) { return sb.outline && !sb.foliage && !sb.allPacked.empty(); });
+        };
+        const bool anyOutlineTarget = outlineTargetExists();
+        const bool anyOutlineFlag = std::any_of(insts.begin(), insts.end(), [](const SceneInst& si) { return si.outline != 0; });
+
+        // sceneFbo: 呼び出し時点で束縛されている本描画の FBO（戻すために使う）。animTimeSec / skipRigIdx は本描画と同じ値を渡す。
+        const auto outlineTargetsMask = [&](unsigned sceneFbo, float animTimeSec, int skipRigIdx) {
+            outlineTargets.ran = false;
+            outlineTargets.maskCalls = 0;
+            if (!anyOutlineTarget || !sceneRt.loaded || !outlineTargets.Ensure(sceneRt)) return;
+            const int w = outlineTargets.width, h = outlineTargets.height;
+            const Matrix vp = MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection());
+            const float m[16] = {vp.m0, vp.m1, vp.m2, vp.m3, vp.m4, vp.m5, vp.m6, vp.m7, vp.m8, vp.m9, vp.m10, vp.m11, vp.m12, vp.m13, vp.m14, vp.m15};
+            std::vector<outline::PixelRect> rects;
+            bool fullScreen = false;
+            const auto addSphere = [&](Vector3 center, float radius) {
+                outline::PixelRect pr;
+                if (outline::ProjectSphereRect(m, center.x, center.y, center.z, radius, w, h, pr)) rects.push_back(pr);
+                else fullScreen = true; // カメラの後ろ・近平面をまたぐ: 全画面
+            };
+            for (int ri = 0; ri < static_cast<int>(riggedInsts.size()); ++ri)
+            {
+                const auto& si = riggedInsts[ri];
+                if (ri == skipRigIdx || !si.outline) continue;
+                const LoadedAsset& a = cache[si.path];
+                const Matrix full = MatrixMultiply(a.baseTransform, MatrixMultiply(MatrixMultiply(MatrixScale(si.scale, si.scale, si.scale),
+                    MatrixRotateY(si.rotY * DEG2RAD)), MatrixTranslate(si.x, si.y, si.z)));
+                // 攻撃などの姿勢で武器が基本姿勢の外へ出るので、基本姿勢の外接球を広げる。
+                addSphere(Vector3Transform(a.localCenter, full), a.boundingRadius * si.scale * 1.75f + 0.4f);
+            }
+            if (hasChests)
+            {
+                std::vector<std::pair<Vector3, float>> spheres;
+                chests.OutlinedSpheres(spheres);
+                for (const auto& [center, radius] : spheres) addSphere(center, radius);
+            }
+            for (const auto& sb : staticBatches)
+            {
+                if (!sb.outline || sb.foliage) continue;
+                for (size_t k = 0; k < sb.centers.size(); ++k) addSphere(sb.centers[k], sb.radii[k] + 0.3f);
+            }
+            std::vector<outline::PixelRect> planned = fullScreen ? std::vector<outline::PixelRect>{{0, 0, w, h}} :
+                outline::PlanFilterRects(rects, kOutlineFilterMarginPx, w, h, kOutlineMaxFilterRects);
+            if (planned.empty()) return; // 対象は画面の外
+            outline::PixelRect box = planned.front();
+            for (const auto& r : planned) box = outline::Union(box, r);
+
+            rlDrawRenderBatchActive();
+            rlEnableFramebuffer(outlineTargets.fbo);
+            rlDisableDepthMask();                       // 共有の深度は読むだけ（書かない。clear も深度には効かない）
+            rlEnableScissorTest();
+            rlScissor(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+            rlClearColor(0, 0, 0, 0);
+            rlClearScreenBuffers();
+            rlDisableColorBlend();
+            SetViewerPolygonOffset(true, -1.0f, -1.0f); // 別プログラムの深度との比較で、同じ形のゼロ距離の縁に穴が開かないように
+            int calls = 0, dcDummy = 0, visDummy = 0;
+            long long trisDummy = 0;
+            drawRiggedInsts(animTimeSec, dcDummy, visDummy, trisDummy, skipRigIdx, &shaders.outlineMaskLit);
+            calls += dcDummy;
+            if (hasChests)
+                calls += chests.DrawOutline(shaders.outlineMaskLit, shaders.outlineMaskSkinLoc, shaders.outlineMaskSelectedLoc, poseChest, true);
+            {
+                InstancedDrawPass pass;
+                for (auto& sb : staticBatches)
+                {
+                    if (!sb.outline || sb.foliage || sb.allPacked.empty()) continue;
+                    if (!pass.shader) pass.Begin(shaders.outlineMaskInst);
+                    const int one = 1;
+                    rlSetUniform(shaders.outlineMaskInstSelectedLoc, &one, SHADER_UNIFORM_INT, 1);
+                    LoadedAsset& a = *sb.asset;
+                    for (int mi = 0; mi < a.model.meshCount; ++mi)
+                        calls += pass.DrawMeshPersistentCulled(a.model.meshes[mi], a.model.materials[a.model.meshMaterial[mi]], sb.fullBuf,
+                                                               nullptr, 0x7Fu, -1, false);
+                }
+                if (pass.shader) pass.End();
+            }
+            rlDrawRenderBatchActive();
+            SetViewerPolygonOffset(false, 0.0f, 0.0f);
+            rlEnableColorBlend();
+            rlDisableScissorTest();
+            rlEnableDepthMask();
+            rlEnableFramebuffer(sceneFbo);
+            outlineTargets.filterRects = std::move(planned);
+            outlineTargets.maskCalls = calls;
+            outlineTargets.ran = true;
+        };
+
+        // 現在の描画先（画面または RT）へ、輪郭（外周のリングだけ。シルエット内部は描かない）を重ねる。DoF の後に呼ぶ。
+        const auto outlineTargetsFilter = [&]() {
+            outlineTargets.filterCalls = 0;
+            if (!outlineTargets.ran) return;
+            const float width = static_cast<float>(outlineTargets.width), height = static_cast<float>(outlineTargets.height);
+            const float texel[2] = {1.0f / width, 1.0f / height};
+            const float radius = 2.0f;
+            const int one = 1, zero = 0;
+            SetShaderValue(shaders.outline, shaders.outlineTexelLoc, texel, SHADER_UNIFORM_VEC2);
+            SetShaderValue(shaders.outline, shaders.outlineRadiusLoc, &radius, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.outline, shaders.outlineOnlyLoc, &one, SHADER_UNIFORM_INT);
+            rlDrawRenderBatchActive();
+            BeginShaderMode(shaders.outline);
+            rlEnableScissorTest();
+            for (const auto& r : outlineTargets.filterRects)
+            {
+                rlScissor(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+                DrawTextureRec(outlineTargets.rt.texture, {0, 0, width, -height}, {0, 0}, WHITE);
+                rlDrawRenderBatchActive(); // scissor は描画時に効くので、矩形ごとに掃き出す
+                ++outlineTargets.filterCalls;
+            }
+            rlDisableScissorTest();
+            EndShaderMode();
+            SetShaderValue(shaders.outline, shaders.outlineOnlyLoc, &zero, SHADER_UNIFORM_INT);
+        };
+        // シーンを DoF なしで画面（または RT）へ写す（targets の深度共有のため、DoF・Haze が OFF でも sceneRt 経由にした場合）。
+        const auto presentScenePlain = [&](const DepthRenderTarget& src) {
+            const Rectangle srcRec = {0.0f, 0.0f, static_cast<float>(src.rt.texture.width), -static_cast<float>(src.rt.texture.height)};
+            DrawTextureRec(src.rt.texture, srcRec, {0.0f, 0.0f}, WHITE);
+        };
+
         int sceneExitCode = 0;
         if (envOptions.bench)
         {
@@ -3801,7 +4067,17 @@ int main(int argc, char** argv)
             const bool shadows = (fullFx || cliShadow) && shadowMap.target.loaded;
             const int dof = fullFx && cliDofLevel == 0 ? 2 : cliDofLevel;
             const bool haze = fullFx || cliHaze;
-            const bool post = (dof > 0 || haze) && sceneRt.loaded;
+            // E5b-O: 輪郭線の条件。--bench-outline は cliOutlineMode（既定 targets）で、--bench-outline-ab A,B は ABBA の条件 A / B ごとのモード。
+            const bool benchOutline = envOptions.outline || cliOutlineAb;
+            const auto benchModeFor = [&](char cond) -> outline::Mode {
+                if (cliOutlineAb) return cond == 'B' ? cliOutlineAbB : cliOutlineAbA;
+                return envOptions.outline ? cliOutlineMode : outline::Mode::Off;
+            };
+            const bool benchNeedsTargets = anyOutlineTarget && benchOutline &&
+                (benchModeFor('A') == outline::Mode::Targets || benchModeFor('B') == outline::Mode::Targets);
+            const bool benchNeedsLegacy = benchOutline &&
+                (benchModeFor('A') == outline::Mode::Legacy || benchModeFor('B') == outline::Mode::Legacy);
+            const bool post = (dof > 0 || haze || benchNeedsTargets) && sceneRt.loaded;
             const Color bg = cliCaveMood ? Color{9, 11, 18, 255} : Color{30, 38, 52, 255};
             const int focusIdx = heroUnitIndices.empty() ? -1 :
                 heroUnitIndices[std::clamp(cliFocusUnit, 0, static_cast<int>(heroUnitIndices.size()) - 1)];
@@ -3828,9 +4104,9 @@ int main(int argc, char** argv)
             if (!timer.Supported()) std::cerr << "[ENVFX WARNING] GL_TIME_ELAPSED is unavailable\n";
             envfx::PassTimer passTimer;
             envfx::CpuSections cpuSections;
-            const bool benchOutline = envOptions.outline;
             OutlineBenchCache outlineCache;
-            if (benchOutline)
+            if (benchNeedsTargets) outlineTargets.Ensure(sceneRt);
+            if (benchNeedsLegacy)
             {
                 const auto dir = repoRoot / "viewer" / "shaders";
                 outlineCache.mask = LoadShader((dir / "voxel_lit.vs").string().c_str(), (dir / "scene_outline_mask.fs").string().c_str());
@@ -3845,6 +4121,15 @@ int main(int argc, char** argv)
             if (envOptions.passes && passTimer.Supported()) envfx::gPassTimer = &passTimer;
             envfx::gCpuSections = &cpuSections;
             std::vector<double> frameMs, submitMs;
+            int hookTargetsMaskCalls = 0;
+            bool hookTargets = false;
+            const std::function<void()> benchMaskHook = [&]() {
+                if (!hookTargets) return;
+                outlineTargetsMask(sceneRt.rt.id, -1.0f, skipRig);
+                hookTargetsMaskCalls = outlineTargets.maskCalls;
+                envfx::PassDone(envfx::PassOutlineMask);
+            };
+            int measuredOutlineMask = 0, measuredOutlineFilter = 0;
             envfx::DrawCounts measuredCounts;
             size_t measuredParticles = 0, measuredSpray = 0, measuredPoseBytes = 0;
             int measuredChestStatic = 0, measuredChestDynamic = 0, measuredLights = 0;
@@ -3906,8 +4191,11 @@ int main(int argc, char** argv)
                     row.keep = 1;
                 }
                 const size_t windOn = envOptions.windAB ? static_cast<size_t>(frame % 2) : (row.cond == 'B' ? 1 : 0);
-                const bool windEnabled = abba ? (row.cond == 'B' && !envOptions.abbaSame) :
-                    (!envOptions.windAB || windOn != 0);
+                const bool windEnabled = cliOutlineAb ? true :  // 輪郭の A/B 比較では、風は両条件で ON（輪郭だけを変える）
+                    abba ? (row.cond == 'B' && !envOptions.abbaSame) : (!envOptions.windAB || windOn != 0);
+                const outline::Mode frameMode = benchOutline ? benchModeFor(row.cond) : outline::Mode::Off;
+                hookTargets = frameMode == outline::Mode::Targets && post;
+                hookTargetsMaskCalls = 0;
                 cpuSections = {};
                 timer.BeginFrame(frame, measure);
                 passTimer.BeginFrame(frame, measure);
@@ -3957,7 +4245,9 @@ int main(int argc, char** argv)
                 envfx::PassDone(envfx::PassUnits);
                 counts.rigged = dc - staticDc;
                 if (hasEffects) drawChestFrame(benchCam, frustum, true, chestFrameTime(frame - envOptions.warmup),
-                                               dc, visible, tris, &counts);
+                                               dc, visible, tris, &counts, benchMaskHook);
+                else benchMaskHook();
+                counts.outlineMask = hookTargetsMaskCalls;
                 EndMode3D();
                 if (post) EndTextureMode();
                 if (shadows)
@@ -3973,16 +4263,32 @@ int main(int argc, char** argv)
                 if (post)
                 {
                     ClearBackground(bg);
-                    presentSceneWithDoF(sceneRt, benchCam, focus, dof, haze, zNear, zFar, cliCamMode == 2 ? 4.6f : -1.0f);
+                    if (dof > 0 || haze) presentSceneWithDoF(sceneRt, benchCam, focus, dof, haze, zNear, zFar, cliCamMode == 2 ? 4.6f : -1.0f);
+                    else presentScenePlain(sceneRt);
                     counts.postprocess = 1;
                     tris += 2;
                     envfx::PassDone(envfx::PassPost);
                 }
-                if (benchOutline && post)
+                if (frameMode == outline::Mode::Targets && post)
                 {
-                    // 輪郭線（現行の --out 経路の実装）をそのまま 1 フレーム分加える。結果は画面に出さず sink RT へ。
+                    // E5b-O 案 A: 対象の矩形だけにフィルタを掛け、実プレイと同じく画面（デフォルトのフレームバッファ）へ重ねる。
+                    outlineTargetsFilter();
+                    counts.outlineFilter = outlineTargets.filterCalls;
+                    envfx::PassDone(envfx::PassOutlineFilter);
+                }
+                else if (frameMode == outline::Mode::Legacy && post)
+                {
+                    // 現行（legacy）の全物体マスク方式をそのまま 1 フレーム分加える。結果は画面に出さず sink RT へ（E5b-0 の参考値と同じ条件）。
                     rlDrawRenderBatchActive();
-                    compositeSceneOutline(outlineCache.sink, benchCam, zNear, zFar, skipRig, &outlineCache);
+                    int legacyCalls = 0;
+                    compositeSceneOutline(&outlineCache.sink, benchCam, zNear, zFar, skipRig, &outlineCache, nullptr, -1.0f, &legacyCalls);
+                    counts.outlineMask = legacyCalls;
+                    counts.outlineFilter = 1;
+                }
+                if (measure)
+                {
+                    measuredOutlineMask = std::max(measuredOutlineMask, counts.outlineMask);
+                    measuredOutlineFilter = std::max(measuredOutlineFilter, counts.outlineFilter);
                 }
                 rlDrawRenderBatchActive();
                 envfx::PassDone(envfx::PassFinal);
@@ -4029,7 +4335,10 @@ int main(int argc, char** argv)
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
             timer.Drain(end);
             passTimer.Drain();
-            if (benchOutline)
+            measuredCounts.outlineMask = measuredOutlineMask;
+            measuredCounts.outlineFilter = measuredOutlineFilter;
+            if (benchNeedsTargets) outlineTargets.Unload();
+            if (benchNeedsLegacy)
             {
                 UnloadRenderTexture(outlineCache.sink);
                 UnloadRenderTexture(outlineCache.target);
@@ -4106,6 +4415,7 @@ int main(int argc, char** argv)
                     {"rigged", num(measuredCounts.rigged)},
                     {"chest_static", num(measuredCounts.chestStatic)}, {"chest_dynamic", num(measuredCounts.chestDynamic)},
                     {"envfx_particles", num(measuredCounts.particles)},
+                    {"outline_mask", num(measuredOutlineMask)}, {"outline_filter", num(measuredOutlineFilter)},
                     {"postprocess", num(measuredCounts.postprocess)}, {"total", num(measuredCounts.Total())}}},
                 {"estimated_memory", {{"cpu_bytes", num(memory.cpu)}, {"gpu_mesh_bytes", num(memory.mesh)},
                     {"gpu_texture_bytes", num(memory.texture)}, {"gpu_instance_bytes", num(memory.instance)}}},
@@ -4204,6 +4514,9 @@ int main(int argc, char** argv)
                     {"fence_wait", pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Block ? "block" : (pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Spin ? "spin" : "poll"), true},
                     {"loop_wall_s", num(envfx::ElapsedMs(benchLoopStart) / 1000.0)}, {"loop_process_cpu_s", num(GetProcessCpuSeconds() - benchCpu0)},
                     {"abba_order", abbaOrder, true}, {"outline", benchOutline ? "true" : "false"},
+                    {"outline_mode", cliOutlineAb ? std::string("ab") : std::string(outline::ModeName(benchModeFor('A'))), true},
+                    {"outline_ab", cliOutlineAb ? std::string(outline::ModeName(cliOutlineAbA)) + "," + outline::ModeName(cliOutlineAbB) : std::string(), true},
+                    {"outline_targets_exist", anyOutlineTarget ? "true" : "false"},
                     {"trace", envOptions.tracePath.generic_u8string(), true}});
                 report.groups.emplace_back("gl_info", Report::Fields{
                     {"glsl_version", GetViewerGlString(0x8B8C), true}, {"timestamp_bits", num(passTimer.counterBits)},
@@ -4635,22 +4948,27 @@ int main(int argc, char** argv)
                 int dc = 0, vis = 0;
                 long long visTris = 0;
                 bool needPost = (cliDofLevel > 0 || cliHaze);
+                // E5b-O: targets はシーン深度を共有するので、DoF・Haze が無くても sceneRt 経由にする。
+                const bool capTargets = cliSceneOutline && cliOutlineMode == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded;
+                const bool needScene = needPost || capTargets;
 
                 rlSetClipPlanes(zNear, zFar);
-                BeginTextureMode(needPost ? sceneRt.rt : capRt);
+                BeginTextureMode(needScene ? sceneRt.rt : capRt);
                 ClearBackground(bgCol);
                 BeginMode3D(capCam);
                 CameraFrustum cfr = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
                 drawStaticBatches(capCam, (cliCamMode != 0) ? &cfr : nullptr, true, dc, vis, visTris,
                                   nullptr, envOptions.captureFrames ? envTime : -1.0);
                 drawRiggedInsts(-1.0f, dc, vis, visTris, skipRig);
-                if (hasEffects) drawChestFrame(capCam, cfr, true, envTime, dc, vis, visTris);
+                const std::function<void()> capMaskHook = [&]() { if (capTargets) outlineTargetsMask(sceneRt.rt.id, -1.0f, skipRig); };
+                if (hasEffects) drawChestFrame(capCam, cfr, true, envTime, dc, vis, visTris, nullptr, capMaskHook);
+                else capMaskHook();
                 if (vfxKind >= 0)
                 {
                     sceneVfx.Draw(shaders.instancedStatic, shaders.instStatEnableLightingLoc, true, capCam);
                 }
                 EndMode3D();
-                if (!needPost && !gNoCaptureHud)
+                if (!needScene && !gNoCaptureHud)
                 {
                     DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
                     DrawText(titleArg.c_str(), 26, 22, 20, RAYWHITE);
@@ -4666,12 +4984,13 @@ int main(int argc, char** argv)
                     rlActiveTextureSlot(0);
                 }
 
-                if (needPost)
+                if (needScene)
                 {
                     BeginTextureMode(capRt);
                     ClearBackground(bgCol);
                     Vector3 dofAnchor = (cliCamMode == 0 && Vector3Distance(capCam.target, focusWorld) > 10.0f) ? capCam.target : focusWorld;
-                    presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
+                    if (needPost) presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
+                    else presentScenePlain(sceneRt);
                     if (!gNoCaptureHud)
                     {
                         DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
@@ -4684,7 +5003,13 @@ int main(int argc, char** argv)
                 shaders.SetCaveMood(false);
                 shaders.SetShadowEnabled(false);
                 shaders.ClearPointLights();
-                if (cliSceneOutline) compositeSceneOutline(capRt, capCam, zNear, zFar, skipRig);
+                if (cliSceneOutline && cliOutlineMode == outline::Mode::Legacy) compositeSceneOutline(&capRt, capCam, zNear, zFar, skipRig);
+                else if (capTargets)
+                {
+                    BeginTextureMode(capRt);
+                    outlineTargetsFilter();
+                    EndTextureMode();
+                }
 
                 Image img = LoadImageFromTexture(capRt.texture);
                 ImageFlipVertical(&img);
@@ -4759,6 +5084,21 @@ int main(int argc, char** argv)
             bool shadowOn = true;
             int dofLevel = 2; // 0=OFF, 1=Low, 2=Mid, 3=High
             bool hazeOn = true;
+            // E5b-O: 輪郭線のモード（--outline-mode。N キーで targets → legacy → off を切り替える）。起動時が off なら、RT・シェーダーは確保しない。
+            outline::Mode outlineModeNow = cliOutlineMode;
+            const outline::Mode savedOutlineMode = outlineModeNow;
+            OutlineBenchCache outlineLegacyCache;
+            bool outlineLegacyReady = false;
+            const auto ensureOutlineLegacy = [&]() {
+                if (outlineLegacyReady) return;
+                const auto dir = repoRoot / "viewer" / "shaders";
+                outlineLegacyCache.mask = LoadShader((dir / "voxel_lit.vs").string().c_str(), (dir / "scene_outline_mask.fs").string().c_str());
+                outlineLegacyCache.target = LoadRenderTexture(screenW, screenH);
+                outlineLegacyReady = true;
+            };
+            if (outlineModeNow == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded) outlineTargets.Ensure(sceneRt);
+            if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
+            int outlineMaskCallsMax = 0, outlineFilterCallsMax = 0;
             bool caveMood = cliCaveMood;
             bool chestsOpened = false;
             bool uncappedFps = false;
@@ -4898,6 +5238,13 @@ int main(int argc, char** argv)
                     sceneVfx.Trigger(curVfxKind, true);
                     for (int hi : heroUnitIndices) riggedInsts[hi].clip = warmIndex % 3;
                     for (int ci : chestIndices) riggedInsts[ci].clip = (warmIndex % 2) ? 2 : 0;
+                    // 輪郭線: targets / legacy / off の各経路（マスク FBO・シェーダー・RT の初回確保を含む）を順に通す。起動時が off のときは通さない。
+                    if (savedOutlineMode != outline::Mode::Off)
+                    {
+                        static const outline::Mode kWarmModes[3] = {outline::Mode::Targets, outline::Mode::Legacy, outline::Mode::Off};
+                        outlineModeNow = kWarmModes[warmIndex % 3];
+                        if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
+                    }
                 }
 
                 if (IsKeyPressed(KEY_P))
@@ -4920,6 +5267,11 @@ int main(int argc, char** argv)
                 if (IsKeyPressed(KEY_M)) { caveMood = !caveMood; shaders.SetCaveMood(caveMood); }
                 if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; if (!ownFpsWait) SetTargetFPS(uncappedFps ? 0 : (pacingCfg.ResolvedFpsCap() > 0 ? pacingCfg.ResolvedFpsCap() : 60)); }
                 if (IsKeyPressed(KEY_F3)) showPaceGraph = !showPaceGraph;
+                if (IsKeyPressed(KEY_N))
+                {
+                    outlineModeNow = outline::NextMode(outlineModeNow);
+                    if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
+                }
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
                 if (sceneHasFoliage && IsKeyPressed(KEY_Y))
                     windSpeed = windSpeed <= 0 ? 4.0f : windSpeed < 8.0f ? 8.0f : 0.0f;
@@ -5268,6 +5620,13 @@ int main(int argc, char** argv)
                 lap(paceRow.shadow);
 
                 bool needPost = (dofLevel > 0 || hazeOn) && sceneRt.loaded;
+                // E5b-O 案 A: 深度の共有のため、DoF・Haze が OFF でも sceneRt 経由にする。instancing OFF（デバッグ）のときは対象外。
+                const bool targetsOn = outlineModeNow == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded && useInstancing;
+                const bool needScene = needPost || targetsOn;
+                const std::function<void()> liveMaskHook = [&]() {
+                    if (!targetsOn) return;
+                    outlineTargetsMask(sceneRt.rt.id, animT, skipRig);
+                };
 
                 // Pass 2: Main 3D scene (exact view-projection frustum culling for ALL 3 camera modes!)
                 auto drawMainScene3D = [&]() {
@@ -5288,8 +5647,9 @@ int main(int argc, char** argv)
                     if (hasEffects)
                     {
                         const auto frustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-                        drawChestFrame(liveCam, frustum, useCulling, envTime, dc, vis, visTris);
+                        drawChestFrame(liveCam, frustum, useCulling, envTime, dc, vis, visTris, nullptr, liveMaskHook);
                     }
+                    else liveMaskHook();
                     if (focusUnitIdx >= 0 && camMode != 2)
                     {
                         DrawFlatRing3D(heroFoot.x, heroFoot.y + 0.03f, heroFoot.z, 0.34f, 0.42f, { 95, 225, 255, 220 });
@@ -5302,7 +5662,7 @@ int main(int argc, char** argv)
                     rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
                 };
 
-                if (needPost)
+                if (needScene)
                 {
                     BeginTextureMode(sceneRt.rt);
                     drawMainScene3D();
@@ -5322,15 +5682,31 @@ int main(int argc, char** argv)
 
                 // Pass 3: Present (with Player-Tracking DoF + Haze) & HUD
                 BeginDrawing();
-                if (needPost)
+                if (needScene)
                 {
                     ClearBackground(bgCol);
                     Vector3 dofAnchor = (camMode == 0 && quarterFreePan && Vector3Distance(curTarget, focusWorld) > 10.0f) ? curTarget : focusWorld;
-                    presentSceneWithDoF(sceneRt, liveCam, dofAnchor, dofLevel, hazeOn, zNear, zFar, overrideDofDist);
+                    if (needPost) presentSceneWithDoF(sceneRt, liveCam, dofAnchor, dofLevel, hazeOn, zNear, zFar, overrideDofDist);
+                    else presentScenePlain(sceneRt);
                 }
                 else
                 {
                     drawMainScene3D();
+                }
+                // 輪郭線（DoF の後・HUD の前）。targets: 対象の矩形だけをフィルタ。legacy: 全物体マスク（比較用）。
+                if (targetsOn)
+                {
+                    outlineTargetsFilter();
+                    outlineMaskCallsMax = std::max(outlineMaskCallsMax, outlineTargets.maskCalls);
+                    outlineFilterCallsMax = std::max(outlineFilterCallsMax, outlineTargets.filterCalls);
+                }
+                else if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag && outlineLegacyReady)
+                {
+                    rlDrawRenderBatchActive();
+                    int legacyCalls = 0;
+                    compositeSceneOutline(nullptr, liveCam, zNear, zFar, skipRig, &outlineLegacyCache, &riggedInsts, animT, &legacyCalls);
+                    outlineMaskCallsMax = std::max(outlineMaskCallsMax, legacyCalls);
+                    outlineFilterCallsMax = std::max(outlineFilterCallsMax, 1);
                 }
 
                 static const char* kCamLabels[3] = { "QUARTER (Ortho)", "TPS (Follow)", "FPS (Eye-Level)" };
@@ -5338,7 +5714,10 @@ int main(int argc, char** argv)
                 std::string focusName = (focusUnitIdx >= 0)
                     ? fs::path(riggedInsts[focusUnitIdx].path).stem().string()
                     : "Camera";
-                DrawRectangle(12, 12, 1080, (sceneHasEnvfx && !envOptions.noHud) ? 138 : 114, { 10, 14, 22, 222 });
+                DrawRectangle(12, 12, 1080, (sceneHasEnvfx && !envOptions.noHud) ? 162 : 138, { 10, 14, 22, 222 });
+                DrawText(TextFormat("Outline [N]: %s%s", outline::ModeName(outlineModeNow),
+                                    (outlineModeNow == outline::Mode::Targets && !anyOutlineTarget) ? " (no targets in this scene)" : ""),
+                         22, (sceneHasEnvfx && !envOptions.noHud) ? 142 : 118, 15, { 255, 220, 140, 255 });
                 DrawText(TextFormat("Cam [P]: %s | Hero [Tab]: %s (%.1f, %.1f) | FPS: %d (%.2f ms) | Mood [M]: %s",
                     kCamLabels[camMode], focusName.c_str(), heroFoot.x, heroFoot.z, GetFPS(), dt * 1000.0f, caveMood ? "CAVE" : "DAY"), 22, 18, 16, RAYWHITE);
                 DrawText(TextFormat("Shadow [G]: %s | DoF [D]: %s | VFX [1-4/V/B]: %s | VFX Vox: %d (%d DC) | Total DC: %d",
@@ -5428,6 +5807,7 @@ int main(int argc, char** argv)
                     {
                         // 最後のウォームアップフレーム: 状態を元へ戻し、GPU の仕事を空にして、時計と計測の基準を取り直す。
                         dofLevel = savedDof; hazeOn = savedHaze; caveMood = savedCave; shaders.SetCaveMood(caveMood);
+                        outlineModeNow = savedOutlineMode;
                         curVfxKind = savedVfxKind;
                         sceneVfx.Stop();
                         vfxOn = savedVfxOn;
@@ -5509,6 +5889,9 @@ int main(int argc, char** argv)
                     {"dropped_s", numStr(simClock.DroppedSeconds())}, {"max_steps_in_frame", numStr(maxStepsInFrame)},
                     {"warmup_frames", numStr(warmupMs.size())}, {"warmup_total_ms", numStr(warmupWallMs)},
                     {"warmup_frame_ms", warmupMsText, true}, {"warmup_vfx_voxels", warmupVoxText, true},
+                    {"outline_mode", outline::ModeName(outlineModeNow), true}, {"outline_start_mode", outline::ModeName(savedOutlineMode), true},
+                    {"outline_targets_exist", anyOutlineTarget ? "true" : "false"},
+                    {"outline_mask_calls", numStr(outlineMaskCallsMax)}, {"outline_filter_calls", numStr(outlineFilterCallsMax)},
                     {"trace", pacingCfg.reportPath.generic_u8string(), true}};
                 report.groups = {
                     {"pace_config", {{"preset", pacingCfg.preset == pacing::Preset::Product ? "product" : (pacingCfg.preset == pacing::Preset::Legacy ? "legacy" : "uncapped"), true},
@@ -5533,6 +5916,7 @@ int main(int argc, char** argv)
 
         // Unload GPU resources BEFORE closing OpenGL context
         sceneVfx.Unload();
+        outlineTargets.Unload(); // 共有していた深度（sceneRt）より先に解放する
         sceneRt.Unload();
         shadowMap.Unload();
         staticBatches.clear();
