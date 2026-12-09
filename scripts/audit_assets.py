@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUTS = ROOT / "outputs"
 ARCHIVE = "outputs/_experimental"
 PRODUCTION = set("""
-    ibuki_v2 akane taisho_exorcist talion swordswoman hilde humanoid_base3h archer axe_warrior heavy_knight
+    ibuki_v2 akane taisho_exorcist talion swordswoman hilde humanoid_base3h voxel_base3h_ref archer axe_warrior heavy_knight
     mage sister spearman thief char_creator enemies dragon_rigged96 dragon_boss_arena bosses
     drpg_cave_60x60 srpg_lakeside_20x20 srpg_mountain_30x30 srpg_field_30x30
     srpg_harbor_town_v3 srpg_demon_castle_v2 srpg_chests srpg_terrain srpg_mountain action_lab

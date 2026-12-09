@@ -12,6 +12,8 @@
 ## テンプレート A：人型 3 頭身プレイアブル／NPC（`70 vox/m` 固定）
 
 > 参考イラストが 4 頭身以上であっても、ゲーム内統一感（ミクセル防止）のため **`70 vox/m`・3 頭身基準** へ自動変換させるテンプレート。
+>
+> **注意（リファレンス素体の更新）**: 正式な 3 頭身リファレンスは `voxel_base3h_ref`（全高 `112 vox ≒ 1.600 m`・頭 `74..111`・16 ボーン＋ソケット `Ponytail` / `Cape` / `Weapon_R` / `Offhand_L`・クリップ `Idle` / `Walk` / `Dash` / `Jump`。[docs/voxel-base3h-ref.md](voxel-base3h-ref.md)）になった。下のテンプレート本文の高さ表記（`頭頂 99 vox`・`92〜110 vox` など）は既存キャラクター（レガシー素体 `humanoid_base3h`）向けの値のまま。新素体を土台にする依頼では、依頼文にこの注意と `voxel-base3h-ref.md` の参照を足すこと。新素体の身長帯（小柄〜大柄）は未定義。
 
 ```text
 リポジトリ `pixel-to-voxel-pipeline`（https://github.com/hal508986-crypto/pixel-to-voxel-pipeline）の規約

@@ -36,6 +36,8 @@
 - **静的プロップ・地形タイル**:
   - 6面または 4面の平行投影 PNG から Froxel で `.vox` を作成し、`--merge true --color-atlas true` でエクスポートする。
 - **高精細 3 頭身キャラクター（プレイアブル／主要人物・正式標準）**:
+  - **正式リファレンス素体は `voxel_base3h_ref`**（無彩色・`70 vox/m`・全高 `1.600 m`・16 ボーン剛体スキン＋拡張ソケット `Ponytail` / `Cape` / `Weapon_R` / `Offhand_L`・クリップ `Idle` / `Walk` / `Dash` / `Jump`）。仕様・再ビルド・キャラクター制作の入口は [docs/voxel-base3h-ref.md](docs/voxel-base3h-ref.md)、ビルダーは `scripts/build_voxel_base3h_ref.py`、定義は `configs/voxel_base3h_ref_{skeleton,animations}.json`、正本 GLB は `outputs/voxel_base3h_ref/voxel_base3h_ref.glb`（gitignore 対象。ビルダーの既定出力先は正本と同じなので、検証用の再生成は `--out-dir` を別ディレクトリにする）。新規の 3 頭身キャラクターはこの素体の骨格・寸法・ソケットを基準にする。
+  - **レガシー素体 `humanoid_base3h`（既存キャラクターの土台）**: 既存の 3 頭身キャラクターのビルダー（剣士・弓兵・魔導士など）は引き続きこちらを土台にしており、削除・移行しない。以下は旧素体の仕組み。
   - 2-vox 面取りブロック＋3D 局所 AO＋緩急イージングリグの **汎用 3 頭身素体**（`scripts/humanoid_base3h.py`, `scripts/humanoid_rig3h.py`, `configs/humanoid_base3h_{skeleton,animations}.json`）を土台に、髪・衣装・武装・固有スキルだけを差し替えて横展開する（仕様詳細: [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) §8、検証ビルド: `scripts/build_humanoid_base3h.py`、ジョブ実例: `scripts/build_swordswoman.py`）。
 - **量産キャラクター（2.0頭身 / 2.5頭身 / 3.0頭身・旧 4 面図フロー）**:
   - 頭身プロファイル: [configs/proportion_profiles.json](configs/proportion_profiles.json)（`2.0h` / `2.5h` / `3.0h`）から解像度・部位比率・Pelvis バウンス係数を取得する。

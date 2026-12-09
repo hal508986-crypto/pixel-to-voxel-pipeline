@@ -7,7 +7,8 @@
 - 新規アセットは **24 vox/tile** で作る。8 vox/tile は旧版（港町 v1/v2・魔王城以前の手打ち資産）で、新規には使わない。
 - 同じコードでも 8 では「ブロックが粗い塔」になり、24 で初めて質感が出る（`outputs/tree_ab/res_test/pine_res.png`）。質の差の大半は解像度。
 - **キャラクターはすでに約 24 vox/m**: `2.0h`=27vox/1.25m（約22/m）、`2.5h`=36vox/1.48m（約24/m）、`3.0h`=45vox/1.72m（約26/m）。モブ・量産ユニットはそのまま使える。
-- **高精細主人公・主要人物の正式標準（3.0頭身汎用素体 `humanoid_base3h`・全高 ~1.50 m）**:
+- **高精細主人公・主要人物の正式リファレンスは `voxel_base3h_ref`（全高 1.600 m = 112 vox・グリッド `96×96×114`・16 ボーン＋拡張ソケット）**。仕様・再ビルド・制作の入口は [voxel-base3h-ref.md](voxel-base3h-ref.md)。以下と §8 の記述は、既存キャラクターの土台として残している **レガシー素体 `humanoid_base3h`（全高 ~1.50 m）の値**で、新素体に当てはまらない値は §8 に「新素体との差」として明記する。
+- **（レガシー素体 `humanoid_base3h` の高精細標準・全高 ~1.50 m）**:
   - 1 vox 刻みの滑らか球体（`scripts/procedural_knight96.py`、旧試作）は採用せず、**基本造形を「2 vox = 1 ブロック」の面取りブロック（Chamfered Box、グリッド `96×96×114`・全高約 50〜52 ブロック）で組み、瞳・衣装紋様・帯留め・柄巻きだけ 1 vox 刻みで刻むハイブリッド**を正式標準とする（実績: `scripts/procedural_swordswoman.py`、汎用素体: `scripts/humanoid_base3h.py`）。
   - 滑らか 1-vox 球体比でシルエットのキレ・顔の可愛さ・ボクセルアート感が大幅に向上し、頂点数も約 1/4（~25〜30k 頂点・約 1.4〜1.5 MB）に収まる。
   - 詳細は **§8（高精細 3 頭身キャラクター標準仕様）** を必ず参照すること。
@@ -21,7 +22,7 @@
 | 建物・壁・屋根・地形・石段 | **数式で3D直接**（`procedural_building.py` / `procedural_terrain.py`） | 直線的。寸法が揃い、窓・扉・梁を全棟に同じ品質で入れられる |
 | 回転対称・単純な小物（灯台・井戸・樽・街灯・桟橋・帆船・屋台） | **数式**（`procedural_props.py`） | 手打ちより細密で再現性が高い |
 | 有機物（木・草・岩） | **数式で葉塊/塊を重ねる**（`procedural_tree.py`） | 3面図の Visual Hull は凹凸を埋めて箱状になる |
-| キャラクター（主要・3頭身） | **汎用素体ベース＋2-vox 面取り数式**（`humanoid_base3h.py` + `humanoid_rig3h.py`） | 骨格・体格・緩急リグを統一し、髪・衣装・武装だけ差し替えて高品質に横展開できる（§8） |
+| キャラクター（主要・3頭身） | **正式リファレンス素体 `voxel_base3h_ref`**（新規）／汎用素体ベース＋2-vox 面取り数式（`humanoid_base3h.py` + `humanoid_rig3h.py`・既存キャラクターのレガシー土台） | 骨格・体格・緩急リグを統一し、髪・衣装・武装だけ差し替えて高品質に横展開できる（§8） |
 | キャラクター（量産・モブ） | **4面図 → パーツ分離リグ**（`rig_builder.py`、22〜26 vox/m 既存フロー） | 省コスト量産向け |
 | 参考画像（GPT 等） | **形の発想・配置の下書きにだけ使う** | 寸法指定はあてにならず、写し取りは色が荒れる（`trace_voxel_ref.py` は下書き用） |
 
@@ -79,10 +80,30 @@
    - `raylib 5.5` の姿勢合成では親ボーンのスケールが子の平行移動に反映されないため、伸縮を多用するスライム系リグは実機ビューワーでも段差・隙間を必ず確認する。
 
 ## 8. 高精細 3 頭身キャラクター標準仕様（汎用素体・造形・AO・モーション）
+
+### 8.0 正式リファレンス `voxel_base3h_ref` と本節の読み方
+今後の 3 頭身キャラクターの基準は **`voxel_base3h_ref`**（詳細・再ビルド手順・制作の入口は [voxel-base3h-ref.md](voxel-base3h-ref.md)）。以下 §8.1〜 の番号付き規約は、既存キャラクター（剣士・弓兵・魔導士など）の土台である **レガシー素体 `humanoid_base3h` で確立した値と規約**。造形則・AO・モーション規約など素体に依らない規約は新素体にもそのまま使うが、**数値は次のとおり新素体と異なる**ので混同しない。
+
+| 項目 | レガシー `humanoid_base3h`（§8.1〜の値） | 正式 `voxel_base3h_ref` |
+| :--- | :--- | :--- |
+| 全高 | 約 100〜106 vox（約 `1.50 m`） | `112 vox`（`1.600 m`）、頭部 38 vox |
+| グリッド | `(96, 96, 114)`（同じ） | `(96, 96, 114)` |
+| ボーン | 基本 15 + `Root` = 16 | 16（`Root` 含む。名前は共通、ピボットは異なる） |
+| 体格 | `feminine` / `athletic` の 2 種 | 中立 1 種（無彩色の素体。目・髪・衣装なし） |
+| 腕 | 約 20° の A-pose | `30.5°` の A-pose |
+| クリップ | `Idle` / `Walk` / `Run` / `Jump` | `Idle` / `Walk` / `Dash` / `Jump` |
+| ソケット | `Ponytail` / `Cape` / `Scabbard` / `Hilt_Sheathed` / `Weapon_R` / `Offhand_L` | `Ponytail` / `Cape` / `Weapon_R` / `Offhand_L`（`Scabbard` なし） |
+| 実装 | `humanoid_base3h.py` + `humanoid_rig3h.py`（パーツ API あり） | 単体ビルダー `build_voxel_base3h_ref.py`（パーツ API なし） |
+
+**`configs/common_skeleton_humanoid.json` との関係**: 標準 20 ボーン（`Ponytail` / `Cape` で最大 22）で、`Spine` → `Chest` → `Neck` → `Head` の胴構成と `Weapon_Attach` / `Offhand_Attach` ボーンを持つ。`voxel_base3h_ref` / `humanoid_base3h` の 16 ボーン（`Chest` / `Neck` なし、武器・盾は `Weapon_R` / `Offhand_L` ソケット）とは別系統で、互換を保証しない。`rig_builder.export_rigged_humanoid()`（量産キャラ用）に新素体をそのまま渡せるとは限らない。
+
+**新素体の上にキャラクターを作る入口**: 土台は `configs/voxel_base3h_ref_{skeleton,animations}.json` とビルダーの `BONES` / `OPTIONAL_SOCKETS` / `build_body_voxels()` / `build_arm_local_voxels()` / `export_glb()`。髪 → `Ponytail`、マント → `Cape`、右手武器 → `Weapon_R`、左手の盾・弓 → `Offhand_L` に載せる。**武器・盾は素体から分離**して別に作る（AGENTS.md Step 1 の上位ルール）。素体へ衣装を重ねる共通 API は未整備（`voxel-base3h-ref.md` §7）。
+
+### 8.1〜 レガシー素体 `humanoid_base3h` の標準仕様
 プレイアブル／主要人物を複数ジョブへ横展開する際は、以下の標準素体・造形則・モーション規約に従う（基準実装: `scripts/humanoid_base3h.py` / `scripts/humanoid_rig3h.py` / `scripts/procedural_swordswoman.py`）。
 
 1. **汎用素体とジョブ拡張の分離**:
-   - 基盤素体: `scripts/humanoid_base3h.py`（`feminine` / `athletic` の 2 体格プロファイル）、基本 15 ボーン骨格 `configs/humanoid_base3h_skeleton.json`、基本 4 クリップ（`Idle` / `Walk` / `Run` / `Jump`）`configs/humanoid_base3h_animations.json`。
+   - 基盤素体（レガシー）: `scripts/humanoid_base3h.py`（`feminine` / `athletic` の 2 体格プロファイル）、基本 15 ボーン骨格 `configs/humanoid_base3h_skeleton.json`、基本 4 クリップ（`Idle` / `Walk` / `Run` / `Jump`）`configs/humanoid_base3h_animations.json`。
    - 新規ジョブは素体の体格比・関節ピボット・`BlockCanvas`・3D AO 塗りをそのまま継承し、**髪型・衣装レイヤー・武装アタッチメント（`Ponytail` / `Cape` / `Scabbard` / `Weapon_R` / `Offhand_L` 等）・ジョブ固有スキルクリップ**だけを上に載せる。
 2. **2-vox 面取りブロック＋1-vox 細部のハイブリッド造形**:
    - グリッドは `(96, 96, 114)`、`TILE_VOX = 64`、基本単位 `S = 2`（全高 ~100〜106 vox ≒ `1.50 m`、`target_height = occupied_z / 70.0`）。
@@ -117,7 +138,7 @@
    - アセット側は **シルエット・接地・FK 整合・基本イージング・VFX 原点・Khronos 0/0** を担保する。
    - **ヒットストップ・再生速度カーブによる溜め／間（ま）・カメラシェイク・斬撃トレイル・SE 同期**は、ゲームエンジン側のランタイム演出層で調整する。
 9. **ボクセル密度（`vox/m`）統一ティアと体格差の表現ルール（ミクセル防止）**:
-   - **人型キャラ・通常〜中型敵は `70 vox/m` で固定**する（標準 3 頭身の頭頂 = `99 vox = 1.41 m`、`足 0..10 / 脚 10..34 / 胴 34..66 / 頭 67..99`）。小柄〜大柄の身長差は **`vox/m` を変えずに vox 数だけ `92〜110 vox` で増減**させる（`55 vox/m` 等で拡大して背を伸ばすのは禁止）。
+   - **人型キャラ・通常〜中型敵は `70 vox/m` で固定**する（レガシー素体 `humanoid_base3h` の標準 3 頭身の頭頂 = `99 vox = 1.41 m`。正式リファレンス `voxel_base3h_ref` は `112 vox = 1.600 m`・頭 `74..111` で、この身長帯は新素体には当てはまらない。`足 0..10 / 脚 10..34 / 胴 34..66 / 頭 67..99`）。小柄〜大柄の身長差は **`vox/m` を変えずに vox 数だけ `92〜110 vox` で増減**させる（`55 vox/m` 等で拡大して背を伸ばすのは禁止）。
    - **非人型大型敵・ボスのみ 3 ティア選択制**: 既定 `70 vox/m`、塊感重視の巨体（ゴーレム等）は **`60 vox/m`**、細密装飾の看板ボス（竜・神獣等）は **`96 vox/m`**（Greedy Meshing 必須）。詳細テーブルは [procedural-glb-and-vfx-playbook.md](procedural-glb-and-vfx-playbook.md) §1.0 を参照。
 
 ## 9. 広大マップ（30×30・900マス超）＆多段標高・山岳バイオーム設計
