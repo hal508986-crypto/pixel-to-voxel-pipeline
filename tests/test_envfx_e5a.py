@@ -177,7 +177,7 @@ def test_foliage_static_rgb(assets, tmp_path, strength, enabled):
     images = []
     for idx, scene in enumerate((old, new)):
         output = tmp_path / f"{idx}.png"
-        run_viewer(VIEWERS["dgpu"], scene, enabled, "--shadow", "--scene-outline", "--outline-mode", "legacy",
+        run_viewer(VIEWERS["dgpu"], scene, enabled, "--shadow", "--scene-outline",
                    "--ortho", "5", "--wind-speed", strength, "--out", output, time=0.75)
         images.append(np.array(Image.open(output).convert("RGB")))
     assert np.array_equal(*images)

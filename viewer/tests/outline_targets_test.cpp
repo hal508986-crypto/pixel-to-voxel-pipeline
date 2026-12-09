@@ -84,6 +84,13 @@ int main()
         Report("classify_flagged_static_is_batched", outline::ClassifyTarget(1, false, false) == Kind::StaticBatch);
         Report("classify_flagged_swaying_foliage_is_excluded", outline::ClassifyTarget(1, false, true) == Kind::None);
         Report("classify_nonzero_flag_counts", outline::ClassifyTarget(2, true, false) == Kind::Rigged);
+        // 木はアセットの種類で除外する（EnvFX OFF で揺れの面が無くても、木は輪郭の対象にならない）
+        Report("tree_asset_by_name_without_sway", outline::IsTreeAsset("envfx_tree_sakura", false) &&
+               outline::IsTreeAsset("tree_oak_legacy", false) && outline::IsTreeAsset("Tree_Pine", false));
+        Report("tree_asset_by_sway", outline::IsTreeAsset("anything", true));
+        Report("non_tree_asset_is_not_tree", !outline::IsTreeAsset("prop_stone_lantern", false) &&
+               !outline::IsTreeAsset("chest_wood_iron", false) && !outline::IsTreeAsset("", false));
+        Report("flagged_tree_asset_without_sway_is_excluded", outline::ClassifyTarget(1, false, outline::IsTreeAsset("envfx_tree_oak", false)) == Kind::None);
     }
 
     // ---- 矩形

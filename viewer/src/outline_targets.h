@@ -6,6 +6,8 @@
 //   - 画面矩形: 球の投影、拡張、画面への切り詰め、統合（フィルタの scissor 矩形。draw call 数を上限以下に抑える）
 
 #include <algorithm>
+#include <cctype>
+#include <string>
 #include <cmath>
 #include <cstddef>
 #include <string_view>
@@ -59,9 +61,19 @@ inline bool ParseModePair(std::string_view text, Mode& a, Mode& b)
     return true;
 }
 
+// 木のアセットか。風で揺れる面を持つ（swaying）か、ファイル名（stem）に "tree" を含む（大文字小文字は問わない）。
+// EnvFX が OFF だと揺れの面が作られず swaying は常に false になるので、名前でも判定して、木が輪郭の対象にならないようにする。
+inline bool IsTreeAsset(const std::string& stem, bool swaying)
+{
+    if (swaying) return true;
+    std::string lower = stem;
+    for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return lower.find("tree") != std::string::npos;
+}
+
 enum class Kind { None, Rigged, StaticBatch };
 
-// outlineFlag: シーンファイルの outline 列。rigged: 骨付き（キャラ）。swayingFoliage: 風で揺れる植生。
+// outlineFlag: シーンファイルの outline 列。rigged: 骨付き（キャラ）。swayingFoliage: 木のアセット（IsTreeAsset）。
 inline Kind ClassifyTarget(int outlineFlag, bool rigged, bool swayingFoliage)
 {
     if (outlineFlag == 0 || swayingFoliage) return Kind::None;

@@ -105,6 +105,8 @@ VISUAL_CASES = (
 EXTRA_CASES = (
     ("hero_behind_tree_o5", hero_scene("hero_behind_tree", (16.3, 14.3)), 1, ("--ortho", 5, "--cam-target", "16.6,0.7,14.6"), "手前の木の裏にヒーロー: 隠れた部分に輪郭が出ない"),
     ("hero_behind_tree2_o5", hero_scene("hero_behind_tree2", (16.0, 14.6)), 1, ("--ortho", 5, "--cam-target", "16.4,0.7,14.8"), "同上（位置違い）"),
+    ("flagged_trees_o16_fx0", SCENE_OUTLINE30, 0, ("--ortho", 16, "--cam-target", "14,0.7,14"), "同じシーンを EnvFX OFF で: 木は揺れの面が無いが、アセット名で木と判定して輪郭を付けない"),
+    ("foliage_close_legacy_o5", ROOT / "outputs/envfx/scenes/foliage_close_legacy.scene", 0, ("--ortho", 5), "旧来の静的な木のシーン: 木に輪郭が付かない"),
     ("flagged_trees_o16", SCENE_OUTLINE30, 1, ("--ortho", 16, "--cam-target", "14,0.7,14"), "木 93 本にも outline フラグが付いたシーン: targets は木に輪郭を付けない（legacy は付ける）"),
 )
 

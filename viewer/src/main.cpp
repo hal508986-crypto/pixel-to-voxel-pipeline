@@ -3142,6 +3142,7 @@ int main(int argc, char** argv)
             bool uniformRotY = false;
             float batchRotYDeg = 0.0f;
             bool foliage = false;
+            bool treeAsset = false;  // 木のアセット（輪郭の対象から外す。EnvFX OFF でも判定できるよう名前も見る）
             bool vegetationPass = false; // パス別計測用。FX の ON/OFF に依らず、木・麦・低木の資産を植生として数える。
             int outline = 0;
             std::vector<float16> allPacked;
@@ -3222,6 +3223,7 @@ int main(int argc, char** argv)
                 sb.asset = &a;
                 sb.surfaces = &surfaces;
                 sb.foliage = sway > 0.0f;
+                sb.treeAsset = outline::IsTreeAsset(fs::path(si.path).stem().string(), sb.foliage);
                 {
                     const std::string stem = fs::path(si.path).stem().string();
                     sb.vegetationPass = sb.foliage || stem.find("tree") != std::string::npos ||
@@ -3940,7 +3942,7 @@ int main(int argc, char** argv)
                 if (chests.OutlinedSpheres(probe) > 0) return true;
             }
             return std::any_of(staticBatches.begin(), staticBatches.end(),
-                               [](const StaticBatch& sb) { return sb.outline && !sb.foliage && !sb.allPacked.empty(); });
+                               [](const StaticBatch& sb) { return sb.outline && !sb.treeAsset && !sb.allPacked.empty(); });
         };
         const bool anyOutlineTarget = outlineTargetExists();
         const bool anyOutlineFlag = std::any_of(insts.begin(), insts.end(), [](const SceneInst& si) { return si.outline != 0; });
@@ -3978,7 +3980,7 @@ int main(int argc, char** argv)
             }
             for (const auto& sb : staticBatches)
             {
-                if (!sb.outline || sb.foliage) continue;
+                if (!sb.outline || sb.treeAsset) continue;
                 for (size_t k = 0; k < sb.centers.size(); ++k) addSphere(sb.centers[k], sb.radii[k] + 0.3f);
             }
             std::vector<outline::PixelRect> planned = fullScreen ? std::vector<outline::PixelRect>{{0, 0, w, h}} :
@@ -4006,7 +4008,7 @@ int main(int argc, char** argv)
                 InstancedDrawPass pass;
                 for (auto& sb : staticBatches)
                 {
-                    if (!sb.outline || sb.foliage || sb.allPacked.empty()) continue;
+                    if (!sb.outline || sb.treeAsset || sb.allPacked.empty()) continue;
                     if (!pass.shader) pass.Begin(shaders.outlineMaskInst);
                     const int one = 1;
                     rlSetUniform(shaders.outlineMaskInstSelectedLoc, &one, SHADER_UNIFORM_INT, 1);
