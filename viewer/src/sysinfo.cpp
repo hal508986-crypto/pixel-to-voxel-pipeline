@@ -24,6 +24,16 @@ double GetProcessPrivateBytesMB()
     return 0.0;
 }
 
+double GetProcessCpuSeconds()
+{
+    FILETIME created{}, exited{}, kernel{}, user{};
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) return 0.0;
+    const auto toSeconds = [](const FILETIME& t) {
+        return static_cast<double>((static_cast<unsigned long long>(t.dwHighDateTime) << 32) | t.dwLowDateTime) * 1.0e-7;
+    };
+    return toSeconds(kernel) + toSeconds(user);
+}
+
 void WaitGpuFinish()
 {
     glFinish();

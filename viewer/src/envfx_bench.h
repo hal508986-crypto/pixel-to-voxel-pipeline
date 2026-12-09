@@ -1,5 +1,6 @@
 #pragma once
 
+#include "frame_pacing.h"
 #include "hd2d_frame_stats.h"
 #include "raylib.h"
 #include "sysinfo.h"
@@ -161,6 +162,12 @@ inline int SetBenchVsync(bool enabled) {
     if ((!applied && actual == -1) || (actual >= 0 && actual != static_cast<int>(enabled)))
         std::cerr << "[ENVFX WARNING] Requested VSync interval could not be confirmed\n";
     return actual >= 0 ? actual : (applied ? static_cast<int>(enabled) : -1);
+}
+
+// 現在の swap interval を取得するだけ（設定はしない）。取得できなければ -1。計測の妥当性の記録用（E5b-P 検品 C4）。
+inline int QuerySwapInterval() {
+    const auto get = reinterpret_cast<int (__stdcall*)()>(FindViewerGlProc("wglGetSwapIntervalEXT"));
+    return get ? get() : -1;
 }
 
 class GpuTimer {
@@ -434,11 +441,21 @@ struct CpuSections { double cull = 0, vboUpdate = 0; };
 inline CpuSections* gCpuSections = nullptr;
 
 // 同時に処理中のフレーム数の制限（fence）と、フレーム末尾の glFinish。待ち時間は呼び出し側が区間として記録する。
+// 製品の対話ループとベンチが共通で使う（E5b-P）。fence の位置と待ち方は N3（fence の完了報告の遅れ）の切り分け用に選べる。
 class FrameLimiter {
 public:
-    FrameLimiter(int maxInflight, bool finish) : limit(maxInflight), finishEach(finish) {}
+    FrameLimiter(int maxInflight, bool finish, pacing::FencePos pos = pacing::FencePos::After,
+                 pacing::FenceWait waitMode = pacing::FenceWait::Block)
+        : limit(maxInflight), finishEach(finish), position(pos), mode(waitMode) {}
     ~FrameLimiter() { for (auto* sync : fences) if (del) del(sync); }
     bool Supported() const { return fence && wait && del; }
+
+    // pos == Before のとき、SwapBuffers（EndDrawing）の直前に呼ぶ。描画コマンドを出し終えた時点に fence を置く。
+    void BeforeSwap() {
+        if (finishEach || limit <= 0 || !Supported() || position != pacing::FencePos::Before) return;
+        fences.push_back(fence(0x9117, 0)); // GL_SYNC_GPU_COMMANDS_COMPLETE
+        placedBeforeSwap = true;
+    }
 
     // EndDrawing の後に呼ぶ。待った時間（ms）を返す。
     double EndOfFrame() {
@@ -446,9 +463,10 @@ public:
         if (finishEach) {
             WaitGpuFinish();
         } else if (limit > 0 && Supported()) {
-            fences.push_back(fence(0x9117, 0)); // GL_SYNC_GPU_COMMANDS_COMPLETE
+            if (!placedBeforeSwap) fences.push_back(fence(0x9117, 0));
+            placedBeforeSwap = false;
             while (static_cast<int>(fences.size()) > limit) {
-                wait(fences.front(), 1u, 2'000'000'000ULL); // GL_SYNC_FLUSH_COMMANDS_BIT
+                WaitOne(fences.front());
                 del(fences.front());
                 fences.erase(fences.begin());
             }
@@ -456,11 +474,33 @@ public:
         return ElapsedMs(start);
     }
 
+    int InflightNow() const { return static_cast<int>(fences.size()); }
+
 private:
+    static constexpr unsigned FlushBit = 1u;           // GL_SYNC_FLUSH_COMMANDS_BIT
+    static constexpr unsigned TimeoutExpired = 0x911B; // GL_TIMEOUT_EXPIRED
+    static constexpr unsigned WaitFailed = 0x911D;     // GL_WAIT_FAILED
+
+    void WaitOne(void* sync) {
+        constexpr unsigned long long TimeoutNs = 2'000'000'000ULL;
+        if (mode == pacing::FenceWait::Block) { wait(sync, FlushBit, TimeoutNs); return; }
+        // スピン / ポーリング: 最初の 1 回でコマンドを flush し、以後はタイムアウト 0 で完了を確かめる。
+        unsigned status = wait(sync, FlushBit, 0);
+        const auto began = Clock::now();
+        while (status == TimeoutExpired && ElapsedMs(began) < 2000.0) {
+            if (mode == pacing::FenceWait::Poll) std::this_thread::sleep_for(std::chrono::microseconds(200));
+            status = wait(sync, 0, 0);
+        }
+        (void)WaitFailed;
+    }
+
     template<typename T>
     static T Proc(const char* name) { return reinterpret_cast<T>(FindViewerGlProc(name)); }
     int limit;
     bool finishEach;
+    pacing::FencePos position;
+    pacing::FenceWait mode;
+    bool placedBeforeSwap = false;
     std::vector<void*> fences;
     void* (__stdcall* const fence)(unsigned, unsigned) = Proc<void* (__stdcall*)(unsigned, unsigned)>("glFenceSync");
     unsigned (__stdcall* const wait)(void*, unsigned, unsigned long long) =

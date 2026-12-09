@@ -8,6 +8,7 @@
 #include "char_creator.h"
 #include "action_lab.h"
 #include "envfx_bench.h"
+#include "frame_pacing.h"
 #include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
@@ -1601,6 +1602,7 @@ static void DrawFlatRing3D(float cx, float y, float cz, float rIn, float rOut, C
 int main(int argc, char** argv)
 {
     envfx::Options envOptions;
+    pacing::PacingConfig pacingCfg; // E5b-P: 製品の対話ループのペーシング（in-flight cap・FPS 上限・fence 実験フラグ）
     bool autoPhase7 = false;
     bool autoPhase8 = false;
     bool tacticsDemo = false;
@@ -1655,7 +1657,7 @@ int main(int argc, char** argv)
         std::string arg = argv[i];
         try
         {
-            if (envOptions.Parse(arg, i, argc, argv)) continue;
+            if (envOptions.Parse(arg, i, argc, argv) || pacingCfg.Parse(arg, i, argc, argv)) continue;
         }
         catch (const std::invalid_argument& error)
         {
@@ -1748,7 +1750,9 @@ int main(int argc, char** argv)
     SetConfigFlags(FLAG_MSAA_4X_HINT | (envOptions.bench && envOptions.vsync ? FLAG_VSYNC_HINT : 0));
     InitWindow(screenW, screenH, "pixel-to-voxel-pipeline C++ Quarter-View Viewer (raylib 5.5 / OpenGL 3.3)");
     const int swapInterval = envOptions.bench ? envfx::SetBenchVsync(envOptions.vsync) : -1;
-    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || (sceneMode && !sceneInteractive) || (charCreatorMode && !creatorInteractive) || (actionLabMode && !actionInteractive)) ? 0 : 60);
+    // E5b-P: シーンの対話ビューだけ、ペーシング設定の FPS 上限（既定 60、--pacing legacy / --fps-cap 0 で上限なし）を使う。
+    const int interactiveFpsCap = sceneInteractive ? pacingCfg.ResolvedFpsCap() : 60;
+    SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || (sceneMode && !sceneInteractive) || (charCreatorMode && !creatorInteractive) || (actionLabMode && !actionInteractive)) ? 0 : interactiveFpsCap);
 
     ShaderBundle shaders;
     if (!shaders.Load(repoRoot / "viewer" / "shaders", sceneMode && envOptions.enabled, envOptions.quality == "low"))
@@ -3296,6 +3300,7 @@ int main(int argc, char** argv)
                 counts->particles = effects;
             }
         };
+        double liveEnvTime = -1.0; // E5b-P: 対話ループが設定する EnvFX の共有時刻（固定時間刻みの表示時刻）。<0 は GetTime()。ベンチ・キャプチャでは使わない。
         const auto chestFrameTime = [&](long long frame) -> double {
             return envOptions.fixedTime >= 0 ? envOptions.fixedTime :
                 envOptions.captureStart + std::max(0LL, frame) / envOptions.captureFps;
@@ -3316,7 +3321,7 @@ int main(int argc, char** argv)
             if (sceneHasEnvfx && shaders.envfxLive)
             {
                 time = captureTime >= 0 ? captureTime :
-                    (envOptions.fixedTime >= 0 ? envOptions.fixedTime : GetTime());
+                    (envOptions.fixedTime >= 0 ? envOptions.fixedTime : (liveEnvTime >= 0 ? liveEnvTime : GetTime()));
                 // 正投影の水平面では、画面縦方向のワールド幅が最大になる。
                 if (sceneUsesFlowNoise && activeCam.projection == CAMERA_ORTHOGRAPHIC && activeCam.up.x == 0 && activeCam.up.z == 0)
                 {
@@ -3832,7 +3837,7 @@ int main(int argc, char** argv)
                 outlineCache.target = LoadRenderTexture(screenW, screenH);
                 outlineCache.sink = LoadRenderTexture(screenW, screenH);
             }
-            envfx::FrameLimiter limiter(envOptions.maxInflight, envOptions.finish);
+            envfx::FrameLimiter limiter(envOptions.maxInflight, envOptions.finish, pacingCfg.BenchFencePos(), pacingCfg.ResolvedFenceWait());
             if (envOptions.maxInflight > 0 && !limiter.Supported())
                 std::cerr << "[ENVFX WARNING] fence sync is unavailable; --bench-max-inflight is ignored\n";
             if (envOptions.passes && !passTimer.Supported())
@@ -3871,6 +3876,8 @@ int main(int argc, char** argv)
             const long long measuredEnd = static_cast<long long>(envOptions.warmup) + measuredFrames;
             const long long end = measuredEnd + (timer.Supported() ? envfx::GpuTimer::Delay : 0);
             trace.reserve(static_cast<size_t>(end));
+            const auto benchLoopStart = envfx::Clock::now();
+            const double benchCpu0 = GetProcessCpuSeconds();
             SetTargetFPS(envOptions.targetFps); // ベンチ専用の上限（既定 0 = なし）。待ちは EndDrawing 内で行われ cpu_swap に入る。
             for (long long frame = 0; frame < end && !WindowShouldClose(); ++frame)
             {
@@ -3980,6 +3987,7 @@ int main(int argc, char** argv)
                 rlDrawRenderBatchActive();
                 envfx::PassDone(envfx::PassFinal);
                 timer.EndFrame();
+                limiter.BeforeSwap(); // --fence-pos before のとき、スワップの直前に fence を置く（既定は後。N3 の切り分け用）
                 row.post = envfx::ElapsedMs(section);
                 const double submit = envfx::ElapsedMs(submitStart);
                 section = envfx::Clock::now();
@@ -4192,6 +4200,9 @@ int main(int argc, char** argv)
                     {"abba_blocks", num(envOptions.abbaBlocks)}, {"aa", envOptions.abbaSame ? "true" : "false"},
                     {"segment_frames", num(envOptions.segmentFrames)}, {"discard_frames", num(envOptions.discardFrames)},
                     {"measured_frames", num(measuredFrames)}, {"target_fps", num(envOptions.targetFps)},
+                    {"fence_pos", pacingCfg.BenchFencePos() == pacing::FencePos::After ? "after" : "before", true},
+                    {"fence_wait", pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Block ? "block" : (pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Spin ? "spin" : "poll"), true},
+                    {"loop_wall_s", num(envfx::ElapsedMs(benchLoopStart) / 1000.0)}, {"loop_process_cpu_s", num(GetProcessCpuSeconds() - benchCpu0)},
                     {"abba_order", abbaOrder, true}, {"outline", benchOutline ? "true" : "false"},
                     {"trace", envOptions.tracePath.generic_u8string(), true}});
                 report.groups.emplace_back("gl_info", Report::Fields{
@@ -4761,14 +4772,133 @@ int main(int argc, char** argv)
             shaders.SetCaveMood(caveMood);
 
             float animT = 0.0f;
-            const double chestStart = hasChests ? GetTime() : 0.0;
             float attackTimer = 0.0f;
+
+            // ---- E5b-P: 固定時間刻みのシミュレーション + 描画補間 + フレームペーシング ----
+            // ゲーム状態（ヒーロー・味方の移動、アニメ状態、攻撃タイマー、VFX の粒子）は 1/60 s の固定刻みで進め、
+            // 描画は「前回と今回の姿勢」を alpha で補間する。時刻の純関数（リグのアニメ・風・水・マグマ・宝箱）は補間後の表示時刻を渡す。
+            // 視点（カメラ操作・追従）は状態ではなくビューなので、実時間 dt で毎描画フレーム動かす（入力の遅れを増やさない）。
+            pacing::FixedStepClock simClock;
+            const bool legacyDt = pacingCfg.VariableDt();       // --pacing legacy: 旧既定の可変 dt（固定刻みも補間も使わない）
+            double legacyAnimT = 0.0, legacySimTime = 0.0;      // legacy のアニメ時刻とゲーム時間（可変 dt の積算）
+            long long legacySteps = 0;
+            const double envClockBase = GetTime();
+            envfx::FrameLimiter limiter(pacingCfg.ResolvedInflight(), false, pacingCfg.ProductFencePos(), pacingCfg.ResolvedFenceWait());
+            if (pacingCfg.ResolvedInflight() > 0 && !limiter.Supported())
+                std::cerr << "[WARNING] fence sync is unavailable; --max-inflight is ignored\n";
+            struct HeroPose { float x = 0, y = 0, z = 0, rotY = 0; };
+            std::vector<HeroPose> prevPose(heroUnitIndices.size()), currPose(heroUnitIndices.size());
+            const auto capturePose = [&](std::vector<HeroPose>& out) {
+                for (size_t k = 0; k < heroUnitIndices.size(); ++k)
+                {
+                    const auto& r = riggedInsts[heroUnitIndices[k]];
+                    out[k] = { r.x, r.y, r.z, r.rotY };
+                }
+            };
+            const auto applyPose = [&](const std::vector<HeroPose>& from, const std::vector<HeroPose>* to, float alpha) {
+                for (size_t k = 0; k < heroUnitIndices.size(); ++k)
+                {
+                    auto& r = riggedInsts[heroUnitIndices[k]];
+                    const HeroPose& a = from[k];
+                    const HeroPose& b = to ? (*to)[k] : a;
+                    r.x = pacing::Lerp(a.x, b.x, alpha);
+                    r.y = pacing::Lerp(a.y, b.y, alpha);
+                    r.z = pacing::Lerp(a.z, b.z, alpha);
+                    r.rotY = pacing::LerpAngleDeg(a.rotY, b.rotY, alpha);
+                }
+            };
+            capturePose(prevPose);
+            capturePose(currPose);
+            bool heroMovedSim = false;
+            bool showPaceGraph = pacingCfg.graph;
+            std::array<float, 240> frameHistory{};
+            size_t frameHistoryPos = 0;
+            const bool paceReport = pacingCfg.reportFrames > 0;
+            envfx::GpuTimer paceGpu;
+            envfx::CpuSections paceCpu;
+            if (paceReport) envfx::gCpuSections = &paceCpu;
+            struct PaceRow
+            {
+                double frameMs = 0, collect = 0, wind = 0, sim = 0, shadow = 0, main = 0, cull = 0, vbo = 0, post = 0, swap = 0, sync = 0;
+                int steps = 0, inflight = 0;
+            };
+            std::vector<PaceRow> paceRows;
+            if (paceReport) paceRows.reserve(static_cast<size_t>(pacingCfg.reportFrames));
+            double paceCpu0 = GetProcessCpuSeconds();
+            const auto loopEpoch = envfx::Clock::now();
+            auto paceWall0 = loopEpoch;
+            long long loopFrame = 0;
+            int maxStepsInFrame = 0;
+
+            // ---- E5b-P 検品 C3: ウォームアップ ----
+            // 描画ループの最初の K フレームは、ゲーム時間を進めずに描く（ローディング表示の裏）。初回描画の長いフレーム
+            // （シェーダー・バッファの初回使用。76〜88 ms）と、初回だけ通る経路（VFX の各種・DoF の各段・洞窟・攻撃/歩行クリップ）を、
+            // ここで済ませる。終わったら GPU の仕事を空にして時計・計測の基準を取り直す。統計はその後の全フレームから数える。
+            pacing::WarmupTimeline timeline(pacingCfg.ResolvedWarmupFrames());
+            constexpr int kWarmupVfxSteps = 30; // 0.5 s 分。Oni 系は startT = 0.05〜0.08 s、breath は口元の発生まで少しかかるので、粒子が出るまで進める
+            std::vector<double> warmupMs;
+            std::vector<std::pair<int, int>> warmupVfxVoxels; // ウォームアップの各フレームで実際に描かれた VFX の（ボクセル数, ドローコール数）。両方 0 の種類は温まっていない
+            const int warmupTotal = pacingCfg.ResolvedWarmupFrames();
+            const int savedDof = dofLevel;
+            const bool savedHaze = hazeOn, savedCave = caveMood, savedVfxOn = vfxOn;
+            const int savedVfxKind = curVfxKind;
+            std::vector<int> savedClips;
+            for (int hi : heroUnitIndices) savedClips.push_back(riggedInsts[hi].clip);
+            for (int ci : chestIndices) savedClips.push_back(riggedInsts[ci].clip);
+            double warmupWallMs = 0.0;
+            // ---- C5 の実験: 自前の FPS 上限の待ち（最後の N ms をスピン）。未指定なら raylib の SetTargetFPS のまま ----
+            pacing::FrameDeadline capDeadline;
+            const bool ownFpsWait = pacingCfg.OwnFpsWait() && pacingCfg.ResolvedFpsCap() > 0;
+            if (ownFpsWait) SetTargetFPS(0);
+            const int swapIntervalNow = envfx::QuerySwapInterval();
 
             while (!WindowShouldClose())
             {
-                float dt = std::min(GetFrameTime(), 0.05f);
-                animT += dt;
-                if (attackTimer > 0.0f) attackTimer = std::max(0.0f, attackTimer - dt);
+                const auto loopTop = envfx::Clock::now();
+                const bool warming = timeline.Warming();
+                const int warmIndex = warmupTotal - timeline.FramesLeft();
+                const double realDt = timeline.BeginFrame(std::chrono::duration<double>(loopTop - loopEpoch).count());
+                PaceRow paceRow;
+                auto lapMark = loopTop;
+                const auto lap = [&](double& out) {
+                    const auto now = envfx::Clock::now();
+                    out = std::chrono::duration<double, std::milli>(now - lapMark).count();
+                    lapMark = now;
+                };
+                if (paceReport && !warming) { paceCpu = {}; paceGpu.BeginFrame(loopFrame, true); }
+                lap(paceRow.collect);
+                // 前フレームで補間した姿勢を、シミュレーション上の姿勢（今回）へ戻してから、入力・イベント・固定更新を行う。
+                applyPose(currPose, nullptr, 0.0f);
+                pacing::StepResult stepResult;
+                float dt = std::min(static_cast<float>(realDt), 0.05f); // 視点用の実時間 dt（ゲーム状態は固定刻み。legacy は状態にも使う）
+                if (legacyDt)
+                {
+                    // 旧既定: 毎描画フレーム 1 回、可変 dt（上限 0.05 s）で更新する。補間なし（alpha = 1 で今回の姿勢をそのまま使う）。
+                    stepResult.steps = warming ? 0 : 1;
+                    stepResult.alpha = 1.0;
+                    legacyAnimT += dt;
+                    animT = static_cast<float>(legacyAnimT);
+                }
+                else
+                {
+                    stepResult = simClock.Advance(realDt);
+                    animT = static_cast<float>(simClock.DisplayTime());
+                }
+                paceRow.steps = stepResult.steps;
+                if (!warming) maxStepsInFrame = std::max(maxStepsInFrame, stepResult.steps);
+                if (warming)
+                {
+                    // ウォームアップの状態（終わりで元へ戻す）: DoF の各段・洞窟・VFX の全種類・クリップ（待機/歩行/攻撃/宝箱の開閉）。
+                    dofLevel = warmIndex % 4;
+                    hazeOn = true;
+                    caveMood = (warmIndex % 5) == 1;
+                    shaders.SetCaveMood(caveMood);
+                    curVfxKind = warmIndex % SVFX_COUNT;
+                    vfxOn = true;
+                    sceneVfx.Trigger(curVfxKind, true);
+                    for (int hi : heroUnitIndices) riggedInsts[hi].clip = warmIndex % 3;
+                    for (int ci : chestIndices) riggedInsts[ci].clip = (warmIndex % 2) ? 2 : 0;
+                }
 
                 if (IsKeyPressed(KEY_P))
                 {
@@ -4788,12 +4918,13 @@ int main(int argc, char** argv)
                 if (IsKeyPressed(KEY_D)) dofLevel = (dofLevel + 1) % 4;
                 if (IsKeyPressed(KEY_H)) hazeOn = !hazeOn;
                 if (IsKeyPressed(KEY_M)) { caveMood = !caveMood; shaders.SetCaveMood(caveMood); }
-                if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; SetTargetFPS(uncappedFps ? 0 : 60); }
+                if (IsKeyPressed(KEY_U)) { uncappedFps = !uncappedFps; if (!ownFpsWait) SetTargetFPS(uncappedFps ? 0 : (pacingCfg.ResolvedFpsCap() > 0 ? pacingCfg.ResolvedFpsCap() : 60)); }
+                if (IsKeyPressed(KEY_F3)) showPaceGraph = !showPaceGraph;
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
                 if (sceneHasFoliage && IsKeyPressed(KEY_Y))
                     windSpeed = windSpeed <= 0 ? 4.0f : windSpeed < 8.0f ? 8.0f : 0.0f;
 
-                const double envTime = hasEffects ? GetTime() - chestStart : 0.0;
+                const double envTime = hasEffects ? (legacyDt ? GetTime() - envClockBase : simClock.DisplayTime()) : 0.0;
                 if (hasChests && IsKeyPressed(KEY_O)) chests.ToggleAll(envTime);
                 if (IsKeyPressed(KEY_O) && !chestIndices.empty())
                 {
@@ -4925,8 +5056,6 @@ int main(int argc, char** argv)
                 // WASD / Arrow keys: Move the active character! (or pan free camera if no hero exists)
                 float inF = (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP) ? 1.0f : 0.0f) - (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN) ? 1.0f : 0.0f);
                 float inR = (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT) ? 1.0f : 0.0f) - (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT) ? 1.0f : 0.0f);
-                bool heroMoved = false;
-
                 Vector3 moveFwd{}, moveRight{};
                 if (camMode == 0)
                 {
@@ -4941,66 +5070,102 @@ int main(int argc, char** argv)
                     moveRight = { -std::cos(yr), 0.0f, std::sin(yr) };
                 }
 
-                if (focusUnitIdx >= 0)
-                {
-                    auto& hero = riggedInsts[focusUnitIdx];
-                    if (std::fabs(inF) > 0.01f || std::fabs(inR) > 0.01f)
+                // 固定刻みのシミュレーション 1 ステップ分（ヒーローの移動・味方の追従・アニメ状態・攻撃タイマー・VFX の粒子）。
+                const bool vfxWasOn = vfxOn;
+                const auto simulateStep = [&](float stepSec) {
+                    if (attackTimer > 0.0f) attackTimer = std::max(0.0f, attackTimer - stepSec);
+                    Vector3 stepFoot = curTarget;
+                    float stepYaw = viewYaw;
+                    if (focusUnitIdx >= 0)
                     {
-                        Vector3 dir = Vector3Add(Vector3Scale(moveFwd, inF), Vector3Scale(moveRight, inR));
-                        float dlen = Vector3Length(dir);
-                        if (dlen > 1e-4f)
+                        auto& hero = riggedInsts[focusUnitIdx];
+                        heroMovedSim = false;
+                        if (std::fabs(inF) > 0.01f || std::fabs(inR) > 0.01f)
                         {
-                            dir = Vector3Scale(dir, 1.0f / dlen);
-                            float speed = (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) ? 6.2f : 3.6f;
-                            heroMoved = walkGrid.TryMove(hero.x, hero.z, hero.y, dir.x * speed * dt, dir.z * speed * dt, dt);
-                            if (camMode != 2)
+                            Vector3 dir = Vector3Add(Vector3Scale(moveFwd, inF), Vector3Scale(moveRight, inR));
+                            float dlen = Vector3Length(dir);
+                            if (dlen > 1e-4f)
                             {
-                                float targetYaw = std::atan2(dir.x, dir.z) * RAD2DEG;
-                                hero.rotY = LerpAngleDeg(hero.rotY, targetYaw, dt * 14.0f);
+                                dir = Vector3Scale(dir, 1.0f / dlen);
+                                float speed = (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) ? 6.2f : 3.6f;
+                                heroMovedSim = walkGrid.TryMove(hero.x, hero.z, hero.y, dir.x * speed * stepSec, dir.z * speed * stepSec, stepSec);
+                                if (camMode != 2)
+                                {
+                                    float targetYaw = std::atan2(dir.x, dir.z) * RAD2DEG;
+                                    hero.rotY = LerpAngleDeg(hero.rotY, targetYaw, stepSec * 14.0f);
+                                }
+                                quarterFreePan = false;
                             }
-                            quarterFreePan = false;
                         }
-                    }
-                    if (camMode == 2)
-                    {
-                        hero.rotY = viewYaw;
-                    }
-                    // Automatic animation state machine (Attack > Walk > Idle)
-                    if (attackTimer > 0.0f) hero.clip = 2;
-                    else hero.clip = heroMoved ? 1 : 0;
-
-                    // Partner AI Follow: other party heroes smoothly follow behind the active leader!
-                    for (int hi : heroUnitIndices)
-                    {
-                        if (hi == focusUnitIdx) continue;
-                        auto& ally = riggedInsts[hi];
-                        float hRad = hero.rotY * DEG2RAD;
-                        float goalX = hero.x - std::sin(hRad) * 1.35f;
-                        float goalZ = hero.z - std::cos(hRad) * 1.35f;
-                        float dx = goalX - ally.x;
-                        float dz = goalZ - ally.z;
-                        float dist = std::hypot(dx, dz);
-                        if (dist > 0.55f)
+                        if (camMode == 2)
                         {
-                            float spd = std::min(5.8f, 2.4f + dist * 1.3f);
-                            bool aMoved = walkGrid.TryMove(ally.x, ally.z, ally.y, (dx / dist) * spd * dt, (dz / dist) * spd * dt, dt);
-                            if (aMoved)
+                            hero.rotY = viewYaw;
+                        }
+                        // Automatic animation state machine (Attack > Walk > Idle)
+                        if (attackTimer > 0.0f) hero.clip = 2;
+                        else hero.clip = heroMovedSim ? 1 : 0;
+
+                        // Partner AI Follow: other party heroes smoothly follow behind the active leader!
+                        for (int hi : heroUnitIndices)
+                        {
+                            if (hi == focusUnitIdx) continue;
+                            auto& ally = riggedInsts[hi];
+                            float hRad = hero.rotY * DEG2RAD;
+                            float goalX = hero.x - std::sin(hRad) * 1.35f;
+                            float goalZ = hero.z - std::cos(hRad) * 1.35f;
+                            float dx = goalX - ally.x;
+                            float dz = goalZ - ally.z;
+                            float dist = std::hypot(dx, dz);
+                            if (dist > 0.55f)
                             {
-                                float aYaw = std::atan2(dx, dz) * RAD2DEG;
-                                ally.rotY = LerpAngleDeg(ally.rotY, aYaw, dt * 10.0f);
-                                ally.clip = 1;
+                                float spd = std::min(5.8f, 2.4f + dist * 1.3f);
+                                bool aMoved = walkGrid.TryMove(ally.x, ally.z, ally.y, (dx / dist) * spd * stepSec, (dz / dist) * spd * stepSec, stepSec);
+                                if (aMoved)
+                                {
+                                    float aYaw = std::atan2(dx, dz) * RAD2DEG;
+                                    ally.rotY = LerpAngleDeg(ally.rotY, aYaw, stepSec * 10.0f);
+                                    ally.clip = 1;
+                                }
+                                else
+                                {
+                                    ally.clip = 0;
+                                }
                             }
                             else
                             {
                                 ally.clip = 0;
                             }
                         }
-                        else
-                        {
-                            ally.clip = 0;
-                        }
+                        stepFoot = { hero.x, hero.y, hero.z };
+                        stepYaw = hero.rotY;
                     }
+                    if (vfxOn)
+                    {
+                        sceneVfx.Step(stepSec, stepFoot, stepYaw);
+                        if (!sceneVfx.active) vfxOn = false;
+                    }
+                };
+                for (int s = 0; s < stepResult.steps; ++s)
+                {
+                    capturePose(prevPose);
+                    simulateStep(legacyDt ? dt : static_cast<float>(simClock.Step()));
+                    capturePose(currPose);
+                }
+                if (legacyDt && stepResult.steps > 0) { ++legacySteps; legacySimTime += dt; }
+                if (warming && vfxOn)
+                {
+                    // ウォームアップ: VFX は Trigger だけでは粒子が出ないので、数ステップ進めて描画経路（粒子・光）まで通す。
+                    // ゲーム時間は進めない（simClock は触らない）。
+                    const Vector3 warmFoot = focusUnitIdx >= 0
+                        ? Vector3{ riggedInsts[focusUnitIdx].x, riggedInsts[focusUnitIdx].y, riggedInsts[focusUnitIdx].z } : curTarget;
+                    for (int ws = 0; ws < kWarmupVfxSteps; ++ws) sceneVfx.Step(1.0f / 60.0f, warmFoot, viewYaw);
+                }
+                // 描画・カメラ追従には、前回と今回の姿勢を alpha で補間した姿勢を使う（ループ先頭でシミュレーション上の姿勢へ戻す）。
+                applyPose(prevPose, &currPose, legacyDt ? 1.0f : static_cast<float>(simClock.Alpha()));
 
+                if (focusUnitIdx >= 0)
+                {
+                    auto& hero = riggedInsts[focusUnitIdx];
                     // Quarter-View camera smoothly tracks the moving character (unless user right-dragged to peek elsewhere)
                     if (camMode == 0 && !quarterFreePan)
                     {
@@ -5047,10 +5212,8 @@ int main(int argc, char** argv)
                 }
 
                 if (hasChests) chests.Update(envTime, poseChest);
-                if (vfxOn)
+                if (vfxWasOn)
                 {
-                    sceneVfx.Step(dt, heroFoot, casterYaw);
-                    if (!sceneVfx.active) vfxOn = false;
                     shaders.SetPointLights(sceneVfx.lightPos0, sceneVfx.lightCol0, sceneVfx.lightPow0,
                                            sceneVfx.lightPos1, sceneVfx.lightCol1, sceneVfx.lightPow1);
                 }
@@ -5069,7 +5232,7 @@ int main(int argc, char** argv)
                 if (hasChests)
                 {
                     std::array<envfx::LocalLight, 2> combat{}, cave{};
-                    if (vfxOn) combat = combatLights();
+                    if (vfxWasOn) combat = combatLights();
                     if (caveMood)
                     {
                         const float flicker = 0.94f + 0.06f * std::sin(animT * 11.0f);
@@ -5086,7 +5249,10 @@ int main(int argc, char** argv)
                 long long visTris = 0;
 
                 // Pass 1: Real-time tracking 2048px shadow map centered on active hero / target
-                prepareWind(liveCam, envOptions.fixedTime >= 0 ? envOptions.fixedTime : GetTime());
+                liveEnvTime = legacyDt ? GetTime() : envClockBase + simClock.DisplayTime();
+                lap(paceRow.sim);
+                prepareWind(liveCam, envOptions.fixedTime >= 0 ? envOptions.fixedTime : liveEnvTime);
+                lap(paceRow.wind);
                 if (shadowOn)
                 {
                     Vector3 shadowCenter = (camMode == 0 && quarterFreePan) ? curTarget : heroFoot;
@@ -5099,6 +5265,7 @@ int main(int argc, char** argv)
                 {
                     shaders.SetShadowEnabled(false);
                 }
+                lap(paceRow.shadow);
 
                 bool needPost = (dofLevel > 0 || hazeOn) && sceneRt.loaded;
 
@@ -5149,6 +5316,10 @@ int main(int argc, char** argv)
                     rlActiveTextureSlot(0);
                 }
 
+                lap(paceRow.main);
+                paceRow.cull = paceCpu.cull;
+                paceRow.vbo = paceCpu.vboUpdate;
+
                 // Pass 3: Present (with Player-Tracking DoF + Haze) & HUD
                 BeginDrawing();
                 if (needPost)
@@ -5184,7 +5355,174 @@ int main(int argc, char** argv)
                         : TextFormat("EnvFX [X]: %s | emissive ore/crystal pulse (t=%.1fs)",
                                      envfxLive ? "ON" : "OFF", static_cast<float>(GetTime())),
                              22, 118, 15, envfxLive ? Color{ 120, 230, 255, 255 } : Color{ 255, 150, 150, 255 });
+                // E5b-P: FPS・フレーム時間のグラフ（F3 で切替。--pace-graph で起動時から表示）
+                frameHistory[frameHistoryPos++ % frameHistory.size()] = static_cast<float>(realDt * 1000.0);
+                if (showPaceGraph && !envOptions.noHud)
+                {
+                    const int gx = 12, gh = 100, gw = static_cast<int>(frameHistory.size()) * 2, gy = screenH - gh - 52;
+                    DrawRectangle(gx - 6, gy - 30, gw + 12, gh + 82, { 10, 14, 22, 214 });
+                    float worst = 0.0f, sum = 0.0f;
+                    for (float v : frameHistory) { worst = std::max(worst, v); sum += v; }
+                    const float latest = frameHistory[(frameHistoryPos + frameHistory.size() - 1) % frameHistory.size()];
+                    DrawText(TextFormat("Frame time (ms)  now %.1f  avg %.1f  worst %.1f  | FPS %d", latest, sum / frameHistory.size(), worst, GetFPS()),
+                             gx, gy - 24, 14, RAYWHITE);
+                    for (size_t i = 0; i < frameHistory.size(); ++i)
+                    {
+                        const float v = frameHistory[(frameHistoryPos + i) % frameHistory.size()];
+                        const int h = static_cast<int>(std::clamp(v / 50.0f, 0.0f, 1.0f) * gh);
+                        const Color c = v <= 17.5f ? Color{ 90, 210, 120, 255 } : (v <= 33.4f ? Color{ 240, 200, 80, 255 } : Color{ 240, 90, 90, 255 });
+                        DrawRectangle(gx + static_cast<int>(i) * 2, gy + gh - h, 2, h, c);
+                    }
+                    DrawLine(gx, gy + gh - static_cast<int>(16.67f / 50.0f * gh), gx + gw, gy + gh - static_cast<int>(16.67f / 50.0f * gh), { 120, 255, 160, 200 });
+                    DrawLine(gx, gy + gh - static_cast<int>(33.33f / 50.0f * gh), gx + gw, gy + gh - static_cast<int>(33.33f / 50.0f * gh), { 255, 120, 120, 200 });
+                    DrawText("16.7 ms", gx + gw - 52, gy + gh - static_cast<int>(16.67f / 50.0f * gh) - 14, 12, { 120, 255, 160, 255 });
+                    DrawText("33.3 ms", gx + gw - 52, gy + gh - static_cast<int>(33.33f / 50.0f * gh) - 14, 12, { 255, 120, 120, 255 });
+                    DrawText(TextFormat("Pacing: in-flight cap %d | FPS cap %s | fence %s/%s | sim 60 Hz  steps/frame %d (max %d)  dropped %.0f ms  [F3: graph]",
+                                        pacingCfg.ResolvedInflight(),
+                                        pacingCfg.ResolvedFpsCap() > 0 ? TextFormat("%d", pacingCfg.ResolvedFpsCap()) : "none",
+                                        pacingCfg.ProductFencePos() == pacing::FencePos::After ? "after" : "before",
+                                        pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Block ? "block" : (pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Spin ? "spin" : "poll"),
+                                        stepResult.steps, maxStepsInFrame, simClock.DroppedSeconds() * 1000.0),
+                             gx, gy + gh + 6, 13, { 180, 200, 225, 255 });
+                    DrawText(uncappedFps ? "FPS cap: OFF  ([U] to restore)" : "[U] release / restore the FPS cap", gx, gy + gh + 24, 13, { 255, 200, 140, 255 });
+                }
+                lap(paceRow.post);
+                if (warming)
+                {
+                    // ローディング表示（ウォームアップ中だけ。計測の統計には入らない）。
+                    DrawRectangle(0, screenH - 44, screenW, 44, { 10, 14, 22, 230 });
+                    DrawText(TextFormat("Loading... %d / %d", warmIndex + 1, warmupTotal), 20, screenH - 32, 20, RAYWHITE);
+                    warmupVfxVoxels.push_back({ sceneVfx.activeVoxelCount, sceneVfx.lastDrawCalls });
+                }
+                if (paceReport || pacingCfg.ProductFencePos() == pacing::FencePos::Before)
+                {
+                    rlDrawRenderBatchActive(); // EndDrawing が最初に行う掃き出しを先に行い、GPU タイマーの終端と fence をスワップの直前に置く
+                    if (paceReport && !warming) paceGpu.EndFrame();
+                    limiter.BeforeSwap();
+                }
+                lapMark = envfx::Clock::now();
                 EndDrawing();
+                if (ownFpsWait && !uncappedFps)
+                {
+                    // 自前の FPS 上限の待ち: 締め切りの手前までスリープし、最後の N ms だけスピンする（raylib の待ちは EndDrawing の中）。
+                    const double period = 1.0 / pacingCfg.ResolvedFpsCap();
+                    const auto toSec = [&](envfx::Clock::time_point t) { return std::chrono::duration<double>(t - loopEpoch).count(); };
+                    const double deadline = capDeadline.Next(toSec(envfx::Clock::now()), period);
+                    const double spinFrom = pacing::SpinStartTime(deadline, pacingCfg.fpsSpinMs.value() / 1000.0);
+                    while (toSec(envfx::Clock::now()) < spinFrom)
+                    {
+                        const double left = spinFrom - toSec(envfx::Clock::now());
+                        std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.001) > 0 ? std::min(left, 0.001) : 0.0));
+                    }
+                    while (toSec(envfx::Clock::now()) < deadline) { /* スピン */ }
+                }
+                lap(paceRow.swap);
+                paceRow.sync = limiter.EndOfFrame();
+                lapMark = envfx::Clock::now();
+                if (warming)
+                {
+                    warmupMs.push_back(std::chrono::duration<double, std::milli>(envfx::Clock::now() - loopTop).count());
+                    if (timeline.FramesLeft() == 1)
+                    {
+                        // 最後のウォームアップフレーム: 状態を元へ戻し、GPU の仕事を空にして、時計と計測の基準を取り直す。
+                        dofLevel = savedDof; hazeOn = savedHaze; caveMood = savedCave; shaders.SetCaveMood(caveMood);
+                        curVfxKind = savedVfxKind;
+                        sceneVfx.Stop();
+                        vfxOn = savedVfxOn;
+                        if (vfxOn) sceneVfx.Trigger(curVfxKind, true);
+                        size_t ci = 0;
+                        for (int hi : heroUnitIndices) riggedInsts[hi].clip = savedClips[ci++];
+                        for (int cj : chestIndices) riggedInsts[cj].clip = savedClips[ci++];
+                        WaitGpuFinish();
+                        simClock = pacing::FixedStepClock{};
+                        legacyAnimT = 0.0;
+                        paceWall0 = envfx::Clock::now();
+                        paceCpu0 = GetProcessCpuSeconds();
+                        warmupWallMs = std::chrono::duration<double, std::milli>(paceWall0 - loopEpoch).count();
+                        capDeadline = pacing::FrameDeadline{};
+                    }
+                    timeline.EndFrame(std::chrono::duration<double>(envfx::Clock::now() - loopEpoch).count());
+                    continue; // 統計・フレーム番号には入れない
+                }
+                if (paceReport)
+                {
+                    paceRow.frameMs = std::chrono::duration<double, std::milli>(envfx::Clock::now() - loopTop).count();
+                    const long long oldest = paceGpu.OldestPending();
+                    paceRow.inflight = oldest < 0 ? 0 : static_cast<int>(loopFrame - oldest);
+                    paceRows.push_back(paceRow);
+                }
+                ++loopFrame;
+                if (paceReport && loopFrame >= pacingCfg.reportFrames) break;
+            }
+            envfx::gCpuSections = nullptr;
+            if (paceReport)
+            {
+                // 計測用トレース（E5b-0 のベンチと同じ列。keep は全フレーム 1 = 描画ループ開始直後から数える）と、要約 JSON。
+                paceGpu.Drain(loopFrame);
+                const double wallSec = std::chrono::duration<double>(envfx::Clock::now() - paceWall0).count();
+                const double cpuSec = GetProcessCpuSeconds() - paceCpu0;
+                std::vector<double> gpuByFrame(paceRows.size(), -1.0);
+                for (const auto& [f, ms] : paceGpu.byFrame)
+                    if (f >= 0 && f < static_cast<long long>(paceRows.size())) gpuByFrame[static_cast<size_t>(f)] = ms;
+                using envfx::Report;
+                const auto numStr = [](auto value) { return Report::Num(value); };
+                std::error_code ec;
+                if (pacingCfg.reportPath.has_parent_path()) fs::create_directories(pacingCfg.reportPath.parent_path(), ec);
+                {
+                    std::ofstream out(pacingCfg.reportPath, std::ios::binary);
+                    out << "frame,block,seg,cond,keep,frame_ms,gpu_ms,inflight,cpu_collect,cpu_wind,cpu_sim,cpu_shadow,"
+                           "cpu_main,cpu_cull,cpu_vbo,cpu_post,cpu_swap,cpu_sync,gpu_t0_ms,steps";
+                    for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",pass_" << envfx::PassNames[pi] << "_ms";
+                    out << "\n";
+                    for (size_t i = 0; i < paceRows.size(); ++i)
+                    {
+                        const auto& r = paceRows[i];
+                        out << i << ",0,0,A,1," << numStr(r.frameMs) << ',' << numStr(gpuByFrame[i]) << ',' << r.inflight << ','
+                            << numStr(r.collect) << ',' << numStr(r.wind) << ',' << numStr(r.sim) << ',' << numStr(r.shadow) << ','
+                            << numStr(r.main) << ',' << numStr(r.cull) << ',' << numStr(r.vbo) << ',' << numStr(r.post) << ','
+                            << numStr(r.swap) << ',' << numStr(r.sync) << ",-1," << r.steps;
+                        for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",-1";
+                        out << "\n";
+                    }
+                    if (!out) { std::cerr << "[ERROR] Failed to write " << pacingCfg.reportPath << "\n"; sceneExitCode = 1; }
+                }
+                std::vector<double> frameVec, gpuVec;
+                for (size_t i = 0; i < paceRows.size(); ++i)
+                {
+                    frameVec.push_back(paceRows[i].frameMs);
+                    if (gpuByFrame[i] >= 0) gpuVec.push_back(gpuByFrame[i]);
+                }
+                std::string warmupMsText, warmupVoxText;
+                for (size_t wi = 0; wi < warmupVfxVoxels.size(); ++wi) warmupVoxText += (wi ? ";" : "") + std::to_string(warmupVfxVoxels[wi].first) + "/" + std::to_string(warmupVfxVoxels[wi].second);
+                for (size_t wi = 0; wi < warmupMs.size(); ++wi) warmupMsText += (wi ? ";" : "") + std::to_string(warmupMs[wi]);
+                Report report;
+                report.top = {
+                    {"scene", fs::path(sceneFileArg).generic_u8string(), true},
+                    {"gpu_renderer", GetViewerGlString(0x1F01), true}, {"gl_version", GetViewerGlString(0x1F02), true},
+                    {"loop_frames", numStr(paceRows.size())}, {"wall_s", numStr(wallSec)}, {"process_cpu_s", numStr(cpuSec)},
+                    {"process_cpu_utilization", numStr(wallSec > 0 ? cpuSec / wallSec : 0.0)},
+                    {"sim_steps", numStr(legacyDt ? legacySteps : simClock.TotalSteps())},
+                    {"sim_time_s", numStr(legacyDt ? legacySimTime : simClock.SimTime())},
+                    {"sim_to_wall_ratio", numStr(wallSec > 0 ? (legacyDt ? legacySimTime : simClock.SimTime()) / wallSec : 0.0)},
+                    {"dropped_s", numStr(simClock.DroppedSeconds())}, {"max_steps_in_frame", numStr(maxStepsInFrame)},
+                    {"warmup_frames", numStr(warmupMs.size())}, {"warmup_total_ms", numStr(warmupWallMs)},
+                    {"warmup_frame_ms", warmupMsText, true}, {"warmup_vfx_voxels", warmupVoxText, true},
+                    {"trace", pacingCfg.reportPath.generic_u8string(), true}};
+                report.groups = {
+                    {"pace_config", {{"preset", pacingCfg.preset == pacing::Preset::Product ? "product" : (pacingCfg.preset == pacing::Preset::Legacy ? "legacy" : "uncapped"), true},
+                        {"swap_interval", numStr(swapIntervalNow)}, {"variable_dt", legacyDt ? "true" : "false"},
+                        {"fps_spin_ms", numStr(ownFpsWait ? pacingCfg.fpsSpinMs.value() : -1)},
+                        {"warmup_frames_requested", numStr(warmupTotal)},
+                        {"max_inflight", numStr(pacingCfg.ResolvedInflight())}, {"fps_cap", numStr(pacingCfg.ResolvedFpsCap())},
+                        {"fence_pos", pacingCfg.ProductFencePos() == pacing::FencePos::After ? "after" : "before", true},
+                        {"fence_wait", pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Block ? "block" : (pacingCfg.ResolvedFenceWait() == pacing::FenceWait::Spin ? "spin" : "poll"), true},
+                        {"envfx", envOptions.enabled ? "true" : "false"}, {"refresh_hz", numStr(GetMonitorRefreshRate(GetCurrentMonitor()))}}},
+                    {"frame_ms", Report::Stats(frameVec)}, {"gpu_ms", Report::Stats(gpuVec)}};
+                auto jsonPath = pacingCfg.reportPath;
+                jsonPath.replace_extension(".json");
+                if (!report.Write(jsonPath, false)) { std::cerr << "[ERROR] Failed to write " << jsonPath << "\n"; sceneExitCode = 1; }
+                std::cout << "[PACE] frames=" << paceRows.size() << " wall=" << wallSec << "s sim=" << simClock.SimTime()
+                          << "s dropped=" << simClock.DroppedSeconds() << "s cpu=" << cpuSec << "s\n";
             }
             shaders.SetCaveMood(false);
             shaders.SetShadowEnabled(false);
