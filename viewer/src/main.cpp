@@ -1726,6 +1726,12 @@ int main(int argc, char** argv)
         std::cerr << "[ERROR] --bench-wind-ab requires --envfx-bench, active wind and at least two frames\n";
         return 1;
     }
+    if (envOptions.abbaBlocks > 0 && (!envOptions.bench || envOptions.windAB || envOptions.segmentFrames <= envOptions.discardFrames ||
+        (!envOptions.abbaSame && (!envOptions.enabled || envOptions.windSpeed == 0))))
+    {
+        std::cerr << "[ERROR] --bench-abba requires --envfx-bench, active wind (or --bench-aa), no --bench-wind-ab, and segment frames > discard\n";
+        return 1;
+    }
     gNoCaptureHud = envOptions.noHud;
     if (envOptions.captureFrames && (!sceneMode || benchScene || benchVfx || envOptions.bench))
     {
@@ -3091,6 +3097,7 @@ int main(int argc, char** argv)
             bool uniformRotY = false;
             float batchRotYDeg = 0.0f;
             bool foliage = false;
+            bool vegetationPass = false; // パス別計測用。FX の ON/OFF に依らず、木・麦・低木の資産を植生として数える。
             int outline = 0;
             std::vector<float16> allPacked;
             std::vector<Vector3> centers;
@@ -3170,6 +3177,11 @@ int main(int argc, char** argv)
                 sb.asset = &a;
                 sb.surfaces = &surfaces;
                 sb.foliage = sway > 0.0f;
+                {
+                    const std::string stem = fs::path(si.path).stem().string();
+                    sb.vegetationPass = sb.foliage || stem.find("tree") != std::string::npos ||
+                        stem.find("wheat") != std::string::npos || stem.find("bush") != std::string::npos;
+                }
                 sb.outline = si.outline != 0;
                 sb.uniformRotY = uniformRot;
                 sb.batchRotYDeg = uniformRot ? (rotSlot * 90.0f) : 0.0f;
@@ -3270,7 +3282,9 @@ int main(int argc, char** argv)
                                        int& dc, int& visible, long long& tris, envfx::DrawCounts* counts = nullptr) {
             const auto render = hasChests ? chests.Draw(shaders.instancedStatic, shaders.lit, chestSkinLoc,
                 cull ? &frustum : nullptr, poseChest, counts != nullptr) : envfx::ChestDraw{};
+            envfx::PassDone(envfx::PassUnits);
             const int effects = chests.DrawEffects(eye, frustum, time, shaders.envfxLive);
+            envfx::PassDone(envfx::PassVfx);
             dc += render.Calls() + effects;
             visible += render.visible;
             tris += render.triangles;
@@ -3325,6 +3339,7 @@ int main(int argc, char** argv)
                     (sb.foliage && activeCam.projection == CAMERA_ORTHOGRAPHIC ? &foliageFrustum : nullptr);
                 if (batchFrustum != nullptr)
                 {
+                    const auto cullStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
                     sb.visibleScratch.clear();
                     if (sb.visibleScratch.capacity() < sb.allPacked.size())
                     {
@@ -3338,11 +3353,14 @@ int main(int argc, char** argv)
                         }
                     }
                     drawCount = static_cast<int>(sb.visibleScratch.size());
+                    if (envfx::gCpuSections) envfx::gCpuSections->cull += envfx::ElapsedMs(cullStart);
                     if (drawCount <= 0) continue;
                     if (drawCount < totalInBatch)
                     {
+                        const auto uploadStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
                         if (sb.culledBuf.Capacity() < totalInBatch) sb.culledBuf.Reserve(totalInBatch);
                         sb.culledBuf.UploadFloat16(sb.visibleScratch, true);
+                        if (envfx::gCpuSections) envfx::gCpuSections->vboUpdate += envfx::ElapsedMs(uploadStart);
                         useBuf = &sb.culledBuf;
                     }
                 }
@@ -3390,6 +3408,7 @@ int main(int argc, char** argv)
                     const VoxelFaceBuckets* fb = cullMesh ? visibleBuckets(a, m, foliage ? surface : nullptr) : nullptr;
                     const uint8_t visMask = fb ? VoxelFaceBuckets::ComputeVisibleMask(
                         activeCam, sb.uniformRotY, sb.batchRotYDeg, fb->facingSlack) : 0x7Fu;
+                    envfx::PassEnter(foliage || sb.vegetationPass ? envfx::PassVegetation : envfx::PassTerrain);
                     int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
                     if (counts)
                     {
@@ -3405,6 +3424,7 @@ int main(int argc, char** argv)
             }
             if (pass.shader) pass.End();
             shaders.windSampler.Restore();
+            envfx::PassClose();
         };
 
         auto drawRiggedInsts = [&](float animTimeSec, int& outDC, int& outVisInsts, long long& outVisTris, int skipRigIdx = -1) {
@@ -3496,19 +3516,21 @@ int main(int argc, char** argv)
             if (hasChests && mask) chests.DrawOutline(*mask, maskSkinLoc, maskSelectedLoc, poseChest);
         };
 
+        // ベンチ専用の輪郭線の参考計測用に、シェーダーと RT を 1 回だけ確保して使い回す（--out 経路では nullptr）。
+        struct OutlineBenchCache { Shader mask{}; RenderTexture2D target{}, sink{}; };
         auto compositeSceneOutline = [&](RenderTexture2D capture, const Camera3D& camera,
-                                         float zNear, float zFar, int skipRigIdx) {
+                                         float zNear, float zFar, int skipRigIdx, OutlineBenchCache* cache = nullptr) {
             if (!std::any_of(insts.begin(), insts.end(), [](const SceneInst& si) { return si.outline != 0; }))
                 return;
             const auto dir = repoRoot / "viewer" / "shaders";
-            Shader mask = LoadShader((dir / "voxel_lit.vs").string().c_str(),
+            Shader mask = cache ? cache->mask : LoadShader((dir / "voxel_lit.vs").string().c_str(),
                                      (dir / "scene_outline_mask.fs").string().c_str());
             if (mask.id == rlGetShaderIdDefault())
                 throw std::runtime_error("Could not load scene outline mask shader");
             mask.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib(mask, "vertexBoneIds");
             mask.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib(mask, "vertexBoneWeights");
             mask.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation(mask, "boneMatrices");
-            auto target = LoadRenderTexture(capture.texture.width, capture.texture.height);
+            auto target = cache ? cache->target : LoadRenderTexture(capture.texture.width, capture.texture.height);
             // 対象外の遮蔽物も深度を書き、スクリーン上で見える輪郭を抽出する。
             BeginTextureMode(target);
             ClearBackground(BLANK);
@@ -3543,6 +3565,7 @@ int main(int argc, char** argv)
             EndMode3D();
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
             EndTextureMode();
+            envfx::PassDone(envfx::PassOutlineMask); // ベンチ以外では何もしない
 
             const float width = static_cast<float>(target.texture.width);
             const float height = static_cast<float>(target.texture.height);
@@ -3559,8 +3582,12 @@ int main(int argc, char** argv)
             EndShaderMode();
             EndTextureMode();
             SetShaderValue(shaders.outline, onlyLoc, &zero, SHADER_UNIFORM_INT);
-            UnloadRenderTexture(target);
-            UnloadShader(mask);
+            envfx::PassDone(envfx::PassOutlineFilter);
+            if (!cache)
+            {
+                UnloadRenderTexture(target);
+                UnloadShader(mask);
+            }
         };
 
         // Real-time 2048px Tracking Shadow Map + Unit-Focused Depth DoF + Scene Skill/Breath VFX
@@ -3794,6 +3821,24 @@ int main(int argc, char** argv)
 
             envfx::GpuTimer timer;
             if (!timer.Supported()) std::cerr << "[ENVFX WARNING] GL_TIME_ELAPSED is unavailable\n";
+            envfx::PassTimer passTimer;
+            envfx::CpuSections cpuSections;
+            const bool benchOutline = envOptions.outline;
+            OutlineBenchCache outlineCache;
+            if (benchOutline)
+            {
+                const auto dir = repoRoot / "viewer" / "shaders";
+                outlineCache.mask = LoadShader((dir / "voxel_lit.vs").string().c_str(), (dir / "scene_outline_mask.fs").string().c_str());
+                outlineCache.target = LoadRenderTexture(screenW, screenH);
+                outlineCache.sink = LoadRenderTexture(screenW, screenH);
+            }
+            envfx::FrameLimiter limiter(envOptions.maxInflight, envOptions.finish);
+            if (envOptions.maxInflight > 0 && !limiter.Supported())
+                std::cerr << "[ENVFX WARNING] fence sync is unavailable; --bench-max-inflight is ignored\n";
+            if (envOptions.passes && !passTimer.Supported())
+                std::cerr << "[ENVFX WARNING] GL_TIMESTAMP is unavailable; per-pass timing is disabled\n";
+            if (envOptions.passes && passTimer.Supported()) envfx::gPassTimer = &passTimer;
+            envfx::gCpuSections = &cpuSections;
             std::vector<double> frameMs, submitMs;
             envfx::DrawCounts measuredCounts;
             size_t measuredParticles = 0, measuredSpray = 0, measuredPoseBytes = 0;
@@ -3809,17 +3854,67 @@ int main(int argc, char** argv)
             };
             std::array<WindSample, 2> windSamples;
             timer.split = envOptions.windAB;
-            const long long measuredEnd = static_cast<long long>(envOptions.warmup) + envOptions.frames;
+            // フレームごとの記録。ループ中はメモリへ積むだけで、ファイル I/O はループの後に行う。
+            struct TraceRow
+            {
+                long long frame = 0;
+                int block = -1, seg = -1, keep = 0;
+                char cond = 'A';
+                double frameMs = 0, collect = 0, wind = 0, sim = 0, shadow = 0, main = 0, cull = 0, vbo = 0,
+                       post = 0, swap = 0, sync = 0;
+                long long inflight = 0;
+            };
+            std::vector<TraceRow> trace;
+            const bool abba = envOptions.abbaBlocks > 0;
+            const long long measuredFrames = abba ?
+                static_cast<long long>(envOptions.abbaBlocks) * 4 * envOptions.segmentFrames : envOptions.frames;
+            const long long measuredEnd = static_cast<long long>(envOptions.warmup) + measuredFrames;
             const long long end = measuredEnd + (timer.Supported() ? envfx::GpuTimer::Delay : 0);
+            trace.reserve(static_cast<size_t>(end));
+            SetTargetFPS(envOptions.targetFps); // ベンチ専用の上限（既定 0 = なし）。待ちは EndDrawing 内で行われ cpu_swap に入る。
             for (long long frame = 0; frame < end && !WindowShouldClose(); ++frame)
             {
                 const auto frameStart = envfx::Clock::now();
                 const bool measure = frame >= envOptions.warmup && frame < measuredEnd;
+                // 条件の割り当て。ABBA / BAAB はブロック単位、ウォームアップは A と B を 30 フレームずつ交互に回す。
+                TraceRow row;
+                row.frame = frame;
+                if (abba)
+                {
+                    if (measure)
+                    {
+                        const long long local = frame - envOptions.warmup;
+                        const long long segment = local / envOptions.segmentFrames;
+                        row.block = static_cast<int>(segment / 4);
+                        row.seg = static_cast<int>(segment % 4);
+                        row.cond = envfx::AbbaCondition(segment);
+                        row.keep = (local % envOptions.segmentFrames) >= envOptions.discardFrames;
+                    }
+                    else if (frame < envOptions.warmup) row.cond = (frame / 30) % 2 ? 'B' : 'A';
+                }
+                else if (measure)
+                {
+                    row.block = 0;
+                    row.seg = static_cast<int>((frame - envOptions.warmup) / envOptions.segmentFrames);
+                    row.keep = 1;
+                }
+                const size_t windOn = envOptions.windAB ? static_cast<size_t>(frame % 2) : (row.cond == 'B' ? 1 : 0);
+                const bool windEnabled = abba ? (row.cond == 'B' && !envOptions.abbaSame) :
+                    (!envOptions.windAB || windOn != 0);
+                cpuSections = {};
                 timer.BeginFrame(frame, measure);
+                passTimer.BeginFrame(frame, measure);
+                row.collect = envfx::ElapsedMs(frameStart);
+                {
+                    const long long oldest = timer.OldestPending();
+                    row.inflight = oldest < 0 ? 0 : frame - oldest;
+                }
                 const auto submitStart = envfx::Clock::now();
-                const size_t windOn = frame % 2;
+                auto section = envfx::Clock::now();
                 const auto windFrame = envOptions.windAB ? frame / 2 - envOptions.warmup / 2 : frame - envOptions.warmup;
-                prepareWind(benchCam, chestFrameTime(windFrame), !envOptions.windAB || windOn != 0);
+                prepareWind(benchCam, chestFrameTime(windFrame), windEnabled);
+                row.wind = envfx::ElapsedMs(section);
+                section = envfx::Clock::now();
                 envfx::DrawCounts counts;
                 int dc = 0, visible = 0;
                 long long tris = 0, shadowTris = 0;
@@ -3831,21 +3926,28 @@ int main(int argc, char** argv)
                         {{benchCam.target.x, benchCam.target.y + 1.8f, benchCam.target.z}, {0.42f, 0.78f, 1.0f}, 1.25f}}};
                     setChestLights(focus, {}, cave);
                 }
+                row.sim = envfx::ElapsedMs(section);
+                section = envfx::Clock::now();
                 if (shadows)
                 {
                     const float span = cliCamMode == 0 ? std::clamp(benchCam.fovy * 1.65f, 18.0f, 52.0f) : 26.0f;
                     renderShadowPass(cliCamMode == 0 ? benchCam.target : foot, span, -1.0f, &counts, &shadowTris);
                     shaders.BindShadowMap(shadowMap.lightVP, shadowMap.DepthTexId(), shadowMap.size);
+                    envfx::PassDone(envfx::PassShadow);
                 }
+                row.shadow = envfx::ElapsedMs(section);
+                section = envfx::Clock::now();
                 rlSetClipPlanes(zNear, zFar);
                 BeginDrawing();
                 if (post) BeginTextureMode(sceneRt.rt);
                 ClearBackground(bg);
                 BeginMode3D(benchCam);
                 const CameraFrustum frustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-                drawStaticBatches(benchCam, cliCamMode != 0 ? &frustum : nullptr, faceCull, dc, visible, tris, &counts);
+                // full_fx は対話ビューと同じく、全カメラで視錐台カリングを使う（対話ループは useCulling が既定で ON）。
+                drawStaticBatches(benchCam, (cliCamMode != 0 || fullFx) ? &frustum : nullptr, faceCull, dc, visible, tris, &counts);
                 const int staticDc = dc;
                 drawRiggedInsts(-1.0f, dc, visible, tris, skipRig);
+                envfx::PassDone(envfx::PassUnits);
                 counts.rigged = dc - staticDc;
                 if (hasEffects) drawChestFrame(benchCam, frustum, true, chestFrameTime(frame - envOptions.warmup),
                                                dc, visible, tris, &counts);
@@ -3857,20 +3959,38 @@ int main(int argc, char** argv)
                     rlDisableTexture();
                     rlActiveTextureSlot(0);
                 }
+                row.main = envfx::ElapsedMs(section);
+                row.cull = cpuSections.cull;
+                row.vbo = cpuSections.vboUpdate;
+                section = envfx::Clock::now();
                 if (post)
                 {
                     ClearBackground(bg);
                     presentSceneWithDoF(sceneRt, benchCam, focus, dof, haze, zNear, zFar, cliCamMode == 2 ? 4.6f : -1.0f);
                     counts.postprocess = 1;
                     tris += 2;
+                    envfx::PassDone(envfx::PassPost);
+                }
+                if (benchOutline && post)
+                {
+                    // 輪郭線（現行の --out 経路の実装）をそのまま 1 フレーム分加える。結果は画面に出さず sink RT へ。
+                    rlDrawRenderBatchActive();
+                    compositeSceneOutline(outlineCache.sink, benchCam, zNear, zFar, skipRig, &outlineCache);
                 }
                 rlDrawRenderBatchActive();
+                envfx::PassDone(envfx::PassFinal);
                 timer.EndFrame();
+                row.post = envfx::ElapsedMs(section);
                 const double submit = envfx::ElapsedMs(submitStart);
+                section = envfx::Clock::now();
                 EndDrawing();
+                row.swap = envfx::ElapsedMs(section);
+                row.sync = limiter.EndOfFrame();
+                row.frameMs = envfx::ElapsedMs(frameStart);
+                trace.push_back(row);
                 if (measure)
                 {
-                    frameMs.push_back(envfx::ElapsedMs(frameStart));
+                    frameMs.push_back(row.frameMs);
                     submitMs.push_back(submit);
                     if (envOptions.windAB)
                     {
@@ -3900,6 +4020,15 @@ int main(int argc, char** argv)
             }
             rlSetClipPlanes(RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR);
             timer.Drain(end);
+            passTimer.Drain();
+            if (benchOutline)
+            {
+                UnloadRenderTexture(outlineCache.sink);
+                UnloadRenderTexture(outlineCache.target);
+                UnloadShader(outlineCache.mask);
+            }
+            envfx::gPassTimer = nullptr;
+            envfx::gCpuSections = nullptr;
 
             envfx::MemoryEstimate memory;
             memory.AddTexture(shaders.magmaNoise.texture);
@@ -3989,6 +4118,107 @@ int main(int argc, char** argv)
                         {"total_calls", num(sample.counts.Total())},
                         {"main_triangles", num(sample.tris)}, {"shadow_triangles", num(sample.shadowTris)}});
                 }
+            }
+            // フレームごとの記録に、遅れて回収した GPU 時間（全体とパス別）を投入フレームで結び付ける。
+            {
+                std::vector<double> gpuByFrame(trace.size(), -1.0);
+                std::vector<std::array<double, envfx::PassCount>> passByFrame(trace.size());
+                std::vector<char> passKnown(trace.size(), 0);
+                std::vector<double> startByFrame(trace.size(), -1.0);
+                double startBase = -1.0;
+                for (const auto& [f, ms] : timer.byFrame)
+                    if (f >= 0 && f < static_cast<long long>(trace.size())) gpuByFrame[f] = ms;
+                for (const auto& entry : passTimer.results)
+                    if (entry.frame >= 0 && entry.frame < static_cast<long long>(trace.size()))
+                    {
+                        passByFrame[entry.frame] = entry.ms; passKnown[entry.frame] = 1;
+                        startByFrame[entry.frame] = entry.startMs;
+                        if (startBase < 0 || entry.startMs < startBase) startBase = entry.startMs;
+                    }
+                for (auto& start : startByFrame) if (start >= 0) start -= startBase;
+                std::array<std::vector<double>, envfx::PassCount> passSamples;
+                std::vector<double> keptGpu, keptSum, kcollect, kwind, ksim, kshadow, kmain, kcull, kvbo, kpost, kswap, ksync, kinflight;
+                for (const auto& row : trace)
+                {
+                    if (!row.keep) continue;
+                    const size_t i = static_cast<size_t>(row.frame);
+                    if (gpuByFrame[i] >= 0) keptGpu.push_back(gpuByFrame[i]);
+                    if (passKnown[i])
+                    {
+                        double sum = 0;
+                        for (int pi = 0; pi < envfx::PassCount; ++pi) { passSamples[pi].push_back(passByFrame[i][pi]); sum += passByFrame[i][pi]; }
+                        keptSum.push_back(sum);
+                    }
+                    kcollect.push_back(row.collect); kwind.push_back(row.wind); ksim.push_back(row.sim);
+                    kshadow.push_back(row.shadow); kmain.push_back(row.main); kcull.push_back(row.cull);
+                    kvbo.push_back(row.vbo); kpost.push_back(row.post); kswap.push_back(row.swap);
+                    ksync.push_back(row.sync); kinflight.push_back(static_cast<double>(row.inflight));
+                }
+                if (!envOptions.tracePath.empty())
+                {
+                    std::error_code ec;
+                    if (envOptions.tracePath.has_parent_path()) fs::create_directories(envOptions.tracePath.parent_path(), ec);
+                    std::ofstream out(envOptions.tracePath, std::ios::binary);
+                    out << "frame,block,seg,cond,keep,frame_ms,gpu_ms,inflight,cpu_collect,cpu_wind,cpu_sim,cpu_shadow,"
+                           "cpu_main,cpu_cull,cpu_vbo,cpu_post,cpu_swap,cpu_sync,gpu_t0_ms";
+                    for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",pass_" << envfx::PassNames[pi] << "_ms";
+                    out << "\n";
+                    for (const auto& row : trace)
+                    {
+                        const size_t i = static_cast<size_t>(row.frame);
+                        out << row.frame << ',' << row.block << ',' << row.seg << ',' << row.cond << ',' << row.keep << ','
+                            << num(row.frameMs) << ',' << num(gpuByFrame[i]) << ',' << row.inflight << ','
+                            << num(row.collect) << ',' << num(row.wind) << ',' << num(row.sim) << ',' << num(row.shadow) << ','
+                            << num(row.main) << ',' << num(row.cull) << ',' << num(row.vbo) << ',' << num(row.post) << ','
+                            << num(row.swap) << ',' << num(row.sync) << ',' << num(startByFrame[i]);
+                        for (int pi = 0; pi < envfx::PassCount; ++pi) out << ',' << num(passKnown[i] ? passByFrame[i][pi] : -1.0);
+                        out << "\n";
+                    }
+                    if (!out) { std::cerr << "[ERROR] Failed to write " << envOptions.tracePath << "\n"; sceneExitCode = 1; }
+                }
+                // 実際に各フレームへ割り当てた条件から、ブロックごとの並び（"ABBA,BAAB,…"）を復元する。
+                std::string abbaOrder;
+                if (abba)
+                {
+                    std::vector<std::string> blocksOrder(static_cast<size_t>(envOptions.abbaBlocks), std::string(4, '?'));
+                    for (const auto& row : trace)
+                        if (row.block >= 0 && row.seg >= 0 && row.block < envOptions.abbaBlocks)
+                            blocksOrder[static_cast<size_t>(row.block)][static_cast<size_t>(row.seg)] = row.cond;
+                    for (size_t b = 0; b < blocksOrder.size(); ++b) abbaOrder += (b ? "," : "") + blocksOrder[b];
+                }
+                report.groups.emplace_back("bench_config", Report::Fields{
+                    {"max_inflight", num(envOptions.maxInflight)}, {"finish", envOptions.finish ? "true" : "false"},
+                    {"passes", envOptions.passes && passTimer.Supported() ? "true" : "false"},
+                    {"abba_blocks", num(envOptions.abbaBlocks)}, {"aa", envOptions.abbaSame ? "true" : "false"},
+                    {"segment_frames", num(envOptions.segmentFrames)}, {"discard_frames", num(envOptions.discardFrames)},
+                    {"measured_frames", num(measuredFrames)}, {"target_fps", num(envOptions.targetFps)},
+                    {"abba_order", abbaOrder, true}, {"outline", benchOutline ? "true" : "false"},
+                    {"trace", envOptions.tracePath.generic_u8string(), true}});
+                report.groups.emplace_back("gl_info", Report::Fields{
+                    {"glsl_version", GetViewerGlString(0x8B8C), true}, {"timestamp_bits", num(passTimer.counterBits)},
+                    {"refresh_hz", num(GetMonitorRefreshRate(GetCurrentMonitor()))}});
+                report.groups.emplace_back("pass_timer", Report::Fields{
+                    {"supported", passTimer.Supported() ? "true" : "false"}, {"frames", num(passTimer.results.size())},
+                    {"overflow_marks", num(passTimer.overflow)}, {"skipped_frames", num(passTimer.skipped)},
+                    {"max_marks", num(envfx::PassTimer::MaxMarks)}});
+                if (envOptions.passes && passTimer.Supported())
+                {
+                    for (int pi = 0; pi < envfx::PassCount; ++pi)
+                        report.groups.emplace_back(std::string("pass_") + envfx::PassNames[pi] + "_ms", Report::Stats(passSamples[pi]));
+                    report.groups.emplace_back("pass_sum_ms", Report::Stats(keptSum));
+                }
+                report.groups.emplace_back("gpu_kept_ms", Report::Stats(keptGpu));
+                report.groups.emplace_back("cpu_collect_ms", Report::Stats(kcollect));
+                report.groups.emplace_back("cpu_wind_ms", Report::Stats(kwind));
+                report.groups.emplace_back("cpu_sim_ms", Report::Stats(ksim));
+                report.groups.emplace_back("cpu_shadow_ms", Report::Stats(kshadow));
+                report.groups.emplace_back("cpu_main_ms", Report::Stats(kmain));
+                report.groups.emplace_back("cpu_cull_ms", Report::Stats(kcull));
+                report.groups.emplace_back("cpu_vbo_ms", Report::Stats(kvbo));
+                report.groups.emplace_back("cpu_post_ms", Report::Stats(kpost));
+                report.groups.emplace_back("cpu_swap_ms", Report::Stats(kswap));
+                report.groups.emplace_back("cpu_sync_ms", Report::Stats(ksync));
+                report.groups.emplace_back("inflight_frames", Report::Stats(kinflight));
             }
             if (!report.Write(envOptions.jsonPath, false))
             {
