@@ -199,7 +199,8 @@
       "back": {
         "bottom": 24,
         "volume": 1,
-        "flare": 0.0
+        "flare": 0.0,
+        "tip": "blunt"
       }
     },
     {

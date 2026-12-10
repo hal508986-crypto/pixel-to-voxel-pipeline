@@ -4,11 +4,13 @@
 素体の頭ボクセル（scripts/build_voxel_base3h_ref.py の build_body_voxels()）を 2 vox ブロック単位で
 膨張させた「殻」から髪を作るので、どの髪型も頭にぴったり沿い、頭と重ならない（Z-fighting 0）。
 髪型は configs/hair_base3h_ref_presets.json のプリセット（前髪・横髪・後ろ髪・追加パーツの組み合わせ）
-として定義し、1 髪型 = 1 静的 GLB を出力する。
+として定義し、1 髪型 = 1 GLB を出力する。ポニーテール・ツイン・三つ編みは揺れボーン付きの剛体スキンで、
+素体の 4 クリップに合わせた揺れを同名クリップとして焼き込む。
 
 出力 GLB の契約:
   - 原点 = Head ボーンのピボット（ボクセル (48, 48, 74)）。実行時に Head ボーンの子として載せる。
-  - 座標系は素体と同じ（Y-up, +Z 正面, 70 vox/m）。スキンなしの静的メッシュ 1 つ。
+  - 座標系は素体と同じ（Y-up, +Z 正面, 70 vox/m）。揺れ物の無い髪型はスキンなしの静的メッシュ 1 つ。
+    揺れ物のある髪型は nodes[0] = Hair_Root（ここに extras）の下に揺れボーンを連ねた剛体スキン。
   - 256x1 パレットテクスチャ（NEAREST + CLAMP_TO_EDGE）。index 1..4 = 髪 4 階調（影→明）、
     5..7 = アクセント 3 階調（髪留め・リボン）。旧キャラクリ（char_creator.h）の髪色ランプと同じ並びなので、
     パレットの 1..4 行を差し替えるだけで髪色を変えられる。
@@ -167,7 +169,9 @@ def _jag(ix: np.ndarray, period: int = 2) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # 追加パーツ
 # ---------------------------------------------------------------------------
-def _stamp_sphere(grid: np.ndarray, center, radius: float, mat: int, overwrite: bool = False):
+def _stamp_sphere(grid: np.ndarray, center, radius: float, mat: int, overwrite: bool = False,
+                  tag: np.ndarray | None = None, tag_val: int = 0):
+    """球を置く。tag を渡すと、書いたブロックに tag_val（揺れチェーン番号、0 = 頭に固定）を記録する。"""
     cx, cy, cz = center
     r = radius
     x0, x1 = int(math.floor(cx - r)), int(math.ceil(cx + r)) + 1
@@ -179,6 +183,8 @@ def _stamp_sphere(grid: np.ndarray, center, radius: float, mat: int, overwrite: 
                 if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 + (z + 0.5 - cz) ** 2 <= r * r:
                     if overwrite or grid[x, y, z] == 0:
                         grid[x, y, z] = mat
+                        if tag is not None:
+                            tag[x, y, z] = tag_val
 
 
 def _abs_anchor(a) -> Tuple[float, float, float]:
@@ -186,10 +192,12 @@ def _abs_anchor(a) -> Tuple[float, float, float]:
     return (CB + float(a[0]), CB + float(a[1]), float(a[2]))
 
 
-def _add_tail(grid, anchor, length: float, radius: float, side: float = 0.0, hang: bool = False):
-    """ポニー／ツインテール。anchor から後ろ（＋外側）へ弧を描いて垂れる。"""
+def _add_tail(grid, anchor, length: float, radius: float, side: float = 0.0, hang: bool = False,
+              tag: np.ndarray | None = None, chain: int = 0) -> List[Tuple[float, float, float]]:
+    """ポニー／ツインテール。anchor から後ろ（＋外側）へ弧を描いて垂れる。中心線（ブロック座標）を返す。"""
     ax, ay, az = anchor
     steps = max(int(length * 2), 8)
+    line = []
     for i in range(steps + 1):
         t = i / steps
         if hang:  # 襟足から真下に近い軌道
@@ -200,22 +208,29 @@ def _add_tail(grid, anchor, length: float, radius: float, side: float = 0.0, han
             z = az + 2.0 * math.sin(t * math.pi * 0.6) - length * t ** 1.35
         x = ax + side * 3.5 * t ** 0.8
         r = radius * (1.0 - 0.45 * t) + 0.35 * math.sin(t * math.pi)  # 中ほどを少し膨らませる
-        _stamp_sphere(grid, (x, y, z), max(r, 0.9), M_HAIR)
-    # 結び目（アクセント）
-    _stamp_sphere(grid, (ax, ay + 0.3, az), radius * 0.75, M_ACC, overwrite=True)
+        _stamp_sphere(grid, (x, y, z), max(r, 0.9), M_HAIR, tag=tag, tag_val=chain)
+        line.append((x, y, z))
+    # 結び目（アクセント）は頭に固定
+    _stamp_sphere(grid, (ax, ay + 0.3, az), radius * 0.75, M_ACC, overwrite=True, tag=tag, tag_val=0)
+    return line
 
 
-def _add_braid(grid, anchor, bottom: float, radius: float):
+def _add_braid(grid, anchor, bottom: float, radius: float,
+               tag: np.ndarray | None = None, chain: int = 0) -> List[Tuple[float, float, float]]:
     ax, ay, az = anchor
     z = az
     k = 0
+    line = []
     while z > bottom:
         off = 0.6 if k % 2 == 0 else -0.6
-        _stamp_sphere(grid, (ax + off, ay + 0.4, z), radius, M_HAIR)
+        _stamp_sphere(grid, (ax + off, ay + 0.4, z), radius, M_HAIR, tag=tag, tag_val=chain)
+        line.append((ax, ay + 0.4, z))
         z -= radius * 1.15
         k += 1
-    _stamp_sphere(grid, (ax, ay + 0.4, bottom + radius * 0.5), radius * 0.6, M_ACC, overwrite=True)
-    _stamp_sphere(grid, (ax, ay + 0.6, bottom - radius * 0.4), radius * 0.85, M_HAIR)
+    _stamp_sphere(grid, (ax, ay + 0.4, bottom + radius * 0.5), radius * 0.6, M_ACC, overwrite=True, tag=tag, tag_val=chain)
+    _stamp_sphere(grid, (ax, ay + 0.6, bottom - radius * 0.4), radius * 0.85, M_HAIR, tag=tag, tag_val=chain)
+    line.append((ax, ay + 0.6, bottom - radius * 0.4))
+    return line
 
 
 def _add_spikes(grid):
@@ -252,8 +267,118 @@ def _add_ahoge(grid):
 # ---------------------------------------------------------------------------
 # 髪型の組み立て（ブロック単位）
 # ---------------------------------------------------------------------------
+FALL_BACK_BELOW = 38.0  # 後ろ髪の下端がこれより下の髪型は「落ちる後ろ髪」にする
+HEAD_BOTTOM_BZ = 37  # 頭ブロックの下端（ここから下は首・体）
+DRAPE_BLOCKS = 5.0  # 頭の下端から背中に沿うまでのブロック数
+
+
+def _add_back_fall(grid: np.ndarray, head: np.ndarray, body: np.ndarray, back: dict) -> None:
+    """後ろ髪を、頭の後ろでいちばん張った輪郭から下へまっすぐ落とし、首の後ろを埋めて背中へ沿わせる。
+
+    これまでの「頭の殻 + 離れた板」だと、頭の下側の丸みで一度内側へ入ってから板が始まり、
+    横から見ると段差、後ろから見ると貼り付けたように見えた。ここでは
+      1. 頭の範囲（bz >= 37）では、各列 x の外形を上から累積最大で取って下へ落とし、頭・首との間を埋める
+      2. 頭より下では、外形を DRAPE_BLOCKS かけて「体の背面 + 厚み」へ寄せ、背中に乗せる
+      3. 幅は頭の後ろの幅から始めて flare / taper で変え、端は丸める
+      4. 毛先は jagged（段）/ blunt（ぱっつん）/ 既定は中央が少し長い U 字
+    """
+    bb = float(back["bottom"])
+    flare = float(back.get("flare", 0.0))
+    taper = float(back.get("taper", 0.0))
+    tip = "jagged" if back.get("jagged", False) else str(back.get("tip", "round"))
+    nx, ny, nz = grid.shape
+    solid = head | body
+    xs = np.arange(nx)
+    dxc = np.abs(xs + 0.5 - CB)  # 列の中心からの距離（左右対称に扱う）
+
+    def back_extent(mask2d):  # 各列 x で、中心より後ろにある占有の最大 y（無ければ -1）
+        m = mask2d.copy()
+        m[:, :CB] = False
+        has = m.any(axis=1)
+        top = ny - 1 - np.argmax(m[:, ::-1], axis=1)
+        return np.where(has, top, -1)
+
+    # 1. 頭の後ろの外形（髪の外側）を上から落とす
+    z_top = 52
+    prof = np.full(nx, -1, dtype=np.int64)
+    profs = {}
+    for z in range(z_top, HEAD_BOTTOM_BZ - 1, -1):
+        prof = np.maximum(prof, back_extent(grid[:, :, z] > 0))
+        profs[z] = prof.copy()
+    w0 = float(dxc[prof >= 0].max()) if np.any(prof >= 0) else 8.0
+    z_lo = int(math.floor(bb))
+    span = max(HEAD_BOTTOM_BZ - bb, 1.0)
+
+    # 体の背面（列ごと）。体が無い列は、体の端の値から前へ回り込ませる
+    def body_back(z):
+        e = back_extent(body[:, :, z]) if z >= 0 else np.full(nx, -1)
+        if not np.any(e >= 0):
+            return None
+        idx = np.nonzero(e >= 0)[0]
+        out = e.astype(np.float64)
+        for x in range(nx):
+            if e[x] < 0:
+                k = idx[np.argmin(np.abs(idx - x))]
+                out[x] = e[k] - 1.2 * abs(x - k)
+        return out
+
+    for z in range(min(z_top, nz - 1), z_lo - 1, -1):
+        if z >= HEAD_BOTTOM_BZ:
+            y_out = profs.get(z, prof).astype(np.float64)
+            width = w0 + 1.0
+            y_in = np.full(nx, CB + 1.0)
+        else:
+            t = (HEAD_BOTTOM_BZ - z) / span  # 0 = 頭の下端, 1 = 毛先
+            s_ = min(1.0, (HEAD_BOTTOM_BZ - z) / DRAPE_BLOCKS)
+            e_ = s_ * s_ * (3.0 - 2.0 * s_)
+            bbk = body_back(z)
+            if bbk is None:
+                bbk = np.full(nx, CB + 3.0)
+            thick = 3.0 - 1.0 * t
+            y_rest = bbk + 1.0 + thick
+            y_out = np.maximum(prof * (1.0 - e_) + y_rest * e_, y_rest)
+            y_in = np.maximum(bbk + 1.0, CB + 1.0)
+            width = w0 + 1.0 - 0.5 * e_ + flare * t - taper * 4.0 * t
+            # 端は丸める（外側ほど薄く）
+            edge = np.clip((dxc - (width - 2.5)) / 2.5, 0.0, 1.0)
+            y_out = y_out - np.round(edge * edge * (y_out - y_in) * 0.8)
+            # 毛束のスジ（3 列ごとに外面を 1 ブロック凹ませる）
+            groove = ((np.floor(dxc).astype(np.int64) % 3 == 1) & (y_out - y_in >= 2.0) & (dxc < width - 1.0)
+                      & (z <= HEAD_BOTTOM_BZ - 3))
+            y_out = y_out - groove.astype(np.float64)
+        # 毛先
+        if z - z_lo < 3 and z < HEAD_BOTTOM_BZ:
+            depth = z - z_lo
+            if tip == "jagged":
+                keep = (_jag(xs) == 0) | (depth >= 2)
+            elif tip == "blunt":
+                keep = np.ones(nx, dtype=bool)
+            else:  # U 字（中央が長い）
+                keep = dxc <= width * (0.5 + 0.25 * depth)
+        else:
+            keep = np.ones(nx, dtype=bool)
+        cols = (dxc <= width) & (prof >= 0) & keep
+        for x in np.nonzero(cols)[0]:
+            y0 = int(math.ceil(y_in[x]))
+            y1 = int(round(y_out[x]))
+            if y1 < y0:
+                continue
+            seg = slice(max(y0, 0), min(y1 + 1, ny))
+            col = grid[x, seg, z]
+            free = ~solid[x, seg, z]
+            col[free & (col == 0)] = M_HAIR
+
+
 def build_hair_blocks(preset: dict, defaults: dict, head: np.ndarray, body: np.ndarray) -> np.ndarray:
     """プリセット 1 つ分の髪をブロック格子（0=空, 1=髪, 2=アクセント）で返す。"""
+    return build_hair_layout(preset, defaults, head, body)[0]
+
+
+def build_hair_layout(preset: dict, defaults: dict, head: np.ndarray, body: np.ndarray):
+    """(ブロック格子, 揺れチェーン番号の格子, チェーン一覧) を返す。
+
+    チェーン一覧の各要素は {"name": ボーン名の頭, "line": 中心線（ブロック座標）}。番号は 1 始まり。
+    """
     def opt(key):
         v = dict(defaults.get(key, {})) if isinstance(defaults.get(key), dict) else defaults.get(key)
         p = preset.get(key)
@@ -275,6 +400,12 @@ def build_hair_blocks(preset: dict, defaults: dict, head: np.ndarray, body: np.n
     zc = iz + 0.5
     hl = hairline_z(theta, lift)
     grid = np.zeros(HAIR_SHAPE_BLK, dtype=np.uint8)
+    tag = np.zeros(HAIR_SHAPE_BLK, dtype=np.int16)
+    chains: List[dict] = []
+
+    def new_chain(name: str) -> int:
+        chains.append({"name": name, "line": []})
+        return len(chains)
 
     is_front = theta < BANGS_MAX_DEG
     is_side = (theta >= BANGS_MAX_DEG) & (theta < SIDES_MAX_DEG)
@@ -317,41 +448,23 @@ def build_hair_blocks(preset: dict, defaults: dict, head: np.ndarray, body: np.n
         if len(layers) > 1:
             grid[layers[1] & is_front & (zc >= edge + 1) & (zc < hl + 1)] = M_HAIR
 
-    # 頭より下へ伸びる後ろ髪（背中側に弧を描いて垂れるカーテン。体の背面より後ろだけに置く）
-    bb = float(back["bottom"])
-    if bb < 37.0:
-        flare = float(back.get("flare", 0.0))
-        taper = float(back.get("taper", 0.0))
-        jag_tips = bool(back.get("jagged", False))
-        z_lo = int(math.floor(bb))
-        for bz in range(z_lo, 37):
-            t = (37 - bz) / max(37 - bb, 1.0)  # 0=頭の下端, 1=毛先
-            ax = 8.4 + flare * t - taper * 4.0 * t
-            ay = 9.8 + flare * 0.6 * t
-            sl_dx = dx[:, :, bz]
-            sl_dy = dy[:, :, bz]
-            r = np.sqrt((sl_dx / ax) ** 2 + (sl_dy / ay) ** 2)
-            band = (r <= 1.0) & (r >= 1.0 - 1.6 / ay) & (sl_dy >= 5.6)
-            # 毛先: ロングは中央が少し長い V 字、段カットは列ごとのギザギザ
-            if bz - z_lo < 3:
-                depth = bz - z_lo  # 0..2
-                if jag_tips:
-                    band &= (_jag(ix[:, :, bz]) == 0) | (depth >= 2)
-                else:
-                    band &= np.abs(sl_dx) <= (ax * (0.45 + 0.28 * depth))
-            grid[:, :, bz][band] = M_HAIR
+    # 肩より長い後ろ髪は、頭のいちばん張った所からまっすぐ落ちて背中に乗る形にする（頭の下の丸みに沿わせない）
+    if float(back["bottom"]) < FALL_BACK_BELOW:
+        _add_back_fall(grid, head, body, back)
 
     # 追加パーツ
     for ex in preset.get("extras", []):
         kind = ex["type"]
         if kind == "ponytail":
-            _add_tail(grid, _abs_anchor(ex["anchor"]), float(ex["length"]), float(ex["radius"]),
-                      hang=bool(ex.get("hang", False)))
+            c = new_chain("Hair_Tail")
+            chains[c - 1]["line"] = _add_tail(grid, _abs_anchor(ex["anchor"]), float(ex["length"]), float(ex["radius"]),
+                                              hang=bool(ex.get("hang", False)), tag=tag, chain=c)
         elif kind == "twintails":
             a = ex["anchor"]
-            for sgn in (-1, 1):
-                _add_tail(grid, _abs_anchor([sgn * abs(a[0]), a[1], a[2]]), float(ex["length"]),
-                          float(ex["radius"]), side=float(sgn))
+            for sgn, sfx in ((1, "L"), (-1, "R")):  # +X = 左（素体の UpperArm_L と同じ）
+                c = new_chain(f"Hair_Tail_{sfx}")
+                chains[c - 1]["line"] = _add_tail(grid, _abs_anchor([sgn * abs(a[0]), a[1], a[2]]), float(ex["length"]),
+                                                  float(ex["radius"]), side=float(sgn), tag=tag, chain=c)
         elif kind == "buns":
             for c in ex["centers"]:
                 _stamp_sphere(grid, _abs_anchor(c), float(ex["radius"]), M_HAIR)
@@ -362,7 +475,9 @@ def build_hair_blocks(preset: dict, defaults: dict, head: np.ndarray, body: np.n
                 band = np.array(ac) + toward * float(ex["radius"]) * 0.85
                 _stamp_sphere(grid, tuple(band), 1.1, M_ACC, overwrite=True)
         elif kind == "braid":
-            _add_braid(grid, _abs_anchor(ex["anchor"]), float(ex["bottom"]), float(ex["radius"]))
+            c = new_chain("Hair_Braid")
+            chains[c - 1]["line"] = _add_braid(grid, _abs_anchor(ex["anchor"]), float(ex["bottom"]), float(ex["radius"]),
+                                               tag=tag, chain=c)
         elif kind == "spikes":
             _add_spikes(grid)
         elif kind == "tufts":
@@ -374,11 +489,232 @@ def build_hair_blocks(preset: dict, defaults: dict, head: np.ndarray, body: np.n
 
     # 頭・体と重ねない（素体と同じ位置に面を作らない）
     grid[head | body] = 0
-    return grid
+    tag[grid == 0] = 0
+    return grid, tag, chains
 
 
 def blocks_to_vox(grid_blk: np.ndarray) -> np.ndarray:
     return grid_blk.repeat(S, axis=0).repeat(S, axis=1).repeat(S, axis=2)
+
+
+# ---------------------------------------------------------------------------
+# 揺れボーン（ポニーテール・ツインテール・三つ編み）
+# ---------------------------------------------------------------------------
+# 揺れる部分は中心線に沿って 3 本のボーンの連なりに分け、剛体スキン（1 頂点 1 ボーン）で載せる。
+# 根元（中心線の最初の SWAY_ROOT_T）と結び目は Hair_Root（= Head に固定）のまま。
+# 揺れは素体の 4 クリップ（Idle/Walk/Dash/Jump）の頭の動きからバネで計算して焼き込む。
+# 頭の動きに遅れて追従するので、揺れのピークは体幹のピークより数フレーム後ろへずれる。
+SWAY_SEGMENTS = 3
+SWAY_ROOT_T = 0.15
+SWAY_FREQ_HZ = (2.4, 2.0, 1.7)  # 根元 → 毛先。毛先ほど柔らかい
+SWAY_DAMPING = 0.32
+SWAY_MAX_DEG = 32.0  # 1 関節あたりの最大の曲がり
+SWAY_SUBSTEPS = 4
+SWAY_LOOP_PASSES = 3
+SWAY_LOOP_BLEND = 6  # ループ端（単発クリップは終わりの静止姿勢）へなめらかにつなぐフレーム数
+
+
+def _resample_line(line, n: int = 240) -> Tuple[np.ndarray, np.ndarray]:
+    pts = np.asarray(line, dtype=np.float64)
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    acc = np.concatenate([[0.0], np.cumsum(seg)])
+    total = max(float(acc[-1]), 1e-6)
+    tq = np.linspace(0.0, 1.0, n)
+    out = np.stack([np.interp(tq * total, acc, pts[:, k]) for k in range(3)], axis=1)
+    return out, tq
+
+
+def assign_sway_bones(grid: np.ndarray, tag: np.ndarray, chains: List[dict]):
+    """(ボーン番号のブロック格子, ジョイント一覧, チェーン一覧) を返す。
+
+    ジョイント 0 = Hair_Root（Head ピボット）。各ジョイントは name / parent / pos_vox（素体ボクセル座標）。
+    チェーンは揺れ計算用に joints（ジョイント番号 3 つ）と rest（根元〜毛先 4 点、Head ピボット基準の vox）を持つ。
+    """
+    bone = np.zeros(grid.shape, dtype=np.int16)
+    joints = [{"name": "Hair_Root", "parent": -1, "pos_vox": np.array(HEAD_PIVOT_VOX, dtype=np.float64)}]
+    sim = []
+    coords = np.indices(grid.shape).transpose(1, 2, 3, 0).astype(np.float64) + 0.5
+    step = (1.0 - SWAY_ROOT_T) / SWAY_SEGMENTS
+    for ci, ch in enumerate(chains, 1):
+        pts, ts = _resample_line(ch["line"])
+        jt = [SWAY_ROOT_T + k * step for k in range(SWAY_SEGMENTS)] + [1.0]
+        at = lambda t: np.array([np.interp(t, ts, pts[:, k]) for k in range(3)])
+        first = len(joints)
+        for k in range(SWAY_SEGMENTS):
+            joints.append({
+                "name": f"{ch['name']}_{k}",
+                "parent": 0 if k == 0 else first + k - 1,
+                "pos_vox": at(jt[k]) * S,
+            })
+        mask = (tag == ci) & (grid > 0)
+        if np.any(mask):
+            c = coords[mask]
+            d2 = ((c[:, None, :] - pts[None, ::4, :]) ** 2).sum(axis=2)
+            t_near = ts[::4][np.argmin(d2, axis=1)]
+            seg = np.floor((t_near - SWAY_ROOT_T) / step).astype(np.int64)
+            ids = np.where(t_near < SWAY_ROOT_T, 0, first + np.clip(seg, 0, SWAY_SEGMENTS - 1))
+            bone[mask] = ids.astype(np.int16)
+        rest = np.stack([at(t) * S for t in jt]) - np.array(HEAD_PIVOT_VOX, dtype=np.float64)
+        sim.append({"name": ch["name"], "joints": list(range(first, first + SWAY_SEGMENTS)), "rest": rest})
+    return bone, joints, sim
+
+
+_MOTION_CACHE: dict = {}
+
+
+def base_head_motion() -> dict:
+    """素体の各クリップでの Head ピボットのワールド位置・回転（vox, Z-up）を返す。
+
+    素体ビルダーの build_all() と同じ手順（キー補間 → 接地補正）でクリップを作るので、素体 GLB の動きと一致する。
+    """
+    if _MOTION_CACHE:
+        return _MOTION_CACHE
+    parts, _ = base.build_body_voxels()
+    foot = {}
+    for fname in ("Foot_L", "Foot_R"):
+        vp = base.greedy_mesh_part(parts[fname])[0].astype(np.float64)
+        mn, mx = vp.min(axis=0), vp.max(axis=0)
+        foot[fname] = np.array([[x, y, z] for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])])
+    cfg = base.build_animation_config()
+    fps = int(cfg["fps"])
+    clips = {
+        name: {
+            "frames": c["frames"], "loop": c["loop"], "peak": c["peak"], "ground_clamp": c["ground_clamp"],
+            "bones": {bn: base.sample_track(keys, c["frames"], fps) for bn, keys in c["bones"].items()},
+        }
+        for name, c in cfg["clips"].items()
+    }
+    clips = base.ground_compensate_clips(clips, base.BONES, foot)
+    for name, c in clips.items():
+        hp, hr = [], []
+        for f in range(c["frames"] + 1):
+            wpos, wrot = base.evaluate_fk_vox(base.BONES, c["bones"], f)
+            hp.append(wpos["Head"])
+            hr.append(wrot["Head"])
+        _MOTION_CACHE[name] = {"fps": fps, "frames": c["frames"], "loop": bool(c["loop"]),
+                               "pos": np.array(hp), "rot": np.array(hr)}
+    return _MOTION_CACHE
+
+
+def _qnorm(q):
+    return q / max(float(np.linalg.norm(q)), 1e-12)
+
+
+def _qconj(q):
+    return np.array([-q[0], -q[1], -q[2], q[3]])
+
+
+def _qnlerp(a, b, w):
+    if float(np.dot(a, b)) < 0.0:
+        b = -b
+    return _qnorm(a * (1.0 - w) + b * w)
+
+
+def _qarc(a, b):
+    """a を b へ向ける最短回転。"""
+    a = a / max(np.linalg.norm(a), 1e-12)
+    b = b / max(np.linalg.norm(b), 1e-12)
+    c = np.cross(a, b)
+    w = 1.0 + float(np.dot(a, b))
+    if w < 1e-8:  # 真逆
+        axis = np.cross(a, [1.0, 0.0, 0.0])
+        if np.linalg.norm(axis) < 1e-6:
+            axis = np.cross(a, [0.0, 1.0, 0.0])
+        return _qnorm(np.array([*axis, 0.0]))
+    return _qnorm(np.array([c[0], c[1], c[2], w]))
+
+
+def _qclamp(q, max_deg: float):
+    q = q if q[3] >= 0.0 else -q
+    ang = 2.0 * math.degrees(math.acos(min(1.0, float(q[3]))))
+    if ang <= max_deg:
+        return q
+    return _qnlerp(np.array([0.0, 0.0, 0.0, 1.0]), q, max_deg / ang)
+
+
+def bake_sway(rest: np.ndarray, motion: dict) -> np.ndarray:
+    """1 本のチェーンの揺れを焼く。戻り値 (SWAY_SEGMENTS, frames+1, 4) = 各ジョイントのローカル回転（vox 座標系の xyzw）。"""
+    frames, fps = motion["frames"], motion["fps"]
+    hpos, hrot = motion["pos"], motion["rot"]
+    n = len(rest)  # 根元〜毛先 4 点
+    seglen = np.linalg.norm(np.diff(rest, axis=0), axis=1)
+    rest_dir = [rest[k + 1] - rest[k] for k in range(n - 1)]
+    omega = [2.0 * math.pi * f for f in SWAY_FREQ_HZ]
+    dt = 1.0 / (fps * SWAY_SUBSTEPS)
+
+    def head_at(u):
+        f0 = min(int(math.floor(u)), frames)
+        f1 = min(f0 + 1, frames)
+        w = u - f0
+        return hpos[f0] * (1 - w) + hpos[f1] * w, _qnlerp(hrot[f0], hrot[f1], w)
+
+    def targets(u):
+        hp, hr = head_at(u)
+        return [hp + base.quat_rotate(hr, rest[k]) for k in range(n)], hr
+
+    tg, _ = targets(0.0)
+    x = [p.copy() for p in tg]
+    v = [np.zeros(3) for _ in range(n)]
+    passes = SWAY_LOOP_PASSES if motion["loop"] else 1
+    rec = None
+    for _p in range(passes):
+        rec = []
+
+        def record(u):
+            _, hr = head_at(u)
+            inv = _qconj(hr)
+            q_abs = [_qarc(rest_dir[k], base.quat_rotate(inv, x[k + 1] - x[k])) for k in range(n - 1)]
+            local = [q_abs[0]] + [base.quat_mul(_qconj(q_abs[k - 1]), q_abs[k]) for k in range(1, n - 1)]
+            rec.append([_qclamp(_qnorm(q), SWAY_MAX_DEG) for q in local])
+
+        record(0.0)
+        for f in range(frames):
+            for s_ in range(1, SWAY_SUBSTEPS + 1):
+                u = f + s_ / SWAY_SUBSTEPS
+                tg, _ = targets(u)
+                x[0] = tg[0]
+                for k in range(1, n):
+                    old = x[k].copy()
+                    w = omega[k - 1]
+                    a = w * w * (tg[k] - x[k]) - 2.0 * SWAY_DAMPING * w * v[k]
+                    v[k] = v[k] + a * dt
+                    x[k] = x[k] + v[k] * dt
+                    d = x[k] - x[k - 1]
+                    x[k] = x[k - 1] + d / max(np.linalg.norm(d), 1e-9) * seglen[k - 1]
+                    v[k] = (x[k] - old) / dt
+            record(f + 1.0)
+    out = np.array(rec).transpose(1, 0, 2)  # (joint, frame, 4)
+    if motion["loop"]:
+        for j in range(out.shape[0]):
+            for f in range(max(frames - SWAY_LOOP_BLEND, 0), frames + 1):
+                w = (f - (frames - SWAY_LOOP_BLEND)) / float(SWAY_LOOP_BLEND)
+                out[j, f] = _qnlerp(out[j, f], out[j, 0], w * w * (3 - 2 * w))
+            out[j, frames] = out[j, 0]
+    else:  # 単発クリップ（Jump）は終わりで静止姿勢に戻し、次のクリップへ飛ばずにつながるようにする
+        ident = np.array([0.0, 0.0, 0.0, 1.0])
+        for j in range(out.shape[0]):
+            for f in range(max(frames - SWAY_LOOP_BLEND, 0), frames + 1):
+                w = (f - (frames - SWAY_LOOP_BLEND)) / float(SWAY_LOOP_BLEND)
+                out[j, f] = _qnlerp(out[j, f], ident, w * w * (3 - 2 * w))
+    for j in range(out.shape[0]):  # 隣り合うキーの符号をそろえる（LINEAR 補間で裏回りしない）
+        for f in range(1, out.shape[1]):
+            if float(np.dot(out[j, f - 1], out[j, f])) < 0.0:
+                out[j, f] = -out[j, f]
+    return out
+
+
+def bake_sway_clips(sim: List[dict]) -> List[dict]:
+    """素体の各クリップについて、全チェーンのジョイント回転（glTF 座標系）を返す。"""
+    clips = []
+    for name, motion in base_head_motion().items():
+        tracks = {}
+        for ch in sim:
+            q = bake_sway(ch["rest"], motion)
+            for k, j in enumerate(ch["joints"]):
+                tracks[j] = np.array([base.vox_quat_to_gltf_quat(qq) for qq in q[k]], dtype=np.float32)
+        clips.append({"name": name, "fps": motion["fps"], "frames": motion["frames"], "loop": motion["loop"],
+                      "tracks": tracks})
+    return clips
 
 
 # ---------------------------------------------------------------------------
@@ -449,8 +785,35 @@ def to_gltf_normals(n: np.ndarray) -> np.ndarray:
     return out
 
 
-def write_part_glb(path: Path, name: str, colors_vox: np.ndarray, extras: dict) -> dict:
-    pos_v, nrm_v, uv, idx = base.greedy_mesh_part(colors_vox)
+def write_part_glb(path: Path, name: str, colors_vox: np.ndarray, extras: dict,
+                   bone_vox: np.ndarray | None = None, joints: List[dict] | None = None,
+                   clips: List[dict] | None = None) -> dict:
+    """髪 1 つを GLB に書く。
+
+    joints が無ければスキンなしの静的メッシュ 1 つ（nodes[0] がメッシュ）。
+    joints があれば nodes[0] = Hair_Root を頭に、揺れボーンを子に持つ剛体スキンのメッシュにする。
+    ジョイントごとに別々に Greedy Meshing するので、三角形がボーン境界をまたがない。
+    """
+    skinned = joints is not None and len(joints) > 1
+    if skinned:
+        parts = []
+        for j in range(len(joints)):
+            sub = np.where(bone_vox == j, colors_vox, 0).astype(colors_vox.dtype)
+            if np.any(sub):
+                parts.append((j, base.greedy_mesh_part(sub)))
+        pos_l, nrm_l, uv_l, idx_l, jnt_l = [], [], [], [], []
+        off = 0
+        for j, (pv, nv, uv_, ix) in parts:
+            if len(pv) == 0:
+                continue
+            pos_l.append(pv); nrm_l.append(nv); uv_l.append(uv_); idx_l.append(ix.astype(np.int64) + off)
+            jnt_l.append(np.full(len(pv), j, dtype=np.uint8))
+            off += len(pv)
+        pos_v, nrm_v, uv = np.concatenate(pos_l), np.concatenate(nrm_l), np.concatenate(uv_l)
+        idx = np.concatenate(idx_l)
+        jnt = np.concatenate(jnt_l)
+    else:
+        pos_v, nrm_v, uv, idx = base.greedy_mesh_part(colors_vox)
     if len(pos_v) == 0:
         raise RuntimeError(f"empty hair mesh: {name}")
     pos = to_gltf_positions(pos_v)
@@ -461,39 +824,89 @@ def write_part_glb(path: Path, name: str, colors_vox: np.ndarray, extras: dict) 
 
     blob = bytearray()
     views = []
+    accessors = []
 
     def add_view(data: bytes, target=None):
         pad = (-len(blob)) % 4
         blob.extend(b"\x00" * pad)
-        off = len(blob)
+        off_ = len(blob)
         blob.extend(data)
-        v = {"buffer": 0, "byteOffset": off, "byteLength": len(data)}
+        v = {"buffer": 0, "byteOffset": off_, "byteLength": len(data)}
         if target is not None:
             v["target"] = target
         views.append(v)
         return len(views) - 1
 
+    def add_acc(view, ctype, count, typ, mn=None, mx=None):
+        a_ = {"bufferView": view, "componentType": ctype, "count": int(count), "type": typ}
+        if mn is not None:
+            a_["min"], a_["max"] = mn, mx
+        accessors.append(a_)
+        return len(accessors) - 1
+
     img_view = add_view(build_palette_png())
-    pos_view = add_view(pos.tobytes(), 34962)
-    nrm_view = add_view(nrm.tobytes(), 34962)
-    uv_view = add_view(uv.astype(np.float32).tobytes(), 34962)
-    idx_view = add_view(idx_arr.tobytes(), 34963)
+    pmin = [float(v) for v in pos.min(axis=0)]
+    pmax = [float(v) for v in pos.max(axis=0)]
+    attrs = {
+        "POSITION": add_acc(add_view(pos.tobytes(), 34962), 5126, n_verts, "VEC3", pmin, pmax),
+        "NORMAL": add_acc(add_view(nrm.tobytes(), 34962), 5126, n_verts, "VEC3"),
+        "TEXCOORD_0": add_acc(add_view(uv.astype(np.float32).tobytes(), 34962), 5126, n_verts, "VEC2"),
+    }
+    if skinned:
+        j4 = np.zeros((n_verts, 4), dtype=np.uint8)
+        j4[:, 0] = jnt
+        w4 = np.zeros((n_verts, 4), dtype=np.float32)
+        w4[:, 0] = 1.0
+        attrs["JOINTS_0"] = add_acc(add_view(j4.tobytes(), 34962), 5121, n_verts, "VEC4")
+        attrs["WEIGHTS_0"] = add_acc(add_view(w4.tobytes(), 34962), 5126, n_verts, "VEC4")
+    idx_acc = add_acc(add_view(idx_arr.tobytes(), 34963), 5123 if idx_is_u16 else 5125, len(idx_arr), "SCALAR")
+
+    mesh = {"name": name, "primitives": [{"attributes": attrs, "indices": idx_acc, "material": 0, "mode": 4}]}
+    animations = []
+    if skinned:
+        jpos = [to_gltf_positions(j["pos_vox"][None, :].astype(np.float32))[0] for j in joints]
+        nodes = []
+        for i, j in enumerate(joints):
+            t = jpos[i] if j["parent"] < 0 else jpos[i] - jpos[j["parent"]]
+            nd = {"name": j["name"], "translation": [float(t[0]), float(t[1]), float(t[2])]}
+            kids = [k for k, jj in enumerate(joints) if jj["parent"] == i]
+            if kids:
+                nd["children"] = kids
+            nodes.append(nd)
+        nodes[0]["extras"] = extras
+        mesh_node = len(nodes)
+        nodes.append({"name": f"{name}_Mesh", "mesh": 0, "skin": 0})
+        ibm = []
+        for p_ in jpos:
+            m = np.eye(4, dtype=np.float32)
+            m[:3, 3] = -p_
+            ibm.append(m.reshape(16, order="F"))
+        ibm_acc = add_acc(add_view(np.vstack(ibm).astype(np.float32).tobytes()), 5126, len(joints), "MAT4")
+        skins = [{"name": f"{name}_Skin", "inverseBindMatrices": ibm_acc, "joints": list(range(len(joints))), "skeleton": 0}]
+        for clip in clips or []:
+            times = np.arange(clip["frames"] + 1, dtype=np.float32) / np.float32(clip["fps"])
+            t_acc = add_acc(add_view(times.tobytes()), 5126, len(times), "SCALAR", [float(times[0])], [float(times[-1])])
+            samplers, channels = [], []
+            for j, quats in sorted(clip["tracks"].items()):
+                q_acc = add_acc(add_view(np.ascontiguousarray(quats, dtype=np.float32).tobytes()), 5126, len(quats), "VEC4")
+                samplers.append({"input": t_acc, "output": q_acc, "interpolation": "LINEAR"})
+                channels.append({"sampler": len(samplers) - 1, "target": {"node": j, "path": "rotation"}})
+            animations.append({"name": clip["name"], "channels": channels, "samplers": samplers,
+                               "extras": {"loop": bool(clip["loop"])}})
+        scene_nodes = [0, mesh_node]
+    else:
+        nodes = [{"name": name, "mesh": 0, "extras": extras}]
+        skins = []
+        scene_nodes = [0]
     pad = (-len(blob)) % 4
     blob.extend(b"\x00" * pad)
 
-    pmin = [float(v) for v in pos.min(axis=0)]
-    pmax = [float(v) for v in pos.max(axis=0)]
     gltf = {
         "asset": {"version": "2.0", "generator": "pixel-to-voxel-pipeline build_hair_base3h_ref"},
         "scene": 0,
-        "scenes": [{"nodes": [0]}],
-        "nodes": [{"name": name, "mesh": 0, "extras": extras}],
-        "meshes": [{"name": name, "primitives": [{
-            "attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2},
-            "indices": 3,
-            "material": 0,
-            "mode": 4,
-        }]}],
+        "scenes": [{"nodes": scene_nodes}],
+        "nodes": nodes,
+        "meshes": [mesh],
         "materials": [{
             "name": "HairPalette",
             "pbrMetallicRoughness": {
@@ -508,15 +921,14 @@ def write_part_glb(path: Path, name: str, colors_vox: np.ndarray, extras: dict) 
         "textures": [{"sampler": 0, "source": 0}],
         "samplers": [{"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071}],
         "images": [{"bufferView": img_view, "mimeType": "image/png"}],
-        "accessors": [
-            {"bufferView": pos_view, "componentType": 5126, "count": n_verts, "type": "VEC3", "min": pmin, "max": pmax},
-            {"bufferView": nrm_view, "componentType": 5126, "count": n_verts, "type": "VEC3"},
-            {"bufferView": uv_view, "componentType": 5126, "count": n_verts, "type": "VEC2"},
-            {"bufferView": idx_view, "componentType": 5123 if idx_is_u16 else 5125, "count": int(len(idx_arr)), "type": "SCALAR"},
-        ],
+        "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],
     }
+    if skins:
+        gltf["skins"] = skins
+    if animations:
+        gltf["animations"] = animations
     js = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     js += b" " * ((-len(js)) % 4)
     total = 12 + 8 + len(js) + 8 + len(blob)
@@ -544,10 +956,17 @@ def load_presets(path: Path = PRESETS_PATH) -> dict:
 
 def build_style(preset: dict, defaults: dict, masks=None) -> Tuple[np.ndarray, np.ndarray]:
     """(ブロック格子, 陰影済みボクセル格子) を返す。"""
-    head_blk, body_blk, head_vox = masks if masks is not None else load_base_masks()
-    blk = build_hair_blocks(preset, defaults, head_blk, body_blk)
-    colors = shade_hair(blocks_to_vox(blk), head_vox)
+    blk, colors, _bone, _joints, _sim = build_style_full(preset, defaults, masks)
     return blk, colors
+
+
+def build_style_full(preset: dict, defaults: dict, masks=None):
+    """(ブロック格子, 陰影済みボクセル格子, ボーン番号のボクセル格子, ジョイント一覧, 揺れチェーン一覧)。"""
+    head_blk, body_blk, head_vox = masks if masks is not None else load_base_masks()
+    blk, tag, chains = build_hair_layout(preset, defaults, head_blk, body_blk)
+    colors = shade_hair(blocks_to_vox(blk), head_vox)
+    bone_blk, joints, sim = assign_sway_bones(blk, tag, chains)
+    return blk, colors, blocks_to_vox(bone_blk), joints, sim
 
 
 def build_all(out_dir: Path = DEFAULT_OUT_DIR, only: List[str] | None = None) -> dict:
@@ -568,7 +987,8 @@ def build_all(out_dir: Path = DEFAULT_OUT_DIR, only: List[str] | None = None) ->
     for preset in cfg["presets"]:
         if only and preset["id"] not in only:
             continue
-        blk, colors = build_style(preset, defaults, masks)
+        blk, colors, bone_vox, joints, sim = build_style_full(preset, defaults, masks)
+        clips = bake_sway_clips(sim) if sim else None
         extras = {
             "attach_bone": "Head",
             "pivot_vox": list(HEAD_PIVOT_VOX),
@@ -578,7 +998,10 @@ def build_all(out_dir: Path = DEFAULT_OUT_DIR, only: List[str] | None = None) ->
             "tags": preset.get("tags", []),
         }
         path = glb_dir / f"{preset['id']}.glb"
-        m = write_part_glb(path, preset["id"], colors, extras)
+        if sim:
+            extras["sway_joints"] = [j["name"] for j in joints[1:]]
+        m = write_part_glb(path, preset["id"], colors, extras,
+                           bone_vox=bone_vox if sim else None, joints=joints if sim else None, clips=clips)
         catalog["hairs"].append({
             "id": preset["id"],
             "label": preset["label"],
@@ -586,6 +1009,8 @@ def build_all(out_dir: Path = DEFAULT_OUT_DIR, only: List[str] | None = None) ->
             "tags": preset.get("tags", []),
             "path": path.relative_to(out_dir).as_posix(),
             "voxels": int(np.count_nonzero(colors)),
+            "sway_joints": [j["name"] for j in joints[1:]] if sim else [],
+            "animations": [c["name"] for c in clips] if clips else [],
             **m,
         })
     out_dir.mkdir(parents=True, exist_ok=True)
