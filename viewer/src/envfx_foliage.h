@@ -2,6 +2,7 @@
 
 #include "envfx_foliage_bounds.h"
 #include "envfx_loader.h"
+#include "envfx_wind.h"
 #include "rlgl.h"
 #include "sysinfo.h"
 #include "voxel_instancing.h"
@@ -86,38 +87,6 @@ inline VoxelFaceBuckets MakeFoliageBuckets(const Mesh& mesh, const VoxelFaceBuck
 
 struct FoliageBuckets {
     VoxelFaceBuckets crown, leaves;
-};
-
-struct WindFrame {
-    static constexpr float Near = 0.73f, Far = 0.99f, DetailFar = 0.95f;
-    static constexpr float LowNear = 0.77f, LowFar = 1.02f;
-    std::array<float, 4> motion{}, eye{}, lod{};
-    std::array<float, 2> travel{};
-
-    void Set(const Camera3D& cam, float height, double time, float speed, float yaw, float quality) {
-        const auto angle = yaw * DEG2RAD;
-        const float x = std::cos(angle), z = std::sin(angle);
-        const double windTime = time * (0.8 + 0.4 * (speed / 8.0));
-        const auto drift = [windTime](double velocity) {
-            return velocity == 0 ? 0.0f : float(std::fmod(windTime, 16.0 / std::abs(velocity)) * velocity);
-        };
-        constexpr double advection = 2.0 * PI / (3.8 * 0.64);
-        travel = {drift(advection*x), drift(advection*z)};
-        motion = {x, z, speed / 8.0f, float(std::fmod(windTime, 3.8) * (2.0 * PI / 3.8))};
-        const bool perspective = cam.projection == CAMERA_PERSPECTIVE;
-        eye = {cam.position.x, cam.position.y, cam.position.z,
-               perspective ? 2.0f * std::tan(0.5f * cam.fovy * DEG2RAD) / height : 0.0f};
-        const bool low = quality == 0.0f;
-        lod = {perspective ? 0.0f : cam.fovy / height, std::min(1.0f, quality),
-               low ? LowNear : Near, low ? LowFar : Far};
-    }
-
-    bool Active(const FoliageParams& shape, float maxScale) const {
-        return motion[2] > 0 && shape.count > 0 && lod[0] * shape.shape[3] < lod[3] * maxScale;
-    }
-    bool Detailed(const FoliageParams& shape, float maxScale) const {
-        return lod[1] > 0 && lod[0] * shape.shape[3] < DetailFar * maxScale;
-    }
 };
 
 // 同じテクスチャを線形補間で読む。E3/E4 の NEAREST 設定を共有状態に残す。

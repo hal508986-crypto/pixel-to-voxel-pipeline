@@ -15,8 +15,10 @@ struct MagmaNoise {
     static constexpr int Size = 256, Period = 16;
     Texture2D texture{};
     std::array<int, 256> edgeCdf{};
+    std::vector<unsigned char> gustBytes;   // B チャンネル（突風）の CPU 側の写し。E5b-1 の風の CPU 計算が使う。
 
-    bool Load()
+    // GL に触れずにピクセル（RGBA8）と辺の CDF を作る。E5b-1: 風の突風（B チャンネル）を CPU 側にも残すため、Load と単体テストで共有する。
+    static std::vector<unsigned char> Generate(std::array<int, 256>& edgeCdf)
     {
         std::vector<unsigned char> pixels(Size * Size * 4);
         edgeCdf.fill(0);
@@ -36,6 +38,14 @@ struct MagmaNoise {
             }
         }
         for (size_t i = 1; i < edgeCdf.size(); ++i) edgeCdf[i] += edgeCdf[i - 1];
+        return pixels;
+    }
+
+    bool Load()
+    {
+        auto pixels = Generate(edgeCdf);
+        gustBytes.resize(size_t(Size) * Size);
+        for (size_t i = 0; i < gustBytes.size(); ++i) gustBytes[i] = pixels[i * 4 + 2];
         Image image{pixels.data(), Size, Size, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
         texture = LoadTextureFromImage(image);
         if (!texture.id) return false;

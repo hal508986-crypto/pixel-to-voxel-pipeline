@@ -1,0 +1,203 @@
+"""E5b-1: CPU でインスタンスごとの風を事前計算し、インスタンス属性（location 14）で渡す方式のテスト。
+
+契約: Python 参照 = C++ 風関数 = GLSL（W4）の数値が一致し、W1（E5a の頂点ごとの計算）とも許容内で一致する。
+"""
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+
+def e5a_reference(point, leaf, rigidity, params, *, time, strength, yaw=0, direction=(1, 0),
+                  origin=(0, 0), footprint=0, quality=1, radius=2, scale=1):
+    """E5a の `foliage_offset` をそのまま写した凍結コピー（分割後の合成と比べる基準。編集しない）。"""
+    from envfx_foliage import _gust, _smooth
+
+    point = np.asarray(point)
+    root = _smooth(0, params["release_m"], (point[..., 1] - params["fixed_y"]) *
+                   (1 if params["fixed_edge"] == "ground" else -1))
+    if not np.any(root) or not strength:
+        return np.zeros(point.shape)
+    dx, dz = direction = np.array(direction) / np.linalg.norm(direction)
+    seed = (np.dot(origin, [0.1031, 0.11369]) + params["seed"] * 0.037) % 1
+    wind_time = time * (0.8 + 0.4 * strength)
+    phase = wind_time * math.tau / 3.8 - np.dot(origin, direction) * 0.64 + seed * 0.42
+    detail = min(1, quality) * rigidity * (1 - _smooth(0.55, 0.95, footprint))
+    pulse = 0.43 + 0.57 * np.sin(phase + detail * (leaf * 0.022 - 0.044))
+    near, far = (0.77, 1.02) if quality == 0 else (0.73, 0.99)
+    fade = 1 - _smooth(near, far, footprint)
+    drive = root * fade * strength * (1 - params["stiffness"]) * (0.43 + 0.57 * _gust(origin, direction, wind_time)) * pulse
+    maximum = params["max_sway_m"]
+    half_tangent = 0.5 * drive * min(math.radians(params["max_angle_deg"]), 0.94 * maximum / radius)
+    crown = np.array(params["crown_pivot"])
+    pivot = crown + np.asarray(detail)[..., None] * (np.asarray(params["clusters"])[leaf] - crown)
+    x, y, z = ((point - pivot) * scale).T
+    yaw = math.radians(yaw)
+    offset = np.array([x * math.cos(yaw) + z * math.sin(yaw), y, z * math.cos(yaw) - x * math.sin(yaw)])
+    sine = 2 * half_tangent / (1 + half_tangent**2)
+    cosine_minus_one = -half_tangent * sine
+    along = dx * offset[0] + dz * offset[2]
+    delta = cosine_minus_one * along + sine * offset[1] + drive * maximum * 0.06 * scale
+    return np.array([dx * delta, cosine_minus_one * offset[1] - sine * along, dz * delta]).T
+
+
+PARAMS = dict(fixed_edge="ground", fixed_y=0.0, release_m=0.25, max_angle_deg=5.0, stiffness=0.25,
+              max_sway_m=0.14, seed=19, crown_pivot=[0.0, 1.0, 0.0],
+              clusters=[[0, 1, 0], [0.4, 1.2, 0], [-0.3, 1.1, 0.2], [0.1, 1.4, -0.35], [0.0, 0.9, 0.3], [-0.2, 1.3, -0.1]])
+
+
+def random_cases(count, seed=5):
+    rng = np.random.default_rng(seed)
+    for _ in range(count):
+        yield dict(
+            origin=tuple(rng.uniform(-40, 40, 2)), time=float(rng.uniform(0, 30)), strength=float(rng.uniform(0.1, 1.0)),
+            yaw=float(rng.choice([0, 90, 180, 270])), direction=tuple(rng.uniform(-1, 1, 2) + [0.2, 0.2]),
+            footprint=float(rng.uniform(0, 1.1)), quality=int(rng.choice([0, 1, 2])), scale=float(rng.uniform(0.7, 1.6)),
+            point=rng.uniform([-0.8, -0.1, -0.8], [0.8, 2.2, 0.8], (6, 3)), leaf=rng.integers(0, 6, 6), weight=rng.uniform(0, 1, 6))
+
+
+def test_instance_vertex_split_matches_e5a_reference():
+    """インスタンス項と頂点項に分けた合成が、E5a の式と一致する（分割が式を変えていないことの足場）。"""
+    from envfx_foliage import instance_wind, vertex_offset
+
+    for case in random_cases(60):
+        kwargs = dict(time=case["time"], strength=case["strength"], yaw=case["yaw"], direction=case["direction"],
+                      origin=case["origin"], footprint=case["footprint"], quality=case["quality"], scale=case["scale"])
+        wind = instance_wind(case["origin"], PARAMS, time=case["time"], strength=case["strength"],
+                             direction=case["direction"], footprint=case["footprint"], quality=case["quality"])
+        assert wind.shape == (4,)
+        split = vertex_offset(case["point"], case["leaf"], case["weight"], wind, PARAMS,
+                              direction=case["direction"], yaw=case["yaw"], scale=case["scale"], radius=2.0)
+        reference = e5a_reference(case["point"], case["leaf"], case["weight"], PARAMS, radius=2.0, **kwargs)
+        assert np.allclose(split, reference, atol=1e-12, rtol=0), case
+
+
+def test_instance_wind_zero_when_faded_or_still():
+    from envfx_foliage import instance_wind
+
+    still = instance_wind((3, 4), PARAMS, time=1.0, strength=0.0, direction=(1, 0), footprint=0.2, quality=1)
+    far = instance_wind((3, 4), PARAMS, time=1.0, strength=1.0, direction=(1, 0), footprint=1.3, quality=1)
+    assert still[1] == 0 and far[1] == 0
+    low = instance_wind((3, 4), PARAMS, time=1.0, strength=1.0, direction=(1, 0), footprint=0.2, quality=0)
+    assert low[2] == 0          # low は detail なし（剛体回転）
+
+
+# ---------------------------------------------------------------- C++（GL 非依存の風関数）との数値一致
+
+def build_cpp(tmp_path, source, link_raylib=False):
+    """MSVC で単体テスト exe をビルドする（既存の envfx_foliage_bounds と同じ方式）。"""
+    import os
+    import subprocess
+    from envfx_schema import ROOT
+
+    vswhere = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
+    install = subprocess.check_output([vswhere, "-latest", "-products", "*", "-requires",
+                                       "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                       "-property", "installationPath"], text=True).strip()
+    vcvars = Path(install) / "VC/Auxiliary/Build/vcvars64.bat"
+    raylib = ROOT / "external/raylib/raylib-5.5_win64_msvc16"
+    output = tmp_path / (Path(source).stem + ".exe")
+    build = (f'call "{vcvars}" >nul && cl /nologo /utf-8 /std:c++17 /O2 /EHsc /MD /I"{raylib / "include"}" /I"{ROOT / "viewer/src"}" '
+             f'"{source}" /Fo"{tmp_path}\\\\" /Fe:"{output}"')
+    if link_raylib:
+        build += f' /link /LIBPATH:"{raylib / "lib"}" raylibdll.lib opengl32.lib'
+    env = dict(os.environ, PATH=f"{vswhere.parent}{os.pathsep}{os.environ['PATH']}")
+    result = subprocess.run(f"cmd.exe /d /c {build}", cwd=tmp_path, env=env, capture_output=True)
+    assert result.returncode == 0, (result.stdout.decode("utf-8", "replace"), result.stderr.decode("utf-8", "replace"))
+    return output
+
+
+@pytest.fixture(scope="module")
+def wind_exe(tmp_path_factory):
+    from envfx_schema import ROOT
+
+    return build_cpp(tmp_path_factory.mktemp("wind_cpp"), ROOT / "tests/envfx_wind_instance.cpp")
+
+
+def footprint_reference(eye, origin, scale, density, *, perspective, ortho_world_per_px, fov_per_px):
+    """GLSL の footprint（1 ピクセルあたりのボクセル数の目安）。"""
+    if perspective:
+        return float(np.linalg.norm(np.asarray(eye) - np.asarray(origin))) * fov_per_px * density / scale
+    return ortho_world_per_px * density / scale
+
+
+def test_gust_texture_bytes_match_python(wind_exe):
+    """C++ が CPU に残す突風（B チャンネル）のバイト列が、Python の参照テクスチャと一致する。"""
+    import subprocess
+    from envfx_schema import _magma_texture
+
+    out = subprocess.run([wind_exe, "gust"], capture_output=True, text=True, check=True).stdout.split()
+    pixels, _ = _magma_texture()
+    expected = [pixels[i * 4 + 2] for i in range(256 * 256)]
+    assert len(out) == 256 * 256
+    diff = np.abs(np.array([int(v) for v in out]) - np.array(expected))
+    # C++ は float32、Python は float64 で生成する。丸めの差は 1 LSB を超えず、ごく少数（実測 1 / 65536 バイト）。
+    assert diff.max() <= 1 and np.count_nonzero(diff) <= 16
+
+
+def test_cpp_instance_wind_matches_python(wind_exe, tmp_path):
+    """C++ のインスタンス項（CPU 風計算）が Python 参照と一致する。品質 low/medium・正投影/透視・遠景の減衰を含む。"""
+    import subprocess
+    from envfx_foliage import instance_wind
+
+    rng = np.random.default_rng(23)
+    lines, cases = [], []
+    for i in range(400):
+        quality = int(rng.choice([0, 1, 2]))
+        perspective = bool(rng.integers(0, 2))
+        origin = rng.uniform(-45, 45, 3) * [1, 0.05, 1]
+        scale = float(rng.uniform(0.7, 1.7))
+        speed = float(rng.choice([0.0, 2.0, 4.0, 8.0]))
+        yaw = float(rng.uniform(-180, 180))
+        time = float(rng.uniform(0, 60))
+        eye = rng.uniform(-30, 30, 3) + [0, 25, 0]
+        height = 720.0
+        fovy = float(rng.uniform(5, 40) if not perspective else rng.uniform(30, 70))
+        rigidity, seed_param, density = float(rng.uniform(0, 0.6)), float(rng.integers(0, 30)), float(rng.choice([24.0, 48.0]))
+        lines.append(" ".join(f"{v:.9g}" for v in (*origin, scale, speed, yaw, time, quality, int(perspective), *eye, height, fovy,
+                                                       rigidity, seed_param, density)))
+        cases.append(dict(origin=origin, scale=scale, speed=speed, yaw=yaw, time=time, quality=quality, perspective=perspective,
+                          eye=eye, height=height, fovy=fovy, rigidity=rigidity, seed=seed_param, density=density))
+    path = tmp_path / "cases.txt"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out = subprocess.run([wind_exe, "instance", path], capture_output=True, text=True, check=True).stdout.strip().splitlines()
+    assert len(out) == len(cases)
+    covered = dict(faded=0, active=0, still=0, detail=0)
+    for line, case in zip(out, cases):
+        got = np.array([float(v) for v in line.split()])
+        fov_per_px = 2 * math.tan(0.5 * math.radians(case["fovy"])) / case["height"]
+        ortho_per_px = case["fovy"] / case["height"]
+        footprint = footprint_reference(case["eye"], case["origin"], case["scale"], case["density"], perspective=case["perspective"],
+                                        ortho_world_per_px=ortho_per_px, fov_per_px=fov_per_px)
+        strength = case["speed"] / 8.0
+        direction = (math.cos(math.radians(case["yaw"])), math.sin(math.radians(case["yaw"])))
+        params = dict(PARAMS, stiffness=case["rigidity"], seed=case["seed"])
+        want = instance_wind(case["origin"][[0, 2]], params, time=case["time"],
+                             strength=strength, direction=direction, footprint=footprint, quality=case["quality"])
+        # 位相は 2π の周期で比べる（C++ は fmod で巻き戻している）。振幅・detail・識別子は直接比べる。
+        if strength > 0:   # 風なしのときは footprint を計算せずに戻る
+            assert math.isclose(got[4], footprint, rel_tol=2e-5, abs_tol=1e-6), (got, footprint)
+        if want[1] == 0:
+            assert got[1] == 0
+        else:
+            assert abs(math.sin(got[0] - want[0])) < 3e-4 + 1e-4 * abs(want[0]), (line, want)
+        assert math.isclose(got[1], want[1], rel_tol=1e-3, abs_tol=2e-5), (line, want)
+        assert math.isclose(got[2], want[2], rel_tol=1e-3, abs_tol=2e-5)
+        assert math.isclose(got[3], want[3], abs_tol=2e-6) or abs(got[3] - want[3]) > 0.999999
+        covered["faded" if want[1] == 0 and strength > 0 else "still" if strength == 0 else "active"] += 1
+        covered["detail"] += want[2] > 0
+    assert all(covered[key] > 10 for key in covered), covered
+
+
+def test_matrix_and_wind_data_stay_paired_after_culling(wind_exe):
+    """本描画・影・全順序・並べ替え・フレームの更新のどれでも、詰め直した行列と風データが同じ木を指す（位置の印で照合）。"""
+    import subprocess
+
+    result = subprocess.run([wind_exe, "mapping"], capture_output=True, text=True)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert "failures=0" in result.stdout and int(result.stdout.split("checked=")[1].split()[0]) > 1000
