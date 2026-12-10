@@ -66,3 +66,10 @@ const char* GetViewerGlString(unsigned int name)
     return value ? reinterpret_cast<const char*>(value) : "";
 }
 
+int GetViewerGlInteger(unsigned int name)
+{
+    GLint value = 0;
+    glGetIntegerv(name, &value);
+    return static_cast<int>(value);
+}
+

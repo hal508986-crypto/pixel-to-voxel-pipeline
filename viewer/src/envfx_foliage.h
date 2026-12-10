@@ -120,9 +120,10 @@ struct WindSampler {
 
 struct FoliageShader {
     Shader shader{};
-    int motion = -1, travel = -1, eye = -1, lod = -1, fix = -1, shape = -1, crown = -1, pivots = -1, noise = -1;
+    int motion = -1, travel = -1, eye = -1, lod = -1, fix = -1, shape = -1, crown = -1, pivots = -1, noise = -1, windConst = -1;
 
-    Shader Load(const Path& vertexPath, const Path& fragmentPath, bool low) {
+    // impl: 1〜4（WindImpl）。GLSL へ ENVFX_WIND_IMPL として渡す（envfx_foliage.glsl の冒頭を参照）。
+    Shader Load(const Path& vertexPath, const Path& fragmentPath, bool low, int impl = 4) {
         const auto read = [](const Path& path) {
             std::ifstream file(path, std::ios::binary);
             return std::string(std::istreambuf_iterator<char>(file), {});
@@ -132,7 +133,7 @@ struct FoliageShader {
         const auto common = read(vertexPath.parent_path() / "envfx_foliage.glsl");
         const auto fragment = read(fragmentPath);
         if (line == std::string::npos || common.empty() || fragment.empty()) return {};
-        vertex.insert(line + 1, std::string("#define ENVFX_FOLIAGE 1\n") +
+        vertex.insert(line + 1, std::string("#define ENVFX_FOLIAGE 1\n#define ENVFX_WIND_IMPL ") + std::to_string(impl) + "\n" +
             (low ? "#define ENVFX_FOLIAGE_CROWN 1\n" : "") + common + "\n");
         shader = LoadShaderFromMemory(vertex.c_str(), fragment.c_str());
         if (!shader.id || shader.id == rlGetShaderIdDefault()) { shader = {}; return {}; }
@@ -148,6 +149,7 @@ struct FoliageShader {
         crown = locate("foliageCrown");
         pivots = locate("foliagePivots[0]");
         noise = locate("foliageNoise");
+        windConst = locate("windConst");
         return shader;
     }
 
@@ -163,6 +165,11 @@ struct FoliageShader {
         rlSetUniform(shape, params.shape.data(), SHADER_UNIFORM_VEC4, 1);
         rlSetUniform(crown, &params.crown, SHADER_UNIFORM_VEC3, 1);
         if (pivots >= 0) rlSetUniform(pivots, params.pivots.data(), SHADER_UNIFORM_VEC3, int(params.count));
+    }
+
+    // W3 のときだけ使う全インスタンス共通の風（他の方式では windConst の位置が -1 で何もしない）。
+    void SetConst(const std::array<float, 4>& value) const {
+        if (windConst >= 0) rlSetUniform(windConst, value.data(), SHADER_UNIFORM_VEC4, 1);
     }
 
     void Unload() const { if (shader.id) UnloadShader(shader); }

@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 namespace envfx {
@@ -110,6 +111,35 @@ inline InstanceWindResult ComputeInstanceWind(const WindFrame& frame, const std:
     w[1] = fade * frame.motion[2] * (1.0f - shape[0]) * (0.43f + 0.57f * gustValue);
     w[2] = (frame.lod[1] > 0.0f && footprint < 0.95f) ? 1.0f - Smooth01(0.55f, 0.95f, footprint) : 0.0f;
     return result;
+}
+
+// 風の実装方式（計画 E5b-1 の比較構成）。Off = FX OFF（W0）。W5（transform feedback）は作らない（計画のゲートに従う）。
+enum class WindImpl { Off = 0, W1 = 1, W2 = 2, W3 = 3, W4 = 4 };
+
+inline bool ParseWindImpl(std::string_view text, WindImpl& out) {
+    if (text == "off") out = WindImpl::Off;
+    else if (text == "w1") out = WindImpl::W1;
+    else if (text == "w2") out = WindImpl::W2;
+    else if (text == "w3") out = WindImpl::W3;
+    else if (text == "w4") out = WindImpl::W4;
+    else return false;
+    return true;
+}
+
+inline const char* WindImplName(WindImpl impl) {
+    static constexpr const char* names[] = {"off", "w1", "w2", "w3", "w4"};
+    return names[static_cast<int>(impl)];
+}
+
+// ABBA の条件 "A,B"（例: w1,w4 / off,w4）。ちょうど 2 つの有効な指定のときだけ true（out は変えない）。
+inline bool ParseWindImplPair(std::string_view text, WindImpl& a, WindImpl& b) {
+    const auto comma = text.find(',');
+    if (comma == std::string_view::npos) return false;
+    WindImpl x, y;
+    if (!ParseWindImpl(text.substr(0, comma), x) || !ParseWindImpl(text.substr(comma + 1), y)) return false;
+    a = x;
+    b = y;
+    return true;
 }
 
 // 起動時の判定: location 14（風）を使い、15 を E6/E7 用に残すので、頂点属性が 16 以上必要。足りなければ E5a の経路（頂点ごとの計算）へ戻す。

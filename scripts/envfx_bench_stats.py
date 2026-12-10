@@ -212,7 +212,9 @@ def compare_cpu_sections(unbounded, limited, tolerance=0.2, floor=0.05):
     return table
 
 
-CPU_SECTIONS = ("collect", "wind", "sim", "shadow", "main", "cull", "vbo", "post", "swap", "sync")
+CPU_SECTIONS = ("collect", "wind", "sim", "shadow", "main", "cull", "vbo", "post", "swap", "sync",
+                # E5b-1: 風の CPU 計算と VBO 更新。shadow / main の区間の内数なので CPU_WORK_COLUMNS には足さない
+                "windcalc", "windupload")
 
 
 def summarize_rows(rows, deadline=16.67, window=10, seed=0):
@@ -247,7 +249,7 @@ def summarize_rows(rows, deadline=16.67, window=10, seed=0):
         window10=frame_stats(window_means(frame, window)),
         gpu_period=frame_stats(gpu_periods(kept)),
         cpu_active=frame_stats([cpu_active_ms(r) for r in kept]),
-        cpu_sections={k: frame_stats([float(r[f"cpu_{k}"]) for r in kept]) for k in CPU_SECTIONS},
+        cpu_sections={k: frame_stats([float(r.get(f"cpu_{k}", 0.0)) for r in kept]) for k in CPU_SECTIONS},
         passes=passes,
         pass_check=check_pass_consistency(with_passes) if with_passes else None,
         segment_gpu_p95=bootstrap_ci(seg_p95, seed=seed) if seg_p95 else None,
@@ -271,6 +273,8 @@ def load_trace(path):
     for row in rows:
         for name in PASS_NAMES:  # 輪郭線の区分を足す前の古いトレースは、その列を 0 として読む
             row.setdefault(f"pass_{name}_ms", "0.0")
+        row.setdefault("cpu_windcalc", "0.0")   # E5b-1 より前のトレースには無い列
+        row.setdefault("cpu_windupload", "0.0")
         for key, value in row.items():
             if key == "cond":
                 continue

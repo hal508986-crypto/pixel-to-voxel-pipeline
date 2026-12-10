@@ -201,3 +201,101 @@ def test_matrix_and_wind_data_stay_paired_after_culling(wind_exe):
     result = subprocess.run([wind_exe, "mapping"], capture_output=True, text=True)
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert "failures=0" in result.stdout and int(result.stdout.split("checked=")[1].split()[0]) > 1000
+
+
+# ---------------------------------------------------------------- GLSL（実際のシェーダー）との数値一致
+
+@pytest.fixture(scope="module")
+def gl_exe(tmp_path_factory):
+    import shutil
+    from envfx_schema import ROOT
+
+    folder = tmp_path_factory.mktemp("wind_gl")
+    exe = build_cpp(folder, ROOT / "viewer/tests/wind_gl_test.cpp", link_raylib=True)
+    shutil.copy(ROOT / "external/raylib/raylib-5.5_win64_msvc16/lib/raylib.dll", folder / "raylib.dll")
+    return exe
+
+
+GL_SCENARIOS = [  # (名前, 正投影なら fovy / 透視なら fovy, perspective, quality, speed)
+    ("ortho16_medium", 16.0, 0, 1, 8.0), ("ortho7_medium", 7.0, 0, 1, 4.0), ("ortho23_medium", 23.0, 0, 1, 8.0),
+    ("ortho16_low", 16.0, 0, 0, 8.0), ("persp_high", 50.0, 1, 2, 6.0), ("ortho40_far", 40.0, 0, 1, 8.0),
+]
+
+
+def run_gl_harness(gl_exe, tmp_path):
+    """各シナリオの頂点を GLSL（W1 と W4）で評価して返す。入力は Python が作り、CPU の風（W4）は harness の C++ が計算する。"""
+    import subprocess
+    from envfx_schema import ROOT
+
+    rng = np.random.default_rng(101)
+    scenarios, text = [], [str(len(GL_SCENARIOS))]
+    for name, fovy, perspective, quality, speed in GL_SCENARIOS:
+        eye = rng.uniform(-5, 5, 3) + [10, 28, 10]
+        height, yaw_wind, time = 720.0, float(rng.uniform(-180, 180)), float(rng.uniform(0, 50))
+        density, stiffness, seed_param = 24.0, 0.25, 19.0
+        fix = [PARAMS["fixed_y"], PARAMS["release_m"], 1.0, min(math.radians(PARAMS["max_angle_deg"]), 0.94 * PARAMS["max_sway_m"] / 2.0)]
+        shape = [stiffness, PARAMS["max_sway_m"], seed_param, density]
+        text.append(" ".join(f"{v:.9g}" for v in (*eye, height, fovy, perspective, speed, yaw_wind, time, quality, *fix, *shape,
+                                                    *PARAMS["crown_pivot"], *np.ravel(PARAMS["clusters"]))))
+        vertices = []
+        for _ in range(120):
+            origin = rng.uniform(-30, 30, 3) * [1, 0.05, 1] + [10, 0, 10]
+            vertices.append(dict(local=rng.uniform([-0.8, -0.1, -0.8], [0.8, 2.2, 0.8]), leaf=int(rng.integers(0, 6)),
+                                 weight=float(rng.uniform(0, 1)), origin=origin, yaw=float(rng.choice([0, 90, 180, 270, 33.5])),
+                                 scale=float(rng.uniform(0.8, 1.5))))
+        text.append(str(len(vertices)))
+        for v in vertices:
+            text.append(" ".join(f"{x:.9g}" for x in (*v["local"], v["leaf"], v["weight"], *v["origin"], v["yaw"], v["scale"])))
+        scenarios.append(dict(name=name, fovy=fovy, perspective=perspective, quality=quality, speed=speed, eye=eye, height=height,
+                              yaw_wind=yaw_wind, time=time, density=density, stiffness=stiffness, seed=seed_param, vertices=vertices))
+    cases = tmp_path / "gl_cases.txt"
+    cases.write_text("\n".join(text) + "\n", encoding="utf-8")
+    result = subprocess.run([gl_exe, "--cases", cases, ROOT / "viewer/shaders"], capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, (result.stdout[-500:], result.stderr[-2000:])
+    rows = [line.split() for line in result.stdout.strip().splitlines()]
+    return scenarios, rows
+
+
+def python_displacement(sc, v):
+    from envfx_foliage import instance_wind, vertex_offset
+
+    strength = sc["speed"] / 8.0
+    direction = (math.cos(math.radians(sc["yaw_wind"])), math.sin(math.radians(sc["yaw_wind"])))
+    fov_per_px = 2 * math.tan(0.5 * math.radians(sc["fovy"])) / sc["height"]
+    footprint = footprint_reference(sc["eye"], v["origin"], v["scale"], sc["density"], perspective=bool(sc["perspective"]),
+                                    ortho_world_per_px=sc["fovy"] / sc["height"], fov_per_px=fov_per_px)
+    params = dict(PARAMS, stiffness=sc["stiffness"], seed=sc["seed"])
+    wind = instance_wind(v["origin"][[0, 2]], params, time=sc["time"], strength=strength, direction=direction,
+                         footprint=footprint, quality=sc["quality"])
+    return vertex_offset(v["local"][None], np.array([v["leaf"]]), np.array([v["weight"]]), wind, params,
+                         direction=direction, yaw=v["yaw"], scale=v["scale"], radius=2.0)[0], footprint
+
+
+def test_glsl_w4_matches_python_and_w1(gl_exe, tmp_path):
+    """実際の GLSL: W4（CPU の風 + 頂点の処理）と W1（E5a の頂点ごとの計算）が、Python 参照と一致する。
+    許容は ortho 23 の 1 px（約 3 cm）の 1% = 3e-4 m（W1 は GL の補間精度の差を含む）。"""
+    scenarios, rows = run_gl_harness(gl_exe, tmp_path)
+    assert len(rows) == sum(len(sc["vertices"]) for sc in scenarios)
+    worst_w4_py = worst_w1_py = worst_w1_w4 = worst_normal = 0.0
+    moving = faded = 0
+    index = 0
+    for si, sc in enumerate(scenarios):
+        for v in sc["vertices"]:
+            row = rows[index]
+            index += 1
+            assert int(row[0]) == si
+            w1 = np.array(row[2:8], dtype=float)
+            w4 = np.array(row[9:15], dtype=float)
+            expected, footprint = python_displacement(sc, v)
+            worst_w4_py = max(worst_w4_py, np.abs(w4[:3] - expected).max())
+            worst_w1_py = max(worst_w1_py, np.abs(w1[:3] - expected).max())
+            worst_w1_w4 = max(worst_w1_w4, np.abs(w1[:3] - w4[:3]).max())
+            worst_normal = max(worst_normal, np.abs(w1[3:] - w4[3:]).max())
+            moving += np.abs(expected).max() > 1e-4
+            faded += footprint >= 0.99 and not np.abs(w4[:3]).any()
+    assert moving > 100 and faded > 5       # 動いた頂点と、遠景で完全に減衰した頂点の両方を検査した
+    assert worst_w4_py < 1e-4, worst_w4_py      # 同じ式。差は float32 と sin の精度だけ
+    assert worst_w1_py < 3e-4, worst_w1_py
+    assert worst_w1_w4 < 3e-4, worst_w1_w4
+    assert worst_normal < 3e-4, worst_normal
+    print(f"GL worst |W4-py|={worst_w4_py:.2e} |W1-py|={worst_w1_py:.2e} |W1-W4|={worst_w1_w4:.2e} normal={worst_normal:.2e} moving={moving}")

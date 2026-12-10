@@ -7,6 +7,9 @@ layout(location = 3) in vec4 vertexColor;
 layout(location = 10) in mat4 instanceTransform;
 #ifdef ENVFX_FOLIAGE
 layout(location = 5) in vec2 vertexTexCoord2;
+#if ENVFX_WIND_IMPL == 4
+layout(location = 14) in vec4 instanceWind;   // E5b-1: インスタンスごとの風（CPU 計算、divisor 1）
+#endif
 #endif
 
 uniform mat4 mvp;
@@ -25,7 +28,11 @@ void main()
     vec4 worldPos = instanceTransform * vec4(vertexPosition, 1.0);
     fragNormal = normalize(mat3(instanceTransform) * vertexNormal);
 #ifdef ENVFX_FOLIAGE
-    foliageDeform(instanceTransform, vertexPosition, vertexTexCoord2, worldPos.xyz, fragNormal);
+#if ENVFX_WIND_IMPL == 4
+    foliageDeform(instanceTransform, vertexPosition, vertexTexCoord2, instanceWind, worldPos.xyz, fragNormal);
+#else
+    foliageDeform(instanceTransform, vertexPosition, vertexTexCoord2, vec4(0.0), worldPos.xyz, fragNormal);
+#endif
 #endif
     fragPosition = worldPos.xyz;
     fragTexCoord = vertexTexCoord;

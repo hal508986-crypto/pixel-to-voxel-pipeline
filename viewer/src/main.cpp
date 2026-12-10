@@ -42,6 +42,17 @@ __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 
 static bool gNoCaptureHud = false;
 
+// E5b-1: --wind-verify の結果（行列と風データの対応を、実際に詰め直した配列で照合した件数）。終了時に 1 行出す。
+static struct WindVerifyReport
+{
+    long long checked = 0, failed = 0;
+    bool active = false;
+    ~WindVerifyReport()
+    {
+        if (active) std::cout << "[WIND VERIFY] checked=" << checked << " failed=" << failed << std::endl;
+    }
+} gWindVerify;
+
 struct LoadedAsset
 {
     std::string id;
@@ -198,7 +209,12 @@ struct ShaderBundle
         int noise = -1, shape = -1, time = -1;
     };
     WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
-    envfx::FoliageShader foliageLit, foliageShadow, foliageMask;
+    // E5b-1: 風の方式（W1〜W4）ごとの樹冠シェーダー。起動時に必要な方式だけ読み込む（windImplMask の bit = 方式番号）。
+    std::array<envfx::FoliageShader, 5> foliageLitSet, foliageShadowSet, foliageMaskSet;
+    envfx::WindImpl windImpl = envfx::WindImpl::W4;   // 今のフレームで使う方式（ベンチの A/B では条件ごとに切り替える）
+    envfx::FoliageShader& FoliageLit() { return foliageLitSet[static_cast<size_t>(windImpl)]; }
+    envfx::FoliageShader& FoliageShadow() { return foliageShadowSet[static_cast<size_t>(windImpl)]; }
+    envfx::FoliageShader& FoliageMask() { return foliageMaskSet[static_cast<size_t>(windImpl)]; }
     envfx::WindSampler windSampler;
     envfx::MagmaNoise magmaNoise;
     bool envfxLive = false;
@@ -364,7 +380,7 @@ struct ShaderBundle
     int cachedCel = -1;
     int cachedShadow = -1;
 
-    bool Load(const fs::path& shaderDir, bool envfxEnabled, bool lowWind)
+    bool Load(const fs::path& shaderDir, bool envfxEnabled, bool lowWind, unsigned windImplMask = 1u << 4)
     {
         std::string litVs = (shaderDir / "voxel_lit.vs").string();
         std::string instVs = (shaderDir / "voxel_instanced.vs").string();
@@ -443,15 +459,21 @@ struct ShaderBundle
                 instancedStaticWaterDeep.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_DEEP 1\n", true);
                 instancedStaticWaterFar.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_FAR 1\n", true);
             }
-            foliageLit.Load(instStaticVs, litFs, lowWind);
-            foliageShadow.Load(shadowStatVs, shadowFs, lowWind);
-            foliageMask.Load(instStaticVs, shaderDir / "scene_outline_mask.fs", lowWind);
-            if (!foliageLit.shader.id || !foliageShadow.shader.id || !foliageMask.shader.id) return false;
+            for (int impl = 1; impl <= 4; ++impl)
+            {
+                if (!(windImplMask & (1u << impl))) continue;
+                const auto i = static_cast<size_t>(impl);
+                foliageLitSet[i].Load(instStaticVs, litFs, lowWind, impl);
+                foliageShadowSet[i].Load(shadowStatVs, shadowFs, lowWind, impl);
+                foliageMaskSet[i].Load(instStaticVs, shaderDir / "scene_outline_mask.fs", lowWind, impl);
+                if (!foliageLitSet[i].shader.id || !foliageShadowSet[i].shader.id || !foliageMaskSet[i].shader.id) return false;
+            }
             if (vs) UnloadFileText(vs);
             if (fsText) UnloadFileText(fsText);
-            for (auto& shader : {instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader,
-                                 instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader,
-                                 foliageLit.shader})
+            std::vector<Shader> fxShaders{instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader,
+                                          instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader};
+            for (const auto& lit : foliageLitSet) if (lit.shader.id) fxShaders.push_back(lit.shader);
+            for (auto& shader : fxShaders)
             {
                 if (!shader.id || shader.id == rlGetShaderIdDefault()) return false;
                 auto location = [&](const char* name) { return GetShaderLocation(shader, name); };
@@ -770,9 +792,8 @@ struct ShaderBundle
         if (instancedStaticWater.shader.id > 0) UnloadShader(instancedStaticWater.shader);
         if (instancedStaticWaterDeep.shader.id > 0) UnloadShader(instancedStaticWaterDeep.shader);
         if (instancedStaticWaterFar.shader.id > 0) UnloadShader(instancedStaticWaterFar.shader);
-        foliageLit.Unload();
-        foliageShadow.Unload();
-        foliageMask.Unload();
+        for (auto& set : {&foliageLitSet, &foliageShadowSet, &foliageMaskSet})
+            for (auto& shader : *set) shader.Unload();
         windSampler.Unload();
         if (magmaNoise.texture.id > 0) UnloadTexture(magmaNoise.texture);
         if (shadowDepthStatic.id > 0) UnloadShader(shadowDepthStatic);
@@ -1663,6 +1684,11 @@ int main(int argc, char** argv)
     shadowcull::Options cliShadowOpt = shadowcull::DefaultOptions(); // E5b-S: --shadow-opt none|all|cull（影の最適化。画質を変えないものだけ）
     bool cliShadowAb = false;                               // ベンチ専用: --bench-shadow-ab A,B（ABBA の条件 A / B の影オプション）
     shadowcull::Options cliShadowAbA, cliShadowAbB;
+    // E5b-1: 風の方式。--wind-impl w1|w2|w3|w4（既定 w4 = CPU 計算 + インスタンス属性）、ベンチの A/B は --bench-wind-impl-ab A,B（off = FX OFF の W0）。
+    envfx::WindImpl cliWindImpl = envfx::WindImpl::W4;
+    bool cliWindImplAb = false;
+    envfx::WindImpl cliWindImplAbA = envfx::WindImpl::Off, cliWindImplAbB = envfx::WindImpl::W4;
+    bool cliWindVerify = false;                             // 行列と風データの対応を、実際に詰め直した配列で毎フレーム照合する（検証用）
     int cliDofLevel = 0;
     bool cliHaze = false;
     float cliVfxFrac = 0.50f;
@@ -1765,6 +1791,24 @@ int main(int argc, char** argv)
             }
             cliShadowAb = true;
         }
+        else if (arg == "--wind-impl" && i + 1 < argc)
+        {
+            if (!envfx::ParseWindImpl(argv[++i], cliWindImpl) || cliWindImpl == envfx::WindImpl::Off)
+            {
+                std::cerr << "[ERROR] invalid value for --wind-impl (w1|w2|w3|w4)\n";
+                return 1;
+            }
+        }
+        else if (arg == "--bench-wind-impl-ab" && i + 1 < argc)
+        {
+            if (!envfx::ParseWindImplPair(argv[++i], cliWindImplAbA, cliWindImplAbB))
+            {
+                std::cerr << "[ERROR] invalid value for --bench-wind-impl-ab (e.g. off,w4 / w1,w4)\n";
+                return 1;
+            }
+            cliWindImplAb = true;
+        }
+        else if (arg == "--wind-verify") cliWindVerify = true;
         else if (arg == "--dof" && i + 1 < argc) cliDofLevel = std::clamp(std::stoi(argv[++i]), 0, 3);
         else if (arg == "--haze") cliHaze = true;
         else if (arg == "--vfx-frac" && i + 1 < argc) cliVfxFrac = std::clamp(std::stof(argv[++i]), 0.0f, 1.0f);
@@ -1793,7 +1837,7 @@ int main(int argc, char** argv)
         return 1;
     }
     if (envOptions.abbaBlocks > 0 && (!envOptions.bench || envOptions.windAB || envOptions.segmentFrames <= envOptions.discardFrames ||
-        (!envOptions.abbaSame && !cliOutlineAb && !cliShadowAb && (!envOptions.enabled || envOptions.windSpeed == 0))))
+        (!envOptions.abbaSame && !cliOutlineAb && !cliShadowAb && !cliWindImplAb && (!envOptions.enabled || envOptions.windSpeed == 0))))
     {
         std::cerr << "[ERROR] --bench-abba requires --envfx-bench, active wind (or --bench-aa / --bench-outline-ab), no --bench-wind-ab, and segment frames > discard\n";
         return 1;
@@ -1818,8 +1862,24 @@ int main(int argc, char** argv)
     const int interactiveFpsCap = sceneInteractive ? pacingCfg.ResolvedFpsCap() : 60;
     SetTargetFPS((autoPhase7 || autoPhase8 || tacticsDemo || lineupMode || (sceneMode && !sceneInteractive) || (charCreatorMode && !creatorInteractive) || (actionLabMode && !actionInteractive)) ? 0 : interactiveFpsCap);
 
+    // E5b-1: 風の属性（location 14。15 は E6/E7 用に予約）が使えない GPU では、E5a の経路（W1: 頂点ごとの計算）へ戻す。
+    const bool windAttributeOk = envfx::WindAttributeSupported(GetViewerGlInteger(0x8869)); // GL_MAX_VERTEX_ATTRIBS
+    if (!windAttributeOk)
+    {
+        std::cerr << "[ENVFX WARNING] GL_MAX_VERTEX_ATTRIBS < 16; wind falls back to the per-vertex E5a path (W1)\n";
+        if (cliWindImpl == envfx::WindImpl::W4) cliWindImpl = envfx::WindImpl::W1;
+        if (cliWindImplAbA == envfx::WindImpl::W4) cliWindImplAbA = envfx::WindImpl::W1;
+        if (cliWindImplAbB == envfx::WindImpl::W4) cliWindImplAbB = envfx::WindImpl::W1;
+    }
+    unsigned windImplMask = 0;   // 読み込む方式（bit = 方式番号）
+    for (const auto impl : cliWindImplAb ? std::array<envfx::WindImpl, 2>{cliWindImplAbA, cliWindImplAbB}
+                                          : std::array<envfx::WindImpl, 2>{cliWindImpl, cliWindImpl})
+        if (impl != envfx::WindImpl::Off) windImplMask |= 1u << static_cast<int>(impl);
+    if (windImplMask == 0) windImplMask = 1u << static_cast<int>(cliWindImpl);
+
     ShaderBundle shaders;
-    if (!shaders.Load(repoRoot / "viewer" / "shaders", sceneMode && envOptions.enabled, envOptions.quality == "low"))
+    shaders.windImpl = cliWindImplAb && cliWindImplAbA != envfx::WindImpl::Off ? cliWindImplAbA : (cliWindImplAb ? cliWindImplAbB : cliWindImpl);
+    if (!shaders.Load(repoRoot / "viewer" / "shaders", sceneMode && envOptions.enabled, envOptions.quality == "low", windImplMask))
     {
         std::cerr << "[ERROR] Failed to load shaders.\n";
         UnloadGlobalRenderCaches();
@@ -3179,6 +3239,16 @@ int main(int argc, char** argv)
             PersistentInstanceBuffer fullBuf;
             PersistentInstanceBuffer culledBuf;
             std::vector<float16> visibleScratch;
+            std::vector<int> visibleIdx;   // visibleScratch の各スロットが allPacked の何番目か（風データを同じ順序で詰め直すために使う）
+            // E5b-1: 風（W4）。メッシュ（= foliage の Surface）ごと。Surface の剛性・seed・密度に依存するのでメッシュ単位で持つ。
+            struct MeshWind
+            {
+                envfx::InstanceWindSet set;
+                std::vector<std::array<float, 4>> scratch;
+                enum Role { Main = 0, Shadow = 1, Mask = 2 };
+                std::array<InstanceAttribBuffer, 3> buffers;   // パスごとに別の VBO（1 フレームの中で同じ VBO を書き直さない）
+            };
+            std::vector<MeshWind> meshWind;
         };
 
         std::unordered_map<std::string, size_t> batchIdxMap;
@@ -3301,6 +3371,11 @@ int main(int argc, char** argv)
         for (auto& sb : staticBatches)
         {
             sb.fullBuf.UploadFloat16(sb.allPacked, false);
+            if (sb.foliage)
+            {
+                sb.meshWind.resize(static_cast<size_t>(sb.asset->model.meshCount));
+                for (auto& mw : sb.meshWind) mw.set.Resize(sb.allPacked.size());
+            }
         }
 
         auto loadEnd = std::chrono::steady_clock::now();
@@ -3325,8 +3400,12 @@ int main(int argc, char** argv)
         envfx::WindFrame wind;
         const auto prepareWind = [&](const Camera3D& eye, double time, bool enabled = true) {
             if (sceneHasFoliage)
+            {
                 wind.Set(eye, float(std::max(1, GetRenderHeight())), time,
                     enabled && shaders.envfxLive ? windSpeed : 0.0f, envOptions.windYaw, envQuality);
+                for (auto& sb : staticBatches)
+                    for (auto& mw : sb.meshWind) mw.set.NewFrame();   // 風データは 1 フレーム 1 回だけ、必要になった木の分だけ計算する
+            }
         };
         const auto activeFoliage = [&](const envfx::Surface* surface) {
             return surface && surface->kind == envfx::EnvFxMaterialClass::Foliage && wind.Active(surface->foliage, maxTreeScale);
@@ -3346,6 +3425,49 @@ int main(int argc, char** argv)
                 return buckets.valid ? &buckets : nullptr;
             }
             return mesh < asset.faceBuckets.size() && asset.faceBuckets[mesh].valid ? &asset.faceBuckets[mesh] : nullptr;
+        };
+        // ---- E5b-1: 風（W4）。行列を詰め直したのと同じ添字の並び（idx。nullptr = allPacked の全順序）で、風データを詰め直して VBO へ渡す。
+        const envfx::GustField gust{shaders.magmaNoise.gustBytes.data(), envfx::MagmaNoise::Size};
+        if (cliWindVerify) gWindVerify.active = true;
+        const auto buildWind = [&](StaticBatch& sb, size_t m, const envfx::Surface& surface, const std::vector<int>* idx,
+                                   StaticBatch::MeshWind::Role role) -> const InstanceAttribBuffer* {
+            if (shaders.windImpl != envfx::WindImpl::W4 || m >= sb.meshWind.size()) return nullptr;
+            auto& mw = sb.meshWind[m];
+            const auto calcStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
+            const auto compute = [&](size_t k) {
+                const auto& matrix = sb.allPacked[k];
+                return envfx::ComputeInstanceWind(wind, surface.foliage.shape, matrix.v[12], matrix.v[13], matrix.v[14], matrix.v[5], gust).value;
+            };
+            if (idx) mw.set.Gather(*idx, mw.scratch, compute);
+            else mw.set.GatherAll(mw.scratch, compute);
+            if (envfx::gCpuSections) envfx::gCpuSections->windCalc += envfx::ElapsedMs(calcStart);
+            if (mw.scratch.empty()) return nullptr;
+            if (cliWindVerify)
+            {
+                // 実際に GL へ渡した行列（visibleScratch / allPacked）と、同じスロットの風データが同じ木を指すか。
+                const bool sized = idx ? (mw.scratch.size() == idx->size() && sb.visibleScratch.size() == idx->size())
+                                       : mw.scratch.size() == sb.allPacked.size();
+                gWindVerify.checked += static_cast<long long>(mw.scratch.size());
+                if (!sized) gWindVerify.failed += static_cast<long long>(mw.scratch.size());
+                else
+                    for (size_t i = 0; i < mw.scratch.size(); ++i)
+                    {
+                        const auto& uploaded = idx ? sb.visibleScratch[i] : sb.allPacked[i];
+                        const size_t source = idx ? static_cast<size_t>((*idx)[i]) : i;
+                        const bool same = std::memcmp(&uploaded, &sb.allPacked[source], sizeof(float16)) == 0 &&
+                            mw.scratch[i][3] == envfx::PositionTag(uploaded.v[12], uploaded.v[14]);
+                        if (!same) ++gWindVerify.failed;
+                    }
+            }
+            const auto uploadStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
+            auto& buffer = mw.buffers[role];
+            buffer.Upload(&mw.scratch[0][0], static_cast<int>(mw.scratch.size()));
+            if (envfx::gCpuSections) envfx::gCpuSections->windUpload += envfx::ElapsedMs(uploadStart);
+            return &buffer;
+        };
+        // W3（インスタンス定数化の近似）: 全インスタンスに、注視点の位置で計算した同じ風を uniform で渡す。
+        const auto windConstFor = [&](const envfx::FoliageParams& params) {
+            return envfx::ComputeInstanceWind(wind, params.shape, target.x, target.y, target.z, 1.0f, gust).value;
         };
         const bool hasChests = !chests.Empty();
         const bool hasEffects = hasChests || chests.HasSpray();
@@ -3444,6 +3566,7 @@ int main(int argc, char** argv)
                 {
                     const auto cullStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
                     sb.visibleScratch.clear();
+                    sb.visibleIdx.clear();
                     if (sb.visibleScratch.capacity() < sb.allPacked.size())
                     {
                         sb.visibleScratch.reserve(sb.allPacked.size());
@@ -3453,6 +3576,7 @@ int main(int argc, char** argv)
                         if (batchFrustum->IntersectsSphere(sb.centers[k], sb.radii[k]))
                         {
                             sb.visibleScratch.push_back(sb.allPacked[k]);
+                            sb.visibleIdx.push_back(k);
                         }
                     }
                     drawCount = static_cast<int>(sb.visibleScratch.size());
@@ -3467,6 +3591,8 @@ int main(int argc, char** argv)
                         useBuf = &sb.culledBuf;
                     }
                 }
+                // 風 VBO の並び: 間引いた行列（culledBuf）を使うときは同じ添字の並び、全部使うとき（fullBuf）は全順序。
+                const std::vector<int>* windIdx = useBuf == &sb.culledBuf ? &sb.visibleIdx : nullptr;
 
                 LoadedAsset& a = *sb.asset;
                 for (int m = 0; m < a.model.meshCount; ++m)
@@ -3485,21 +3611,25 @@ int main(int argc, char** argv)
                     const bool waterDeep = water && surface->flatHorizontal && surface->water.shape == envfx::WaterShape::Lake;
                     const auto& waterShader = waterFar ? shaders.instancedStaticWaterFar :
                         waterDeep ? shaders.instancedStaticWaterDeep : shaders.instancedStaticWater;
-                    const Shader& shader = foliage ? shaders.foliageLit.shader : magma ? magmaShader.shader :
+                    const Shader& shader = foliage ? shaders.FoliageLit().shader : magma ? magmaShader.shader :
                         water ? waterShader.shader :
                         surface ? shaders.instancedStaticEnvfx : shaders.instancedStatic;
                     if (pass.shader != &shader)
                     {
                         if (pass.shader) pass.End();
                         shaders.windSampler.Restore();
-                        if (foliage) beginWind(pass, shaders.foliageLit);
+                        if (foliage) beginWind(pass, shaders.FoliageLit());
                         else pass.Begin(shader);
                         if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
                         else if (surface && !foliage) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
                     if (surface && surface != currentSurface)
                     {
-                        if (foliage) shaders.foliageLit.Surface(surface->foliage);
+                        if (foliage)
+                        {
+                            shaders.FoliageLit().Surface(surface->foliage);
+                            if (shaders.windImpl == envfx::WindImpl::W3) shaders.FoliageLit().SetConst(windConstFor(surface->foliage));
+                        }
                         else if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
                         else if (water)
                             shaders.SetWaterSurface(waterShader, *surface, envQuality > 0.0f, time, flatPixelSize * 24.0f);
@@ -3512,7 +3642,8 @@ int main(int argc, char** argv)
                     const uint8_t visMask = fb ? VoxelFaceBuckets::ComputeVisibleMask(
                         activeCam, sb.uniformRotY, sb.batchRotYDeg, fb->facingSlack) : 0x7Fu;
                     envfx::PassEnter(foliage || sb.vegetationPass ? envfx::PassVegetation : envfx::PassTerrain);
-                    int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
+                    const InstanceAttribBuffer* windBuf = foliage ? buildWind(sb, static_cast<size_t>(m), *surface, windIdx, StaticBatch::MeshWind::Main) : nullptr;
+                    int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false, windBuf);
                     if (counts)
                     {
                         (currentSurface ? counts->envfx : counts->opaque) += issued;
@@ -3684,7 +3815,7 @@ int main(int argc, char** argv)
             if (sceneHasFoliage && wind.motion[2] > 0)
             {
                 InstancedDrawPass pass;
-                const auto& fx = shaders.foliageMask;
+                const auto& fx = shaders.FoliageMask();
                 const int selectedLoc = GetShaderLocation(fx.shader, "outlineSelected");
                 for (auto& sb : staticBatches)
                 {
@@ -3696,7 +3827,10 @@ int main(int argc, char** argv)
                         rlSetUniform(selectedLoc, &sb.outline, SHADER_UNIFORM_INT, 1);
                         fx.Surface(surface.foliage);
                         auto& model = sb.asset->model;
-                        pass.DrawMeshPersistent(model.meshes[m], model.materials[model.meshMaterial[m]], sb.fullBuf);
+                        // legacy の全物体マスクは全インスタンス（fullBuf）を描くので、風も全順序で渡す。樹木は targets 方式の輪郭対象外（遮蔽は本描画の深度）。
+                        const auto* windBuf = buildWind(sb, m, surface, nullptr, StaticBatch::MeshWind::Mask);
+                        if (shaders.windImpl == envfx::WindImpl::W3) fx.SetConst(windConstFor(surface.foliage));
+                        pass.DrawMeshPersistent(model.meshes[m], model.materials[model.meshMaterial[m]], sb.fullBuf, -1, false, windBuf);
                         ++dc;
                     }
                 }
@@ -3828,6 +3962,7 @@ int main(int argc, char** argv)
                 if (totalInBatch <= 0) continue;
 
                 sb.visibleScratch.clear();
+                sb.visibleIdx.clear();
                 if (sb.visibleScratch.capacity() < sb.allPacked.size()) sb.visibleScratch.reserve(sb.allPacked.size());
                 const bool sweep = shadowOpts.cull && shadowViewValid;
                 shadowStats.staticTotal += totalInBatch;
@@ -3837,6 +3972,7 @@ int main(int argc, char** argv)
                     ++shadowStats.staticInLightBox;
                     if (sweep && !shadowSweepNeeded(sb.centers[k], sb.radii[k])) continue;
                     sb.visibleScratch.push_back(sb.allPacked[k]);
+                    sb.visibleIdx.push_back(k);
                 }
                 int drawCount = static_cast<int>(sb.visibleScratch.size());
                 if (drawCount <= 0) continue;
@@ -3848,6 +3984,8 @@ int main(int argc, char** argv)
                     sb.culledBuf.UploadFloat16(sb.visibleScratch, true);
                     useBuf = &sb.culledBuf;
                 }
+                // 影パスの風 VBO も、行列の詰め直しと同じ並び（カリングで除外した木を抜いた添字）で作る。
+                const std::vector<int>* windIdx = useBuf == &sb.culledBuf ? &sb.visibleIdx : nullptr;
 
                 LoadedAsset& a = *sb.asset;
                 // Only sun-facing voxel faces need to cast depth (cuts shadow pass tris by ~40-50%!)
@@ -3855,21 +3993,26 @@ int main(int argc, char** argv)
                 {
                     const auto* surface = sb.surfaces->empty() ? nullptr : &(*sb.surfaces)[m];
                     const bool foliage = activeFoliage(surface);
-                    const Shader& shader = foliage ? shaders.foliageShadow.shader : shaders.shadowDepthStatic;
+                    const Shader& shader = foliage ? shaders.FoliageShadow().shader : shaders.shadowDepthStatic;
                     if (pass.shader != &shader)
                     {
                         if (pass.shader) pass.End();
                         shaders.windSampler.Restore();
-                        if (foliage) beginWind(pass, shaders.foliageShadow);
+                        if (foliage) beginWind(pass, shaders.FoliageShadow());
                         else pass.Begin(shader);
                     }
-                    if (foliage) shaders.foliageShadow.Surface(surface->foliage);
+                    if (foliage)
+                    {
+                        shaders.FoliageShadow().Surface(surface->foliage);
+                        if (shaders.windImpl == envfx::WindImpl::W3) shaders.FoliageShadow().SetConst(windConstFor(surface->foliage));
+                    }
                     Material& mat = a.model.materials[a.model.meshMaterial[m]];
                     const VoxelFaceBuckets* fb = (!foliage || envOptions.bench || captureFoliageCull)
                         ? visibleBuckets(a, m, foliage ? surface : nullptr) : nullptr;
                     const uint8_t visMask = fb ? VoxelFaceBuckets::ComputeVisibleMask(
                         lcam, sb.uniformRotY, sb.batchRotYDeg, fb->facingSlack) : 0x7Fu;
-                    const int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false);
+                    const InstanceAttribBuffer* windBuf = foliage ? buildWind(sb, static_cast<size_t>(m), *surface, windIdx, StaticBatch::MeshWind::Shadow) : nullptr;
+                    const int issued = pass.DrawMeshPersistentCulled(a.model.meshes[m], mat, *useBuf, fb, visMask, drawCount, false, windBuf);
                     if (counts)
                     {
                         counts->shadow += issued;
@@ -4268,7 +4411,7 @@ int main(int argc, char** argv)
                 int block = -1, seg = -1, keep = 0;
                 char cond = 'A';
                 double frameMs = 0, collect = 0, wind = 0, sim = 0, shadow = 0, main = 0, cull = 0, vbo = 0,
-                       post = 0, swap = 0, sync = 0;
+                       post = 0, swap = 0, sync = 0, windCalc = 0, windUpload = 0;
                 long long inflight = 0;
             };
             std::vector<TraceRow> trace;
@@ -4308,7 +4451,11 @@ int main(int argc, char** argv)
                     row.keep = 1;
                 }
                 const size_t windOn = envOptions.windAB ? static_cast<size_t>(frame % 2) : (row.cond == 'B' ? 1 : 0);
-                const bool windEnabled = (cliOutlineAb || cliShadowAb) ? true :  // 輪郭の A/B 比較では、風は両条件で ON（輪郭だけを変える）
+                // E5b-1: 風の方式の A/B（--bench-wind-impl-ab）。条件ごとの方式に切り替える。off（W0）は風そのものを止める（FX OFF と同じ静的描画）。
+                const envfx::WindImpl implNow = cliWindImplAb ? (row.cond == 'B' ? cliWindImplAbB : cliWindImplAbA) : cliWindImpl;
+                if (implNow != envfx::WindImpl::Off) shaders.windImpl = implNow;
+                const bool windEnabled = cliWindImplAb ? implNow != envfx::WindImpl::Off :
+                    (cliOutlineAb || cliShadowAb) ? true :  // 輪郭の A/B 比較では、風は両条件で ON（輪郭だけを変える）
                     abba ? (row.cond == 'B' && !envOptions.abbaSame) : (!envOptions.windAB || windOn != 0);
                 const outline::Mode frameMode = benchOutline ? benchModeFor(row.cond) : outline::Mode::Off;
                 shadowOpts = cliShadowAb ? (row.cond == 'B' ? cliShadowAbB : cliShadowAbA) : cliShadowOpt;
@@ -4379,6 +4526,8 @@ int main(int argc, char** argv)
                 row.main = envfx::ElapsedMs(section);
                 row.cull = cpuSections.cull;
                 row.vbo = cpuSections.vboUpdate;
+                row.windCalc = cpuSections.windCalc;      // 影 + 本描画の合計（shadow / main の区間の内数）
+                row.windUpload = cpuSections.windUpload;
                 section = envfx::Clock::now();
                 if (post)
                 {
@@ -4575,7 +4724,7 @@ int main(int argc, char** argv)
                     }
                 for (auto& start : startByFrame) if (start >= 0) start -= startBase;
                 std::array<std::vector<double>, envfx::PassCount> passSamples;
-                std::vector<double> keptGpu, keptSum, kcollect, kwind, ksim, kshadow, kmain, kcull, kvbo, kpost, kswap, ksync, kinflight;
+                std::vector<double> keptGpu, keptSum, kcollect, kwind, ksim, kshadow, kmain, kcull, kvbo, kpost, kswap, ksync, kinflight, kwindCalc, kwindUpload;
                 for (const auto& row : trace)
                 {
                     if (!row.keep) continue;
@@ -4591,6 +4740,7 @@ int main(int argc, char** argv)
                     kshadow.push_back(row.shadow); kmain.push_back(row.main); kcull.push_back(row.cull);
                     kvbo.push_back(row.vbo); kpost.push_back(row.post); kswap.push_back(row.swap);
                     ksync.push_back(row.sync); kinflight.push_back(static_cast<double>(row.inflight));
+                    kwindCalc.push_back(row.windCalc); kwindUpload.push_back(row.windUpload);
                 }
                 if (!envOptions.tracePath.empty())
                 {
@@ -4600,6 +4750,7 @@ int main(int argc, char** argv)
                     out << "frame,block,seg,cond,keep,frame_ms,gpu_ms,inflight,cpu_collect,cpu_wind,cpu_sim,cpu_shadow,"
                            "cpu_main,cpu_cull,cpu_vbo,cpu_post,cpu_swap,cpu_sync,gpu_t0_ms";
                     for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",pass_" << envfx::PassNames[pi] << "_ms";
+                    out << ",cpu_windcalc,cpu_windupload";   // E5b-1: 列は末尾に足す（既存の読み手を壊さない）
                     out << "\n";
                     for (const auto& row : trace)
                     {
@@ -4610,6 +4761,7 @@ int main(int argc, char** argv)
                             << num(row.main) << ',' << num(row.cull) << ',' << num(row.vbo) << ',' << num(row.post) << ','
                             << num(row.swap) << ',' << num(row.sync) << ',' << num(startByFrame[i]);
                         for (int pi = 0; pi < envfx::PassCount; ++pi) out << ',' << num(passKnown[i] ? passByFrame[i][pi] : -1.0);
+                        out << ',' << num(row.windCalc) << ',' << num(row.windUpload);
                         out << "\n";
                     }
                     if (!out) { std::cerr << "[ERROR] Failed to write " << envOptions.tracePath << "\n"; sceneExitCode = 1; }
@@ -4637,6 +4789,10 @@ int main(int argc, char** argv)
                     {"outline_mode", cliOutlineAb ? std::string("ab") : std::string(outline::ModeName(benchModeFor('A'))), true},
                     {"outline_ab", cliOutlineAb ? std::string(outline::ModeName(cliOutlineAbA)) + "," + outline::ModeName(cliOutlineAbB) : std::string(), true},
                     {"outline_targets_exist", anyOutlineTarget ? "true" : "false"},
+                    {"wind_impl_a", cliWindImplAb ? envfx::WindImplName(cliWindImplAbA) : envfx::WindImplName(cliWindImpl), true},
+                    {"wind_impl_b", cliWindImplAb ? envfx::WindImplName(cliWindImplAbB) : envfx::WindImplName(cliWindImpl), true},
+                    {"wind_impl_ab", cliWindImplAb ? "true" : "false"},
+                    {"wind_attribute_supported", windAttributeOk ? "true" : "false"},
                     {"trace", envOptions.tracePath.generic_u8string(), true}});
                 {
                     const auto stat = [&](const char* key, size_t cond, long long value) { return Report::Field{std::string(key) + (cond ? "_b" : "_a"), num(value)}; };
@@ -4677,6 +4833,8 @@ int main(int argc, char** argv)
                 report.groups.emplace_back("cpu_main_ms", Report::Stats(kmain));
                 report.groups.emplace_back("cpu_cull_ms", Report::Stats(kcull));
                 report.groups.emplace_back("cpu_vbo_ms", Report::Stats(kvbo));
+                report.groups.emplace_back("cpu_windcalc_ms", Report::Stats(kwindCalc));
+                report.groups.emplace_back("cpu_windupload_ms", Report::Stats(kwindUpload));
                 report.groups.emplace_back("cpu_post_ms", Report::Stats(kpost));
                 report.groups.emplace_back("cpu_swap_ms", Report::Stats(kswap));
                 report.groups.emplace_back("cpu_sync_ms", Report::Stats(ksync));
@@ -5304,6 +5462,7 @@ int main(int argc, char** argv)
             struct PaceRow
             {
                 double frameMs = 0, collect = 0, wind = 0, sim = 0, shadow = 0, main = 0, cull = 0, vbo = 0, post = 0, swap = 0, sync = 0;
+                double windCalc = 0, windUpload = 0;
                 int steps = 0, inflight = 0;
             };
             std::vector<PaceRow> paceRows;
@@ -5824,6 +5983,8 @@ int main(int argc, char** argv)
                 lap(paceRow.main);
                 paceRow.cull = paceCpu.cull;
                 paceRow.vbo = paceCpu.vboUpdate;
+                paceRow.windCalc = paceCpu.windCalc;
+                paceRow.windUpload = paceCpu.windUpload;
 
                 // Pass 3: Present (with Player-Tracking DoF + Haze) & HUD
                 BeginDrawing();
@@ -6014,6 +6175,7 @@ int main(int argc, char** argv)
                     out << "frame,block,seg,cond,keep,frame_ms,gpu_ms,inflight,cpu_collect,cpu_wind,cpu_sim,cpu_shadow,"
                            "cpu_main,cpu_cull,cpu_vbo,cpu_post,cpu_swap,cpu_sync,gpu_t0_ms,steps";
                     for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",pass_" << envfx::PassNames[pi] << "_ms";
+                    out << ",cpu_windcalc,cpu_windupload";
                     out << "\n";
                     for (size_t i = 0; i < paceRows.size(); ++i)
                     {
@@ -6023,6 +6185,7 @@ int main(int argc, char** argv)
                             << numStr(r.main) << ',' << numStr(r.cull) << ',' << numStr(r.vbo) << ',' << numStr(r.post) << ','
                             << numStr(r.swap) << ',' << numStr(r.sync) << ",-1," << r.steps;
                         for (int pi = 0; pi < envfx::PassCount; ++pi) out << ",-1";
+                        out << ',' << numStr(r.windCalc) << ',' << numStr(r.windUpload);
                         out << "\n";
                     }
                     if (!out) { std::cerr << "[ERROR] Failed to write " << pacingCfg.reportPath << "\n"; sceneExitCode = 1; }

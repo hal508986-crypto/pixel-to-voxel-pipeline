@@ -89,6 +89,13 @@ static int RunMapping(const std::vector<unsigned char>& gustBytes) {
     set.Gather(main_idx, out, compute);
     if (set.computed != main_idx.size()) { ++failures; std::fprintf(stderr, "new frame did not recompute\n"); }
     verify("next", main_idx, out);
+    {   // 方式の指定（--wind-impl / --bench-wind-impl-ab）
+        WindImpl a = WindImpl::W4, b = WindImpl::W4;
+        if (!ParseWindImpl("w1", a) || a != WindImpl::W1 || ParseWindImpl("w5", a) || ParseWindImpl("", a) || a != WindImpl::W1) ++failures;
+        if (!ParseWindImplPair("off,w4", a, b) || a != WindImpl::Off || b != WindImpl::W4) ++failures;
+        if (ParseWindImplPair("w1", a, b) || ParseWindImplPair("w1,w2,w3", a, b) || ParseWindImplPair("w1,x", a, b) || a != WindImpl::Off) ++failures;
+        if (std::string(WindImplName(WindImpl::W3)) != "w3" || std::string(WindImplName(WindImpl::Off)) != "off") ++failures;
+    }
     if (!WindAttributeSupported(16) || WindAttributeSupported(15) || !WindAttributeSupported(32)) ++failures;
     std::printf("checked=%d failures=%d\n", checked, failures);
     return failures ? 1 : 0;

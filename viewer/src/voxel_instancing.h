@@ -125,6 +125,75 @@ private:
     std::vector<float16> scratch_;
 };
 
+// E5b-1: インスタンスごとの vec4 属性（風。location 14、divisor 1）の動的 VBO。
+// 配置行列のバッファ（PersistentInstanceBuffer）と同じ順序・同じ個数で毎フレーム詰め直す。容量が足りないときだけ作り直す。
+class InstanceAttribBuffer
+{
+public:
+    static constexpr unsigned int Location = 14;   // 10〜13 = 配置行列、15 = E6/E7 用に予約
+
+    // data は count 個の vec4（float 4 つ）。更新の費用（GL へ渡す時間）は呼び出し側が計測する。
+    void Upload(const float* data, int count)
+    {
+        count_ = count;
+        if (count <= 0) return;
+        if (vboId_ == 0 || count > capacity_)
+        {
+            Unload();
+            capacity_ = std::max(count, 64);
+            std::vector<float> zeros(static_cast<size_t>(capacity_) * 4, 0.0f);
+            std::copy(data, data + static_cast<size_t>(count) * 4, zeros.begin());
+            vboId_ = rlLoadVertexBuffer(zeros.data(), capacity_ * 16, true);
+            count_ = count;
+            return;
+        }
+        rlUpdateVertexBuffer(vboId_, data, count * 16, 0);
+    }
+
+    unsigned int VboId() const { return vboId_; }
+    int Count() const { return count_; }
+    int Capacity() const { return capacity_; }
+
+    void Unload()
+    {
+        if (vboId_ > 0) rlUnloadVertexBuffer(vboId_);
+        vboId_ = 0;
+        capacity_ = 0;
+        count_ = 0;
+    }
+
+    ~InstanceAttribBuffer() { Unload(); }
+    InstanceAttribBuffer() = default;
+    InstanceAttribBuffer(const InstanceAttribBuffer&) = delete;
+    InstanceAttribBuffer& operator=(const InstanceAttribBuffer&) = delete;
+    InstanceAttribBuffer(InstanceAttribBuffer&& other) noexcept
+        : vboId_(other.vboId_), capacity_(other.capacity_), count_(other.count_)
+    {
+        other.vboId_ = 0;
+        other.capacity_ = 0;
+        other.count_ = 0;
+    }
+    InstanceAttribBuffer& operator=(InstanceAttribBuffer&& other) noexcept
+    {
+        if (this != &other)
+        {
+            Unload();
+            vboId_ = other.vboId_;
+            capacity_ = other.capacity_;
+            count_ = other.count_;
+            other.vboId_ = 0;
+            other.capacity_ = 0;
+            other.count_ = 0;
+        }
+        return *this;
+    }
+
+private:
+    unsigned int vboId_ = 0;
+    int capacity_ = 0;
+    int count_ = 0;
+};
+
 // Orthographic view-volume culler (lossless: conservative bounding sphere test vs ortho camera box).
 struct OrthoFrustum
 {
@@ -358,9 +427,10 @@ struct InstancedDrawPass
         lastTexId = 0xFFFFFFFFu;
     }
 
-    void DrawMeshPersistent(const Mesh& mesh, const Material& mat, const PersistentInstanceBuffer& buf, int overrideCount = -1, bool uploadBones = false)
+    void DrawMeshPersistent(const Mesh& mesh, const Material& mat, const PersistentInstanceBuffer& buf, int overrideCount = -1, bool uploadBones = false,
+                            const InstanceAttribBuffer* wind = nullptr)
     {
-        DrawMeshPersistentCulled(mesh, mat, buf, nullptr, 0x7Fu, overrideCount, uploadBones);
+        DrawMeshPersistentCulled(mesh, mat, buf, nullptr, 0x7Fu, overrideCount, uploadBones, wind);
     }
 
     // Draws persistent instanced mesh with optional 6-direction voxel face-bucket culling (zero redundant state binds!).
@@ -371,7 +441,8 @@ struct InstancedDrawPass
         const VoxelFaceBuckets* buckets,
         uint8_t visibleMask,
         int overrideCount = -1,
-        bool uploadBones = false)
+        bool uploadBones = false,
+        const InstanceAttribBuffer* wind = nullptr)
     {
         int count = (overrideCount >= 0) ? overrideCount : buf.Count();
         if (count <= 0 || buf.VboId() == 0 || modelLoc < 0) return 0;
@@ -414,6 +485,16 @@ struct InstancedDrawPass
             rlEnableVertexAttribute(attr);
             rlSetVertexAttribute(attr, 4, RL_FLOAT, false, sizeof(float16), i * 4 * static_cast<int>(sizeof(float)));
             rlSetVertexAttributeDivisor(attr, 1);
+        }
+
+        // E5b-1: 風の属性。行列と同じ順序・同じ個数のバッファを束ねたときだけ有効にする（足りない個数で描くと範囲外を読む）。
+        const bool windBound = wind != nullptr && wind->VboId() != 0 && wind->Count() >= count;
+        if (windBound)
+        {
+            rlEnableVertexBuffer(wind->VboId());
+            rlEnableVertexAttribute(InstanceAttribBuffer::Location);
+            rlSetVertexAttribute(InstanceAttribBuffer::Location, 4, RL_FLOAT, false, 4 * static_cast<int>(sizeof(float)), 0);
+            rlSetVertexAttributeDivisor(InstanceAttribBuffer::Location, 1);
         }
 
         int drawsIssued = 0;
@@ -461,6 +542,11 @@ struct InstancedDrawPass
             unsigned int attr = static_cast<unsigned int>(modelLoc + i);
             rlSetVertexAttributeDivisor(attr, 0);
             rlDisableVertexAttribute(attr);
+        }
+        if (windBound)
+        {
+            rlSetVertexAttributeDivisor(InstanceAttribBuffer::Location, 0);
+            rlDisableVertexAttribute(InstanceAttribBuffer::Location);
         }
         rlDisableVertexBuffer();
         rlDisableVertexArray();

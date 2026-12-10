@@ -438,7 +438,8 @@ inline void PassClose() { if (gPassTimer) gPassTimer->Close(); }
 inline void PassDone(int pass) { if (gPassTimer) gPassTimer->Done(pass); }
 
 // CPU 側の区間（ms）。drawStaticBatches 内のカリングと VBO 更新を、呼び出し側の区間とは別に積算する。
-struct CpuSections { double cull = 0, vboUpdate = 0; };
+// windCalc / windUpload: E5b-1 の風の CPU 計算（インスタンスごと）と、風 VBO の更新。main / shadow の区間の内数（cull・vboUpdate とは別に積算する）。
+struct CpuSections { double cull = 0, vboUpdate = 0, windCalc = 0, windUpload = 0; };
 inline CpuSections* gCpuSections = nullptr;
 
 // 同時に処理中のフレーム数の制限（fence）と、フレーム末尾の glFinish。待ち時間は呼び出し側が区間として記録する。
