@@ -24,10 +24,11 @@ struct WindFrame {
     std::array<float, 4> motion{}, eye{}, lod{};
     std::array<float, 2> travel{};
 
-    void Set(const Camera3D& cam, float height, double time, float speed, float yaw, float quality) {
+    void Set(const Camera3D& cam, float height, double time, float speed, float yaw, float quality,
+             bool integrated = false, double integratedTime = 0) {
         const auto angle = yaw * DEG2RAD;
         const float x = std::cos(angle), z = std::sin(angle);
-        const double windTime = time * (0.8 + 0.4 * (speed / 8.0));
+        const double windTime = integrated ? integratedTime : time * (0.8 + 0.4 * (speed / 8.0));
         const auto drift = [windTime](double velocity) {
             return velocity == 0 ? 0.0f : float(std::fmod(windTime, 16.0 / std::abs(velocity)) * velocity);
         };

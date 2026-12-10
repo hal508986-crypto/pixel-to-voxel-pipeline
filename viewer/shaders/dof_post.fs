@@ -17,6 +17,14 @@ uniform float focusRangeM;    // Distance from focus where blur reaches max (met
 uniform float maxBlurPx;      // Max bokeh blur radius in pixels
 uniform int enableHaze;       // 0=OFF, 1=ON subtle atmospheric depth haze
 uniform vec3 hazeColor;       // Soft horizon / dark cavern fog tint
+uniform float weatherHaze;    // E6-2 吹雪の遠景視界低下（0 なら従来値）
+uniform mat4 inverseViewProjection;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform float fogReferenceVisibility;
+uniform float fogHeightMin;
+uniform float fogHeightMax;
+uniform float fogBaseHeight;
 
 out vec4 finalColor;
 
@@ -56,6 +64,29 @@ float computeCoC(float d, float linM)
     return t * t * (3.0 - 2.0 * t);
 }
 
+bool unprojectWorld(vec2 uv, float depth, out vec3 worldPos)
+{
+    vec4 world = inverseViewProjection * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    if (abs(world.w) < 0.000001) return false;
+    worldPos = world.xyz / world.w;
+    return all(lessThan(abs(worldPos), vec3(1.0e20)));
+}
+
+float fogLayerDistance(vec3 rayOrigin, vec3 rayEnd, float maxDistance)
+{
+    if (maxDistance <= 0.0 || fogHeightMax <= fogHeightMin) return 0.0;
+    float y0 = fogBaseHeight + fogHeightMin;
+    float y1 = fogBaseHeight + fogHeightMax;
+    float deltaY = rayEnd.y - rayOrigin.y;
+    if (abs(deltaY) < maxDistance * 0.00001)
+        return (rayOrigin.y >= y0 && rayOrigin.y <= y1) ? maxDistance : 0.0;
+    float t0 = (y0 - rayOrigin.y) / deltaY;
+    float t1 = (y1 - rayOrigin.y) / deltaY;
+    float begin = max(0.0, min(t0, t1));
+    float end = min(1.0, max(t0, t1));
+    return max(0.0, end - begin) * maxDistance;
+}
+
 void main()
 {
     vec4 centerCol = texture(texture0, fragTexCoord);
@@ -92,10 +123,30 @@ void main()
     if (enableHaze != 0 && centerDepth < 0.9998)
     {
         float behindM = max(0.0, centerLinM - focusDistM - focusBandM);
-        float hazeSpan = (isPerspective != 0) ? 28.0 : 46.0;
-        float hazeMax  = (isPerspective != 0) ? 0.55 : 0.24;
+        float hazeSpan = ((isPerspective != 0) ? 28.0 : 46.0) * mix(1.0, 0.72, clamp(weatherHaze, 0.0, 1.0));
+        float hazeMax  = ((isPerspective != 0) ? 0.55 : 0.24) + 0.20 * clamp(weatherHaze, 0.0, 1.0);
         float hazeAmt = clamp(behindM / hazeSpan, 0.0, hazeMax);
         outRgb = mix(outRgb, hazeColor, hazeAmt);
+
+        // 既存 Haze のトグルと同じゲートを使い、シーン深度から地表の高さ付き霧を合成する。
+        if (fogDensity > 0.0 && fogReferenceVisibility > 0.0)
+        {
+            vec3 surfaceWorld, nearWorld;
+            if (unprojectWorld(fragTexCoord, centerDepth, surfaceWorld) &&
+                unprojectWorld(fragTexCoord, 0.0, nearWorld))
+            {
+                vec3 segment = surfaceWorld - nearWorld;
+                float segmentLength = length(segment);
+                if (segmentLength > 0.0001)
+                {
+                    float layerLength = fogLayerDistance(nearWorld, surfaceWorld, segmentLength);
+                    float opticalDepth = clamp(fogDensity, 0.0, 1.0) *
+                        (max(0.0, centerLinM) / fogReferenceVisibility + layerLength * 1.8 / fogReferenceVisibility);
+                    float fogAmount = 1.0 - exp(-min(opticalDepth, 20.0));
+                    outRgb = mix(outRgb, fogColor, fogAmount);
+                }
+            }
+        }
     }
 
     finalColor = vec4(outRgb, 1.0);

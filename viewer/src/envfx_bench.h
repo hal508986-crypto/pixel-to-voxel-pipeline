@@ -26,12 +26,15 @@
 namespace envfx {
 
 struct Options {
-    bool enabled = false, noHud = false, bench = false, vsync = false;
+    bool enabled = false, noHud = false, bench = false, vsync = false, weatherOff = false;
     double fixedTime = -1.0;
     float windSpeed = 4.0f, windYaw = 25.0f;
+    bool windSpeedSpecified = false, windYawSpecified = false;
     bool windAB = false;
     bool modeSpecified = false;
     float captureOrthoEnd = 0.0f;
+    bool capturePanEndSpecified = false;
+    std::array<float, 3> capturePanEnd{};
     std::string quality = "medium", mode = "persistent";
     int warmup = 120, frames = 600;
     std::filesystem::path jsonPath, csvPath;
@@ -69,8 +72,20 @@ struct Options {
             return n;
         };
         if (flag == "--no-hud") noHud = true;
+        else if (flag == "--weather-off") weatherOff = true;
         else if (flag == "--envfx-bench") bench = true;
         else if (flag == "--bench-wind-ab") windAB = true;
+        else if (flag == "--capture-pan-end") {
+            std::string input(value());
+            std::replace(input.begin(), input.end(), ',', ' ');
+            std::istringstream values(input);
+            if (!(values >> capturePanEnd[0] >> capturePanEnd[1] >> capturePanEnd[2]) ||
+                !std::isfinite(capturePanEnd[0]) || !std::isfinite(capturePanEnd[1]) || !std::isfinite(capturePanEnd[2]))
+                throw invalid();
+            std::string extra;
+            if (values >> extra) throw invalid();
+            capturePanEndSpecified = true;
+        }
         else if (flag == "--wind-speed" || flag == "--wind-dir" || flag == "--capture-ortho-end") {
             const auto input = value();
             const bool speed = flag == "--wind-speed";
@@ -81,6 +96,8 @@ struct Options {
             if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() ||
                 input.find_first_of("nNiI") != std::string_view::npos ||
                 !(dest >= (speed ? 0.0f : ortho ? 0.1f : -limit) && dest <= limit)) throw invalid();
+            if (speed) windSpeedSpecified = true;
+            else if (!ortho) windYawSpecified = true;
         }
         else if (flag == "--envfx" || flag == "--bench-vsync") {
             const auto input = value();

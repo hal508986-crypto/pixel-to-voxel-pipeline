@@ -14,6 +14,8 @@
 #include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
+#include "envfx_weather_loader.h"
+#include "envfx_precipitation_draw.h"
 
 #include <algorithm>
 #include <chrono>
@@ -29,6 +31,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -208,6 +211,7 @@ struct ShaderBundle
     struct WaterShader {
         Shader shader{};
         int noise = -1, shape = -1, time = -1;
+        int rippleCount = -1, rippleCenterRadius = -1, rippleAlpha = -1;
     };
     WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
     Shader instancedStaticGrass{};
@@ -304,6 +308,23 @@ struct ShaderBundle
         rlSetUniform(shader.time, time, SHADER_UNIFORM_VEC4, 1);
     }
 
+    void SetWaterRipples(const WaterShader& shader, const std::vector<envfx::WaterRipple>& ripples) const
+    {
+        const int count = static_cast<int>(std::min(ripples.size(), envfx::kWaterRippleLimit));
+        rlSetUniform(shader.rippleCount, &count, SHADER_UNIFORM_INT, 1);
+        if (count <= 0) return;
+        std::array<std::array<float, 4>, envfx::kWaterRippleLimit> centers{};
+        std::array<float, envfx::kWaterRippleLimit> alpha{};
+        for (int i = 0; i < count; ++i)
+        {
+            const auto& ripple = ripples[static_cast<size_t>(i)];
+            centers[static_cast<size_t>(i)] = {ripple.x, ripple.y, ripple.z, ripple.radius};
+            alpha[static_cast<size_t>(i)] = ripple.alpha;
+        }
+        rlSetUniform(shader.rippleCenterRadius, centers.data(), SHADER_UNIFORM_VEC4, count);
+        rlSetUniform(shader.rippleAlpha, alpha.data(), SHADER_UNIFORM_FLOAT, count);
+    }
+
     void BindFlowNoise(int location) const
     {
         constexpr int slot = 2;  // 0 は GLB パレット、1 はシャドウマップ。
@@ -363,6 +384,10 @@ struct ShaderBundle
     int dofMaxBlurLoc = -1;
     int dofEnableHazeLoc = -1;
     int dofHazeColorLoc = -1;
+    int dofWeatherHazeLoc = -1;
+    int dofInverseViewProjectionLoc = -1;
+    int dofFogColorLoc = -1, dofFogDensityLoc = -1, dofFogVisibilityLoc = -1;
+    int dofFogHeightMinLoc = -1, dofFogHeightMaxLoc = -1, dofFogBaseHeightLoc = -1;
 
     Shader outline{};
     int outlineTexelLoc = -1;
@@ -511,6 +536,9 @@ struct ShaderBundle
                 water->noise = GetShaderLocation(water->shader, "magmaNoiseTex");
                 water->shape = GetShaderLocation(water->shader, "waterShape");
                 water->time = GetShaderLocation(water->shader, "waterTime");
+                water->rippleCount = GetShaderLocation(water->shader, "waterRippleCount");
+                water->rippleCenterRadius = GetShaderLocation(water->shader, "waterRippleCenterRadius");
+                water->rippleAlpha = GetShaderLocation(water->shader, "waterRippleAlpha");
             }
             SetEnvfxEnabled(true);
         }
@@ -561,6 +589,14 @@ struct ShaderBundle
         dofMaxBlurLoc = GetShaderLocation(dofPost, "maxBlurPx");
         dofEnableHazeLoc = GetShaderLocation(dofPost, "enableHaze");
         dofHazeColorLoc = GetShaderLocation(dofPost, "hazeColor");
+        dofWeatherHazeLoc = GetShaderLocation(dofPost, "weatherHaze");
+        dofInverseViewProjectionLoc = GetShaderLocation(dofPost, "inverseViewProjection");
+        dofFogColorLoc = GetShaderLocation(dofPost, "fogColor");
+        dofFogDensityLoc = GetShaderLocation(dofPost, "fogDensity");
+        dofFogVisibilityLoc = GetShaderLocation(dofPost, "fogReferenceVisibility");
+        dofFogHeightMinLoc = GetShaderLocation(dofPost, "fogHeightMin");
+        dofFogHeightMaxLoc = GetShaderLocation(dofPost, "fogHeightMax");
+        dofFogBaseHeightLoc = GetShaderLocation(dofPost, "fogBaseHeight");
 
         {
             const std::string maskFs = (shaderDir / "scene_outline_mask.fs").string();
@@ -3411,13 +3447,30 @@ int main(int argc, char** argv)
 
         const float envQuality = envOptions.quality == "low" ? 0.0f : (envOptions.quality == "high" ? 2.0f : 1.0f);
         float windSpeed = envOptions.windSpeed;
+        envfx::WeatherConfig weather;
+        const bool weatherEnabled = envOptions.enabled && envfx::LoadWeather(sceneFileArg, envOptions.windSpeed, envOptions.windYaw, weather);
+        bool windInteractive = false;
+        double windAnchorTime = 0, windAnchorPhase = 0;
+        envfx::WeatherState weatherState{};
         envfx::WindFrame wind;
+        bool weatherFrameActive = false;
+        double weatherFrameTime = 0;
         const auto prepareWind = [&](const Camera3D& eye, double time, bool enabled = true) {
-            if (sceneHasFoliage || sceneHasGrass)
+            weatherFrameActive = false;
+            if (sceneHasFoliage || sceneHasGrass || weatherEnabled)
             {
+                if (weatherEnabled) weatherState = envfx::ResolveWeatherWind(weather.timeline.At(time),
+                    envOptions.windSpeedSpecified || windInteractive, windSpeed, envOptions.windYawSpecified, envOptions.windYaw);
+                weatherFrameTime = time;
+                weatherFrameActive = envfx::PrecipitationActive(weatherEnabled && !envOptions.weatherOff,
+                    enabled && shaders.envfxLive, weatherState.rain, weatherState.snow);
+                const float speed = weatherEnabled ? float(weatherState.windSpeed) : windSpeed;
+                const float yaw = weatherEnabled ? float(weatherState.windYaw) : envOptions.windYaw;
+                const double phase = !weatherEnabled ? 0.0 : windInteractive ? windAnchorPhase + (time - windAnchorTime) * (0.8 + 0.05 * speed)
+                    : envOptions.windSpeedSpecified ? time * (0.8 + 0.05 * speed) : weather.timeline.WindTime(time);
                 wind.Set(eye, float(std::max(1, GetRenderHeight())), time,
-                    enabled && shaders.envfxLive ? windSpeed : 0.0f, envOptions.windYaw, envQuality);
-                if (enabled && shaders.envfxLive && windSpeed > 0.0f && shaders.windImpl == envfx::WindImpl::W4)
+                    enabled && shaders.envfxLive ? speed : 0.0f, yaw, envQuality, weatherEnabled && enabled && shaders.envfxLive, phase);
+                if (enabled && shaders.envfxLive && speed > 0.0f && shaders.windImpl == envfx::WindImpl::W4)
                     for (auto& sb : staticBatches)
                         if (sb.foliage)
                             for (auto& mw : sb.meshWind) mw.set.NewFrame();
@@ -3541,6 +3594,25 @@ int main(int argc, char** argv)
             return envOptions.fixedTime >= 0 ? envOptions.fixedTime :
                 envOptions.captureStart + std::max(0LL, frame) / envOptions.captureFps;
         };
+        std::vector<envfx::WaterRipple> cachedWaterRipples;
+        Vector3 cachedRippleTarget{};
+        double cachedRippleTime = 0.0, cachedRippleRain = 0.0;
+        bool cachedRippleActive = false, cachedRippleFrameValid = false;
+        const auto waterRipplesForFrame = [&](const Camera3D& camera, double time) -> const std::vector<envfx::WaterRipple>& {
+            const bool active = weatherEnabled && !envOptions.weatherOff && shaders.envfxLive && weatherState.rain > 0.0;
+            const float x = camera.target.x, z = camera.target.z;
+            if (cachedRippleFrameValid && time == cachedRippleTime && x == cachedRippleTarget.x &&
+                z == cachedRippleTarget.z && active == cachedRippleActive &&
+                (!active || cachedRippleRain == weatherState.rain)) return cachedWaterRipples;
+            cachedRippleFrameValid = true;
+            cachedRippleTime = time;
+            cachedRippleTarget = camera.target;
+            cachedRippleActive = active;
+            cachedRippleRain = weatherState.rain;
+            cachedWaterRipples = active ? envfx::EvaluateWaterRipples(weather, true, envOptions.sceneSeed,
+                time, x, z, weatherState.rain) : std::vector<envfx::WaterRipple>{};
+            return cachedWaterRipples;
+        };
         const bool captureFoliageCull = !envOptions.modeSpecified || envOptions.mode != "persistent";
         auto drawStaticBatches = [&](const Camera3D& activeCam, const CameraFrustum* frustum, bool faceCull,
                                      int& outDC, int& outVisInsts, long long& outVisTris, envfx::DrawCounts* counts = nullptr,
@@ -3551,6 +3623,8 @@ int main(int argc, char** argv)
             const envfx::Surface* currentSurface = nullptr;
             double time = 0;
             float flatPixelSize = 0.0f;
+            const std::vector<envfx::WaterRipple>* waterRipples = nullptr;
+            std::array<bool, 3> waterRipplesUploaded{};
             CameraFrustum foliageFrustum;
             if (!frustum && activeCam.projection == CAMERA_ORTHOGRAPHIC && sceneHasFoliage)
                 foliageFrustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
@@ -3558,6 +3632,7 @@ int main(int argc, char** argv)
             {
                 time = captureTime >= 0 ? captureTime :
                     (envOptions.fixedTime >= 0 ? envOptions.fixedTime : (liveEnvTime >= 0 ? liveEnvTime : GetTime()));
+                waterRipples = &waterRipplesForFrame(activeCam, time);
                 // 正投影の水平面では、画面縦方向のワールド幅が最大になる。
                 if (sceneUsesFlowNoise && activeCam.projection == CAMERA_ORTHOGRAPHIC && activeCam.up.x == 0 && activeCam.up.z == 0)
                 {
@@ -3640,6 +3715,15 @@ int main(int argc, char** argv)
                         if (foliage) beginWind(pass, shaders.FoliageLit());
                         else pass.Begin(shader);
                         if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
+                        if (water)
+                        {
+                            const size_t variant = waterFar ? 2u : waterDeep ? 1u : 0u;
+                            if (!waterRipplesUploaded[variant])
+                            {
+                                shaders.SetWaterRipples(waterShader, *waterRipples);
+                                waterRipplesUploaded[variant] = true;
+                            }
+                        }
                         else if (grass) SetShaderValue(shader, shaders.grassWindLoc, wind.motion.data(), SHADER_UNIFORM_VEC4);
                         else if (surface && !foliage) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
@@ -4120,7 +4204,7 @@ int main(int argc, char** argv)
             shadowViewValid = false;  // ビューは呼び出しごとに setShadowView で渡す（古いカメラのまま次の呼び出しで間引かない）
         };
 
-        auto presentSceneWithDoF = [&](const DepthRenderTarget& srcRt, const Camera3D& activeCam, Vector3 focusWorld, int dofLvl, bool hazeOn, float zNear, float zFar, float overrideFocusDistM = -1.0f) {
+        auto presentSceneWithDoF = [&](const DepthRenderTarget& srcRt, const Camera3D& activeCam, Vector3 focusWorld, int dofLvl, bool hazeOn, float zNear, float zFar, float overrideFocusDistM = -1.0f, float weatherHaze = 0.0f, float fogDensity = 0.0f) {
             float texel[2] = { 1.0f / static_cast<float>(srcRt.rt.texture.width), 1.0f / static_cast<float>(srcRt.rt.texture.height) };
             int isPersp = (activeCam.projection == CAMERA_PERSPECTIVE) ? 1 : 0;
             float fDistM = (overrideFocusDistM > 0.0f) ? overrideFocusDistM : ComputeFocusDistanceMeters(activeCam, focusWorld);
@@ -4139,6 +4223,21 @@ int main(int argc, char** argv)
             }
             int hz = hazeOn ? 1 : 0;
 
+            const float aspect = static_cast<float>(srcRt.rt.texture.width) / static_cast<float>(srcRt.rt.texture.height);
+            const Matrix view = MatrixLookAt(activeCam.position, activeCam.target, activeCam.up);
+            const Matrix projection = isPersp
+                ? MatrixPerspective(activeCam.fovy * DEG2RAD, aspect, zNear, zFar)
+                : MatrixOrtho(-activeCam.fovy * aspect * 0.5, activeCam.fovy * aspect * 0.5,
+                              -activeCam.fovy * 0.5, activeCam.fovy * 0.5, zNear, zFar);
+            Matrix inverseViewProjection{};
+            if (hazeOn && fogDensity > 0.0f && weather.fogLayer.referenceVisibilityM > 0.0)
+                inverseViewProjection = MatrixInvert(MatrixMultiply(view, projection));
+            const float fogColor[3] = { float(weather.fogLayer.color[0]), float(weather.fogLayer.color[1]), float(weather.fogLayer.color[2]) };
+            const float fogVisibility = float(weather.fogLayer.referenceVisibilityM);
+            const float fogHeightMin = float(weather.fogLayer.heightMinM);
+            const float fogHeightMax = float(weather.fogLayer.heightMaxM);
+            const float fogBaseHeight = float(weather.fogLayer.baseHeightM);
+
             SetShaderValue(shaders.dofPost, shaders.dofTexelLoc, texel, SHADER_UNIFORM_VEC2);
             SetShaderValue(shaders.dofPost, shaders.dofLevelLoc, &dofLvl, SHADER_UNIFORM_INT);
             SetShaderValue(shaders.dofPost, shaders.dofIsPerspLoc, &isPersp, SHADER_UNIFORM_INT);
@@ -4149,6 +4248,15 @@ int main(int argc, char** argv)
             SetShaderValue(shaders.dofPost, shaders.dofFocusRangeLoc, &fRange, SHADER_UNIFORM_FLOAT);
             SetShaderValue(shaders.dofPost, shaders.dofMaxBlurLoc, &maxBlur, SHADER_UNIFORM_FLOAT);
             SetShaderValue(shaders.dofPost, shaders.dofEnableHazeLoc, &hz, SHADER_UNIFORM_INT);
+            SetShaderValue(shaders.dofPost, shaders.dofWeatherHazeLoc, &weatherHaze, SHADER_UNIFORM_FLOAT);
+            if (hazeOn && fogDensity > 0.0f && weather.fogLayer.referenceVisibilityM > 0.0)
+                SetShaderValueMatrix(shaders.dofPost, shaders.dofInverseViewProjectionLoc, inverseViewProjection);
+            SetShaderValue(shaders.dofPost, shaders.dofFogColorLoc, fogColor, SHADER_UNIFORM_VEC3);
+            SetShaderValue(shaders.dofPost, shaders.dofFogDensityLoc, &fogDensity, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFogVisibilityLoc, &fogVisibility, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFogHeightMinLoc, &fogHeightMin, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFogHeightMaxLoc, &fogHeightMax, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(shaders.dofPost, shaders.dofFogBaseHeightLoc, &fogBaseHeight, SHADER_UNIFORM_FLOAT);
 
             BeginShaderMode(shaders.dofPost);
             rlActiveTextureSlot(1);
@@ -4344,6 +4452,31 @@ int main(int argc, char** argv)
             const Rectangle srcRec = {0.0f, 0.0f, static_cast<float>(src.rt.texture.width), -static_cast<float>(src.rt.texture.height)};
             DrawTextureRec(src.rt.texture, srcRec, {0.0f, 0.0f}, WHITE);
         };
+        envfx::PrecipitationDraw precipitationDraw;
+        bool precipitationLoadAttempted = false;
+        const auto drawWeather = [&](const Camera3D& camera, float nearPlane, float farPlane,
+                                     bool hazeEnabled, float fogDensity) {
+            if (!weatherFrameActive || !sceneRt.loaded) return;
+            if (!precipitationLoadAttempted) {
+                precipitationLoadAttempted = true;
+                if (!precipitationDraw.Load()) std::cerr << "[ENVFX WARNING] precipitation shader unavailable\n";
+            }
+            auto rain = envfx::EvaluateShelteredRain(weather, true, envOptions.sceneSeed, weatherFrameTime,
+                camera.target.x, camera.target.z, weatherState.rain,
+                wind.motion[0], wind.motion[1], wind.motion[2] * 8.0);
+            auto snow = envfx::EvaluateShelteredSnow(weather, true, envOptions.sceneSeed, weatherFrameTime,
+                camera.target.x, camera.target.z, weatherState.snow,
+                wind.motion[0], wind.motion[1], wind.motion[2] * 8.0);
+            auto particles = std::move(rain);
+            if (!snow.empty()) particles = envfx::CombinePrecipitation(particles, snow);
+            const auto splashes = envfx::EvaluateGroundSplashes(weather, true, envOptions.sceneSeed,
+                weatherFrameTime, camera.target.x, camera.target.z, weatherState.rain);
+            particles.insert(particles.end(), splashes.begin(), splashes.end());
+            const bool fogEnabled = hazeEnabled && weatherEnabled && !envOptions.weatherOff &&
+                envOptions.enabled && shaders.envfxLive && fogDensity > 0.0f;
+            precipitationDraw.Draw(sceneRt, camera, particles, nearPlane, farPlane,
+                fogEnabled, fogDensity, weather.fogLayer);
+        };
 
         int sceneExitCode = 0;
         if (envOptions.bench)
@@ -4363,7 +4496,7 @@ int main(int argc, char** argv)
                 (benchModeFor('A') == outline::Mode::Targets || benchModeFor('B') == outline::Mode::Targets);
             const bool benchNeedsLegacy = benchOutline &&
                 (benchModeFor('A') == outline::Mode::Legacy || benchModeFor('B') == outline::Mode::Legacy);
-            const bool post = (dof > 0 || haze || benchNeedsTargets) && sceneRt.loaded;
+            const bool basePost = (dof > 0 || haze || benchNeedsTargets) && sceneRt.loaded;
             const Color bg = cliCaveMood ? Color{9, 11, 18, 255} : Color{30, 38, 52, 255};
             const int focusIdx = heroUnitIndices.empty() ? -1 :
                 heroUnitIndices[std::clamp(cliFocusUnit, 0, static_cast<int>(heroUnitIndices.size()) - 1)];
@@ -4486,7 +4619,6 @@ int main(int argc, char** argv)
                     abba ? (row.cond == 'B' && !envOptions.abbaSame) : (!envOptions.windAB || windOn != 0);
                 const outline::Mode frameMode = benchOutline ? benchModeFor(row.cond) : outline::Mode::Off;
                 shadowOpts = cliShadowAb ? (row.cond == 'B' ? cliShadowAbB : cliShadowAbA) : cliShadowOpt;
-                hookTargets = frameMode == outline::Mode::Targets && post;
                 hookTargetsMaskCalls = 0;
                 cpuSections = {};
                 timer.BeginFrame(frame, measure);
@@ -4500,6 +4632,8 @@ int main(int argc, char** argv)
                 auto section = envfx::Clock::now();
                 const auto windFrame = envOptions.windAB ? frame / 2 - envOptions.warmup / 2 : frame - envOptions.warmup;
                 prepareWind(benchCam, chestFrameTime(windFrame), windEnabled);
+                const bool post = basePost || (weatherFrameActive && sceneRt.loaded);
+                hookTargets = frameMode == outline::Mode::Targets && post;
                 row.wind = envfx::ElapsedMs(section);
                 section = envfx::Clock::now();
                 envfx::DrawCounts counts;
@@ -4559,12 +4693,17 @@ int main(int argc, char** argv)
                 if (post)
                 {
                     ClearBackground(bg);
-                    if (dof > 0 || haze) presentSceneWithDoF(sceneRt, benchCam, focus, dof, haze, zNear, zFar, cliCamMode == 2 ? 4.6f : -1.0f);
+                    if (dof > 0 || haze) presentSceneWithDoF(sceneRt, benchCam, focus, dof, haze, zNear, zFar,
+                        cliCamMode == 2 ? 4.6f : -1.0f,
+                        float(envfx::WeatherHazeIntensity(weather, weatherFrameActive, weatherState.snow)),
+                        float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                     else presentScenePlain(sceneRt);
                     counts.postprocess = 1;
                     tris += 2;
                     envfx::PassDone(envfx::PassPost);
                 }
+                if (post) drawWeather(benchCam, zNear, zFar, haze,
+                    float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                 if (frameMode == outline::Mode::Targets && post)
                 {
                     // E5b-O 案 A: 対象の矩形だけにフィルタを掛け、実プレイと同じく画面（デフォルトのフレームバッファ）へ重ねる。
@@ -4701,8 +4840,8 @@ int main(int argc, char** argv)
                     {"time", num(envOptions.fixedTime)}, {"chest_path", envOptions.LegacyChestPath() ? "legacy" : "static_cache", true},
                     {"seed", num(envOptions.sceneSeed)}}},
                 {"render_settings", {{"face_cull", faceCull && benchCam.projection == CAMERA_ORTHOGRAPHIC ? "true" : "false"},
-                    {"shadow", shadows ? "true" : "false"}, {"dof", num(post ? dof : 0)},
-                    {"haze", post && haze ? "true" : "false"}, {"cave_mood", cliCaveMood ? "true" : "false"},
+                    {"shadow", shadows ? "true" : "false"}, {"dof", num(basePost ? dof : 0)},
+                    {"haze", basePost && haze ? "true" : "false"}, {"cave_mood", cliCaveMood ? "true" : "false"},
                     {"camera_mode", num(cliCamMode)}}},
                 {"cpu_submit_ms", Report::Stats(submitMs)}, {"gpu_ms", std::move(gpu)}, {"frame_ms", Report::Stats(frameMs)},
                 {"draw_calls", {{"shadow_pass", num(measuredCounts.shadow)}, {"opaque_static", num(measuredCounts.opaque)},
@@ -5277,7 +5416,7 @@ int main(int argc, char** argv)
                 bool needPost = (cliDofLevel > 0 || cliHaze);
                 // E5b-O: targets はシーン深度を共有するので、DoF・Haze が無くても sceneRt 経由にする。
                 const bool capTargets = cliSceneOutline && cliOutlineMode == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded;
-                const bool needScene = needPost || capTargets;
+                const bool needScene = needPost || capTargets || (weatherFrameActive && sceneRt.loaded);
 
                 rlSetClipPlanes(zNear, zFar);
                 BeginTextureMode(needScene ? sceneRt.rt : capRt);
@@ -5316,8 +5455,12 @@ int main(int argc, char** argv)
                     BeginTextureMode(capRt);
                     ClearBackground(bgCol);
                     Vector3 dofAnchor = (cliCamMode == 0 && Vector3Distance(capCam.target, focusWorld) > 10.0f) ? capCam.target : focusWorld;
-                    if (needPost) presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist);
+                    if (needPost) presentSceneWithDoF(sceneRt, capCam, dofAnchor, cliDofLevel, cliHaze, zNear, zFar, overrideDofDist,
+                        float(envfx::WeatherHazeIntensity(weather, weatherFrameActive, weatherState.snow)),
+                        float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                     else presentScenePlain(sceneRt);
+                    drawWeather(capCam, zNear, zFar, cliHaze,
+                        float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                     if (!gNoCaptureHud)
                     {
                         DrawRectangle(14, 14, 920, 62, { 14, 18, 26, 210 });
@@ -5365,8 +5508,20 @@ int main(int argc, char** argv)
             {
                 const int frames = std::max(1, envOptions.captureFrames);
                 const double start = envOptions.captureFrames || envOptions.fixedTime < 0 ? envOptions.captureStart : envOptions.fixedTime;
+                const Vector3 capturePanStart = capCam.target;
                 for (int frame = 0; frame < frames; ++frame)
                 {
+                    if (envOptions.capturePanEndSpecified && frames > 1)
+                    {
+                        const float progress = float(frame) / float(frames - 1);
+                        const Vector3 nextTarget = {
+                            Lerp(capturePanStart.x, envOptions.capturePanEnd[0], progress),
+                            Lerp(capturePanStart.y, envOptions.capturePanEnd[1], progress),
+                            Lerp(capturePanStart.z, envOptions.capturePanEnd[2], progress) };
+                        const Vector3 delta = Vector3Subtract(nextTarget, capCam.target);
+                        capCam.target = nextTarget;
+                        capCam.position = Vector3Add(capCam.position, delta);
+                    }
                     if (capCam.projection == CAMERA_ORTHOGRAPHIC && frames > 1 && envOptions.captureOrthoEnd > 0)
                         capCam.fovy = Lerp(cam.fovy, envOptions.captureOrthoEnd, float(frame) / float(frames - 1));
                     const std::string output = envOptions.captureFrames ?
@@ -5431,7 +5586,7 @@ int main(int argc, char** argv)
             bool caveMood = cliCaveMood;
             bool chestsOpened = false;
             bool uncappedFps = false;
-            bool envfxLive = envOptions.enabled && sceneHasEnvfx; // [X] で切替（E はカメラ回転と衝突するため X）
+            bool envfxLive = envOptions.enabled && (sceneHasEnvfx || weatherEnabled); // [X] で切替
 
             int curVfxKind = (ParseSceneVfxKind(vfxModeArg) >= 0)
                 ? ParseSceneVfxKind(vfxModeArg)
@@ -5602,9 +5757,17 @@ int main(int argc, char** argv)
                     outlineModeNow = outline::NextMode(outlineModeNow);
                     if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
                 }
-                if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
-                if ((sceneHasFoliage || sceneHasGrass) && IsKeyPressed(KEY_Y))
+                if (IsKeyPressed(KEY_X) && envOptions.enabled && (sceneHasEnvfx || weatherEnabled)) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
+                if ((sceneHasFoliage || sceneHasGrass || weatherEnabled) && IsKeyPressed(KEY_Y)) {
+                    const double now = envOptions.fixedTime >= 0 ? envOptions.fixedTime : (legacyDt ? GetTime() : envClockBase + simClock.DisplayTime());
+                    if (weatherEnabled) {
+                        const float current = windInteractive || envOptions.windSpeedSpecified ? windSpeed : float(weather.timeline.At(now).windSpeed);
+                        windAnchorPhase = windInteractive ? windAnchorPhase + (now - windAnchorTime) * (0.8 + 0.05 * windSpeed)
+                            : envOptions.windSpeedSpecified ? now * (0.8 + 0.05 * windSpeed) : weather.timeline.WindTime(now);
+                        windAnchorTime = now; windInteractive = true; windSpeed = current;
+                    }
                     windSpeed = windSpeed <= 0 ? 4.0f : windSpeed < 8.0f ? 8.0f : 0.0f;
+                }
 
                 const double envTime = hasEffects ? (legacyDt ? GetTime() - envClockBase : simClock.DisplayTime()) : 0.0;
                 if (hasChests && IsKeyPressed(KEY_O)) chests.ToggleAll(envTime);
@@ -5953,7 +6116,7 @@ int main(int argc, char** argv)
                 bool needPost = (dofLevel > 0 || hazeOn) && sceneRt.loaded;
                 // E5b-O 案 A: 深度の共有のため、DoF・Haze が OFF でも sceneRt 経由にする。instancing OFF（デバッグ）のときは対象外。
                 const bool targetsOn = outlineModeNow == outline::Mode::Targets && anyOutlineTarget && sceneRt.loaded && useInstancing;
-                const bool needScene = needPost || targetsOn;
+                const bool needScene = needPost || targetsOn || (weatherFrameActive && sceneRt.loaded);
                 const std::function<void()> liveMaskHook = [&]() {
                     if (!targetsOn) return;
                     outlineTargetsMask(sceneRt.rt.id, animT, skipRig);
@@ -6019,8 +6182,12 @@ int main(int argc, char** argv)
                 {
                     ClearBackground(bgCol);
                     Vector3 dofAnchor = (camMode == 0 && quarterFreePan && Vector3Distance(curTarget, focusWorld) > 10.0f) ? curTarget : focusWorld;
-                    if (needPost) presentSceneWithDoF(sceneRt, liveCam, dofAnchor, dofLevel, hazeOn, zNear, zFar, overrideDofDist);
+                    if (needPost) presentSceneWithDoF(sceneRt, liveCam, dofAnchor, dofLevel, hazeOn, zNear, zFar, overrideDofDist,
+                        float(envfx::WeatherHazeIntensity(weather, weatherFrameActive, weatherState.snow)),
+                        float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                     else presentScenePlain(sceneRt);
+                    drawWeather(liveCam, zNear, zFar, hazeOn,
+                        float(envfx::WeatherFogDensity(weather, weatherEnabled && !envOptions.weatherOff && shaders.envfxLive, weatherState.fog)));
                 }
                 else
                 {
@@ -6268,6 +6435,7 @@ int main(int argc, char** argv)
         // Unload GPU resources BEFORE closing OpenGL context
         sceneVfx.Unload();
         outlineTargets.Unload(); // 共有していた深度（sceneRt）より先に解放する
+        precipitationDraw.Unload();
         sceneRt.Unload();
         shadowMap.Unload();
         staticBatches.clear();

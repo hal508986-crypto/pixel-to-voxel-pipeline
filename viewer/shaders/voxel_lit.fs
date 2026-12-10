@@ -247,6 +247,9 @@ vec3 evalPointLight(vec3 p, vec3 n, vec3 lp, vec3 lc, float power, float radius)
 uniform sampler2D magmaNoiseTex; // E3 と同じ周期テクスチャを共有する。
 uniform vec4 waterShape; // 形状、符号、岸フォーム幅、水面移流の有無
 uniform vec4 waterTime;  // 二相移流位相、遠景の位相、滝の下降距離、正投影の水平面フットプリント
+uniform int waterRippleCount;
+uniform vec4 waterRippleCenterRadius[32]; // ワールド X/Y/Z と半径
+uniform float waterRippleAlpha[32];
 
 // srpg_terrain_builder.SRPG_PALETTE と procedural_lakeside_tiles の照明前 RGB。
 const vec3 riverRamp[4] = vec3[4](vec3(24, 72, 122), vec3(38, 114, 168),
@@ -463,6 +466,33 @@ vec3 waterDetail(bool lake, vec2 world)
     return mix(nearColor, waterBody(lake, world, foamColor, footprint), smoothstep(0.85, 1.65, footprint));
 }
 #endif
+
+float waterRippleAmount(bool lake, vec2 world)
+{
+    float amount = 0.0;
+#ifdef ENVFX_WATER_FAR
+    // 遠景シェーダーは岸距離場を省くため、岸形状では波紋を出さない。
+    if (int(waterShape.x) != 6) return 0.0;
+#endif
+#if !defined(ENVFX_WATER_DEEP) && !defined(ENVFX_WATER_FAR)
+    int shape = int(waterShape.x);
+    vec2 p = (floor(clamp(waterLocal.xz, vec2(-0.49999), vec2(0.49999)) * 24.0 + 1e-4) + 0.5) / 24.0;
+    float bank;
+    if (lake) bank = lakeBank(shape, p);
+    else riverField(shape, p, bank);
+    if (bank < 1.0/24.0) return 0.0;
+#endif
+    for (int i = 0; i < waterRippleCount; ++i)
+    {
+        vec4 ripple = waterRippleCenterRadius[i];
+        if (abs(fragPosition.y - ripple.y) > 0.015) continue;
+        float distanceToCenter = length(world - ripple.xz);
+        float width = max(0.035, fwidth(distanceToCenter) * 1.25);
+        float ring = 1.0 - smoothstep(width, width * 2.0, abs(distanceToCenter - ripple.w));
+        amount = max(amount, ring * waterRippleAlpha[i]);
+    }
+    return amount;
+}
 #endif
 
 void main()
@@ -497,6 +527,11 @@ void main()
 #else
     base.rgb = waterDetail(lake, fragPosition.xz) / 255.0;
 #endif
+    if (waterRippleCount > 0 && n.y > 0.7 && waterTime.z < 0.0)
+    {
+        float ripple = waterRippleAmount(lake, fragPosition.xz);
+        base.rgb = mix(base.rgb, vec3(0.65, 0.89, 1.0), ripple * 0.42);
+    }
     base.a = 1.0;
 #endif
     float ndotl = dot(n, lightDir);
