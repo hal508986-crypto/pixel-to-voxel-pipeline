@@ -73,3 +73,29 @@ def test_cost_scenes_have_the_expected_counts_and_classes():
         assert all(p[6] == "1" for p in units + chests)
     assert {c for _, c in sc.class_units("hero")} == {"hero"} and {c for _, c in sc.class_units("mass")} == {"mass"}
     assert len(sc.class_units("hero")) == 12 and len(sc.class_units("mass")) == 12
+
+
+def test_runner_labels_include_case_and_batch_so_batches_never_overwrite_each_other():
+    """指摘 2: バッチ（サイズの組・タイムスタンプ）の識別子が違えば、case・ortho・条件が同じでもラベルが衝突しない。"""
+    import run_envfx_e5bs_bench as rb
+
+    a = rb.abba_tag("field60", 7, "base,cull", None, "0101_000000")
+    b = rb.abba_tag("field60", 7, "base,cull", None, "0101_000100")
+    assert a != b and "field60" in a and "0101_000000" in a
+    # 同じ --tag を共有しても、case が違えば衝突しない（過去の cull タグの衝突の再現）
+    assert rb.abba_tag("units", 23, "base,cull", "cull", "X") != rb.abba_tag("field60", 23, "base,cull", "cull", "X")
+    r1 = rb.resolution_label("units", 16, 2048, 0, "1024_0101_000000")
+    r2 = rb.resolution_label("units", 16, 2048, 0, "1536_0101_000500")
+    assert r1 != r2 and "2048" in r1 and "units" in r1
+    assert rb.batch_id(1024) .startswith("1024_")
+
+
+def test_display_state_has_all_keys_and_sane_values_on_windows():
+    import envfx_display_state as ds
+
+    state = ds.capture()
+    assert set(state) == set(ds.KEYS)
+    if sys.platform == "win32":
+        assert state["display_hz"] and state["display_hz"] >= 1
+        assert state["display_width"] and state["display_height"]
+        assert state["idle_seconds"] is not None and state["idle_seconds"] >= 0

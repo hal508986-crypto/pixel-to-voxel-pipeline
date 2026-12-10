@@ -15,8 +15,10 @@
 import argparse
 import json
 import sys
+import time
 
 import envfx_bench_stats as stats
+import envfx_display_state as display
 import envfx_e5bs_scenes as units
 import run_envfx_e5b0_bench as b0
 import run_envfx_e5bo_bench as bo
@@ -53,6 +55,21 @@ def register_units_case():
             bp.GATE_SCENES.append(("units", ortho))
 
 
+def batch_id(*parts):
+    """バッチの識別子（サイズの組などの印 + 開始時刻）。ラベルに必ず入れて、バッチをまたいだ上書きを防ぐ。"""
+    stamp = time.strftime("%m%d_%H%M%S")
+    return "_".join([str(p) for p in parts] + [stamp])
+
+
+def abba_tag(case, ortho, pair, tag, batch):
+    """ABBA の出力ラベル。case とバッチの識別子を必ず含める（--tag を共有しても衝突しない）。"""
+    return f"{case}_{tag + '_' if tag else ''}o{ortho}_{pair.replace(',', '_')}_{batch}"
+
+
+def resolution_label(case, ortho, size, index, batch):
+    return f"{case}_o{ortho}_s{size}_{index}_b{batch}"
+
+
 def point_outputs(directory):
     bo.OUT = OUT
     bo.SCENES = OUT / "scenes"
@@ -82,7 +99,8 @@ def abba(args):
     case, ortho = args.case, args.ortho
     scene = b0.SCENE_DIR / f"{b0.SCENE_FILES[case]}.scene"
     target, rule = b0.camera_target(case, ortho)
-    tag = f"{args.tag or case}_o{ortho}_{args.pair.replace(',', '_')}"
+    tag = abba_tag(case, ortho, args.pair, args.tag, batch_id())
+    display_state_before = display.capture()
     if args.kind == "shadow":   # 影オプションの A/B。輪郭は両条件とも targets
         ab = ("--bench-shadow-ab", args.pair, "--bench-outline")
     else:                       # 輪郭モードの A/B（影は既定のまま）
@@ -110,6 +128,7 @@ def abba(args):
         entry[f"gpu_p95_{cond}"] = stats.frame_stats(values)["p95"]
         entry[f"gpu_mean_{cond}"] = sum(values) / len(values)
     b0.save_metadata(result)
+    entry["display_state"] = display_state_before
     bo.write_json(OUT / "abba" / f"{tag}.json", entry)
     t = entry["gpu_ms_p95"]["t_ci"]; tm = entry["gpu_ms_mean"]["t_ci"]
     print(tag, "gpu p95 A/B", round(entry["gpu_p95_A"], 2), round(entry["gpu_p95_B"], 2), "diff p95 t", [round(t["low"], 3), round(t["high"], 3)],
@@ -141,15 +160,16 @@ def resolution(args):
     out = OUT / "resolution"
     results = []
     order = []
+    batch = batch_id(args.size)
     for rep in range(args.repeat):
         sizes = [2048, args.size, args.size, 2048] if rep % 2 == 0 else [args.size, 2048, 2048, args.size]
         order += sizes
     for case, ortho in args.scenes:
         for i, size in enumerate(order):
-            label = f"{case}_o{ortho}_s{size}_{i}"
+            label = resolution_label(case, ortho, size, i, batch)
             one = b0.one_run(label, case, ortho, out, inflight=3, fps=0, frames=args.frames, outline=True, extra=("--shadow-size", size))
             results.append(dict(case=case, ortho=ortho, size=size, index=i, label=label, gate=one["gate"]))
-            bo.write_json(out / "summary.json", results)
+            bo.write_json(out / f"summary_{batch}.json", results)
 
 
 def cpu(args):
@@ -196,6 +216,8 @@ def main():
     p.add_argument("--scenes", nargs="*", type=lambda t: (t.split(":")[0], int(t.split(":")[1])),
                    default=[("units", 16), ("units", 23), ("field60", 23), ("combo", 16)])
     args = parser.parse_args()
+    if args.command != "scenes":   # 表示の状態（モード・前面ウィンドウ・無入力時間）を実行ごとに残す
+        bo.write_json(OUT / "meta" / f"display_{args.command}_{batch_id()}.json", display.capture())
     if args.exe:
         b0.VIEWER = args.exe
         bp.EXE["path"] = args.exe
