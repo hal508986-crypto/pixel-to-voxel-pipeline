@@ -216,13 +216,14 @@ def _add_tail(grid, anchor, length: float, radius: float, side: float = 0.0, han
 
 
 def _add_braid(grid, anchor, bottom: float, radius: float,
-               tag: np.ndarray | None = None, chain: int = 0) -> List[Tuple[float, float, float]]:
+               tag: np.ndarray | None = None, chain: int = 0, mirror: float = 1.0) -> List[Tuple[float, float, float]]:
+    """三つ編み。編み目は左右に 0.6 ずつ振る。mirror=-1 で振り方を左右反転（おさげの対）。"""
     ax, ay, az = anchor
     z = az
     k = 0
     line = []
     while z > bottom:
-        off = 0.6 if k % 2 == 0 else -0.6
+        off = (0.6 if k % 2 == 0 else -0.6) * mirror
         _stamp_sphere(grid, (ax + off, ay + 0.4, z), radius, M_HAIR, tag=tag, tag_val=chain)
         line.append((ax, ay + 0.4, z))
         z -= radius * 1.15
@@ -262,6 +263,65 @@ def _add_tufts(grid):
 def _add_ahoge(grid):
     for a, r in (((0, 0, 57), 0.8), ((0.6, 0.2, 58), 0.75), ((1.4, 0.6, 59), 0.7), ((2.2, 1.0, 59), 0.6)):
         _stamp_sphere(grid, _abs_anchor(a), r, M_HAIR)
+
+
+def _add_drill(grid, anchor, length: float, radius: float, side: float = 0.0, turns: float = 4.0,
+               tag: np.ndarray | None = None, chain: int = 0) -> List[Tuple[float, float, float]]:
+    """縦ロール。中心線のまわりにらせん状の房を巻き、芯を埋めて 1 本の巻き髪にする。中心線を返す。"""
+    ax, ay, az = anchor
+    steps = max(int(length * 4), 16)
+    line = []
+    for i in range(steps + 1):
+        t = i / steps
+        x = ax + side * 2.5 * t ** 0.7
+        y = ay + 1.5 * t
+        z = az - length * t
+        hr = radius * (1.0 - 0.35 * t)  # らせんの半径（毛先ほど細い）
+        a = turns * 2.0 * math.pi * t
+        if side < 0:
+            a = math.pi - a  # 左右で巻き方向を鏡写しにする
+        tube = max(radius * 0.62 * (1.0 - 0.3 * t), 0.9)
+        _stamp_sphere(grid, (x + hr * math.cos(a), y + hr * math.sin(a), z), tube, M_HAIR, tag=tag, tag_val=chain)
+        _stamp_sphere(grid, (x, y, z), max(hr * 0.7, 0.8), M_HAIR, tag=tag, tag_val=chain)
+        line.append((x, y, z))
+    _stamp_sphere(grid, (ax, ay, az + 0.3), radius * 0.7, M_ACC, overwrite=True, tag=tag, tag_val=0)
+    return line
+
+
+def _add_side_locks(grid, ex: dict) -> None:
+    """もみあげの前に垂れる触覚（顔まわりの毛束）。頭に固定。"""
+    x0 = float(ex.get("x", 8.6))
+    y0 = float(ex.get("y", -1.5))
+    top = float(ex.get("top", 47.0))
+    bottom = float(ex.get("bottom", 36.0))
+    r = float(ex.get("radius", 1.3))
+    for sgn in (1.0, -1.0):
+        pa = np.array(_abs_anchor([sgn * x0, y0, top]))
+        pb = np.array(_abs_anchor([sgn * (x0 + 0.6), y0 - 0.8, bottom]))
+        n = max(int((top - bottom) * 2), 6)
+        for i in range(n + 1):
+            t = i / n
+            _stamp_sphere(grid, tuple(pa + (pb - pa) * t), max(r * (1.0 - 0.35 * t), 0.8), M_HAIR)
+
+
+def _add_flip(grid, head: np.ndarray, bottoms: np.ndarray, amount: int) -> None:
+    """外ハネ。横髪・後ろ髪の下 2 段を外側（頭の中心から離れる向き）へ押し出す。"""
+    ix, iy, iz, dx, dy, _ = _block_coords()
+    zc = iz + 0.5
+    rel = zc - bottoms
+    sel = (grid > 0) & (rel >= 0) & (rel < 2.0)
+    for x, y, z in zip(*np.nonzero(sel)):
+        ddx, ddy = float(dx[x, y, z]), float(dy[x, y, z])
+        rho = math.hypot(ddx, ddy)
+        if rho < 1e-3:
+            continue
+        k = amount if rel[x, y, z] < 1.0 else max(amount - 1, 1)
+        for j in range(1, k + 1):
+            f = (rho + j) / rho
+            nx = CB + int(math.floor(ddx * f))
+            ny = CB + int(math.floor(ddy * f))
+            if 0 <= nx < grid.shape[0] and 0 <= ny < grid.shape[1] and grid[nx, ny, z] == 0:
+                grid[nx, ny, z] = M_HAIR
 
 
 # ---------------------------------------------------------------------------
@@ -448,6 +508,13 @@ def build_hair_layout(preset: dict, defaults: dict, head: np.ndarray, body: np.n
         if len(layers) > 1:
             grid[layers[1] & is_front & (zc >= edge + 1) & (zc < hl + 1)] = M_HAIR
 
+    # 外ハネ（横髪・後ろ髪の毛先を外へ）
+    flip = int(preset.get("flip", 0))
+    if flip > 0:
+        bottoms = np.where(is_side, float(sides["bottom"]),
+                           np.where(is_back, max(float(back["bottom"]), 37.0), np.inf)).astype(np.float32)
+        _add_flip(grid, head, bottoms, flip)
+
     # 肩より長い後ろ髪は、頭のいちばん張った所からまっすぐ落ちて背中に乗る形にする（頭の下の丸みに沿わせない）
     if float(back["bottom"]) < FALL_BACK_BELOW:
         _add_back_fall(grid, head, body, back)
@@ -478,6 +545,26 @@ def build_hair_layout(preset: dict, defaults: dict, head: np.ndarray, body: np.n
             c = new_chain("Hair_Braid")
             chains[c - 1]["line"] = _add_braid(grid, _abs_anchor(ex["anchor"]), float(ex["bottom"]), float(ex["radius"]),
                                                tag=tag, chain=c)
+        elif kind == "side_tail":
+            sgn = 1.0 if float(ex["anchor"][0]) >= 0 else -1.0
+            c = new_chain("Hair_Tail")
+            chains[c - 1]["line"] = _add_tail(grid, _abs_anchor(ex["anchor"]), float(ex["length"]), float(ex["radius"]),
+                                              side=sgn, tag=tag, chain=c)
+        elif kind == "twin_braids":
+            a = ex["anchor"]
+            for sgn, sfx in ((1, "L"), (-1, "R")):
+                c = new_chain(f"Hair_Braid_{sfx}")
+                chains[c - 1]["line"] = _add_braid(grid, _abs_anchor([sgn * abs(a[0]), a[1], a[2]]), float(ex["bottom"]),
+                                                   float(ex["radius"]), tag=tag, chain=c, mirror=float(sgn))
+        elif kind == "drills":
+            a = ex["anchor"]
+            for sgn, sfx in ((1, "L"), (-1, "R")):
+                c = new_chain(f"Hair_Drill_{sfx}")
+                chains[c - 1]["line"] = _add_drill(grid, _abs_anchor([sgn * abs(a[0]), a[1], a[2]]), float(ex["length"]),
+                                                   float(ex["radius"]), side=float(sgn), turns=float(ex.get("turns", 4.0)),
+                                                   tag=tag, chain=c)
+        elif kind == "side_locks":
+            _add_side_locks(grid, ex)
         elif kind == "spikes":
             _add_spikes(grid)
         elif kind == "tufts":

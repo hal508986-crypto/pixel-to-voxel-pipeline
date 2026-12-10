@@ -14,7 +14,8 @@ import numpy as np
 from scripts import build_hair_base3h_ref as hb
 
 ROOT = Path(__file__).resolve().parents[1]
-SWAY_STYLES = {"hair_ponytail", "hair_low_ponytail", "hair_twintails", "hair_braid"}
+# 揺れる房を作る追加パーツと、その房の本数
+SWAY_EXTRAS = {"ponytail": 1, "side_tail": 1, "braid": 1, "twintails": 2, "twin_braids": 2, "drills": 2}
 BASE_CLIPS = ["Idle", "Walk", "Dash", "Jump"]
 
 
@@ -43,6 +44,13 @@ def accessor_array(gltf, blob, idx):
     off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
     arr = np.frombuffer(blob, dtype=dtype, count=acc["count"] * ncomp, offset=off)
     return arr.reshape(acc["count"], ncomp) if ncomp > 1 else arr
+
+
+def sway_chain_count(preset) -> int:
+    return sum(SWAY_EXTRAS.get(ex["type"], 0) for ex in preset.get("extras", []))
+
+
+SWAY_STYLES = {p["id"] for p in hb.load_presets()["presets"] if sway_chain_count(p)}
 
 
 class HairBase3hRefTest(unittest.TestCase):
@@ -150,7 +158,8 @@ class HairBase3hRefTest(unittest.TestCase):
                 skin = gltf["skins"][0]
                 names = [gltf["nodes"][j]["name"] for j in skin["joints"]]
                 self.assertEqual(names[0], "Hair_Root")
-                self.assertEqual(len(names), 1 + 3 * (2 if hid == "hair_twintails" else 1))
+                preset = next(p for p in self.cfg["presets"] if p["id"] == hid)
+                self.assertEqual(len(names), 1 + hb.SWAY_SEGMENTS * sway_chain_count(preset))
                 prim = gltf["meshes"][0]["primitives"][0]
                 jnt = accessor_array(gltf, blob, prim["attributes"]["JOINTS_0"])
                 wgt = accessor_array(gltf, blob, prim["attributes"]["WEIGHTS_0"])
@@ -205,7 +214,9 @@ class HairBase3hRefTest(unittest.TestCase):
             if bb >= hb.FALL_BACK_BELOW:
                 continue
             with self.subTest(hair=p["id"]):
-                blk = self.blocks[p["id"]]
+                # 頭に固定された髪だけを見る（ハーフアップの小さな房など、揺れる房は外形に数えない）
+                grid, tag, _ = hb.build_hair_layout(p, self.cfg.get("defaults", {}), self.masks[0], self.masks[1])
+                blk = np.where(tag == 0, grid, 0)
                 for z in range(int(np.ceil(bb)) + 3, 47):
                     self.assertTrue(bool(np.any(blk[hb.CB, hb.CB:, z] > 0)), f"no back hair at bz={z}")
                 # 頭の下側の丸み（bz 37〜44）で、後ろ髪の外形が頭の後ろの張りから内側へ入らない

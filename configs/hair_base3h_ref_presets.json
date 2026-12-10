@@ -446,6 +446,252 @@
           "type": "spikes"
         }
       ]
+    },
+    {
+      "id": "hair_medium",
+      "label": "Medium Layered",
+      "label_ja": "ミディアム",
+      "tags": [
+        "medium"
+      ],
+      "top_volume": 2,
+      "bangs": {
+        "style": "straight",
+        "bottom": 45,
+        "jagged": true
+      },
+      "sides": {
+        "bottom": 39,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 32,
+        "volume": 1,
+        "flare": 0.5,
+        "jagged": true
+      },
+      "extras": [
+        {
+          "type": "side_locks",
+          "x": 8.6,
+          "y": -1.5,
+          "top": 47,
+          "bottom": 35,
+          "radius": 1.3
+        }
+      ]
+    },
+    {
+      "id": "hair_flip_bob",
+      "label": "Flipped Bob",
+      "label_ja": "外ハネボブ",
+      "tags": [
+        "medium"
+      ],
+      "top_volume": 2,
+      "bangs": {
+        "style": "split",
+        "bottom": 45,
+        "jagged": true
+      },
+      "sides": {
+        "bottom": 40,
+        "volume": 2
+      },
+      "back": {
+        "bottom": 38,
+        "volume": 2
+      },
+      "flip": 2
+    },
+    {
+      "id": "hair_side_tail",
+      "label": "Side Ponytail",
+      "label_ja": "サイドテール",
+      "tags": [
+        "tied",
+        "sway"
+      ],
+      "top_volume": 1,
+      "bangs": {
+        "style": "side_swept",
+        "bottom": 45,
+        "jagged": true
+      },
+      "sides": {
+        "bottom": 41,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 39,
+        "volume": 1
+      },
+      "extras": [
+        {
+          "type": "side_tail",
+          "anchor": [
+            8,
+            5,
+            47
+          ],
+          "length": 14,
+          "radius": 2.2
+        }
+      ],
+      "asymmetric": true
+    },
+    {
+      "id": "hair_half_up",
+      "label": "Half Up",
+      "label_ja": "ハーフアップ",
+      "tags": [
+        "long",
+        "tied",
+        "sway"
+      ],
+      "top_volume": 2,
+      "bangs": {
+        "style": "split",
+        "bottom": 45,
+        "jagged": true
+      },
+      "sides": {
+        "bottom": 35,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 26,
+        "volume": 1,
+        "flare": 0.5
+      },
+      "extras": [
+        {
+          "type": "ponytail",
+          "anchor": [
+            0,
+            10,
+            50
+          ],
+          "length": 8,
+          "radius": 1.7
+        }
+      ]
+    },
+    {
+      "id": "hair_twin_braids",
+      "label": "Twin Braids",
+      "label_ja": "三つ編みおさげ",
+      "tags": [
+        "tied",
+        "long",
+        "sway"
+      ],
+      "top_volume": 1,
+      "bangs": {
+        "style": "straight",
+        "bottom": 46,
+        "jagged": true
+      },
+      "sides": {
+        "bottom": 41,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 38,
+        "volume": 1
+      },
+      "extras": [
+        {
+          "type": "twin_braids",
+          "anchor": [
+            5,
+            8,
+            40
+          ],
+          "bottom": 25,
+          "radius": 1.6
+        }
+      ]
+    },
+    {
+      "id": "hair_mash",
+      "label": "Mushroom",
+      "label_ja": "マッシュ",
+      "tags": [
+        "short"
+      ],
+      "top_volume": 2,
+      "bangs": {
+        "style": "straight",
+        "bottom": 45,
+        "jagged": false
+      },
+      "sides": {
+        "bottom": 42,
+        "volume": 2,
+        "jagged": false
+      },
+      "back": {
+        "bottom": 39,
+        "volume": 2
+      }
+    },
+    {
+      "id": "hair_slick_back",
+      "label": "Slicked Back",
+      "label_ja": "オールバック",
+      "tags": [
+        "short"
+      ],
+      "top_volume": 2,
+      "bangs": {
+        "style": "none"
+      },
+      "sides": {
+        "bottom": 44,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 38,
+        "volume": 2
+      }
+    },
+    {
+      "id": "hair_drill_twintails",
+      "label": "Drill Twintails",
+      "label_ja": "縦ロールツイン",
+      "tags": [
+        "tied",
+        "long",
+        "sway"
+      ],
+      "top_volume": 1,
+      "bangs": {
+        "style": "straight",
+        "bottom": 46,
+        "jagged": false
+      },
+      "sides": {
+        "bottom": 42,
+        "volume": 1
+      },
+      "back": {
+        "bottom": 39,
+        "volume": 1
+      },
+      "extras": [
+        {
+          "type": "drills",
+          "anchor": [
+            9,
+            3,
+            49
+          ],
+          "length": 16,
+          "radius": 2.3,
+          "turns": 4
+        }
+      ]
     }
   ]
 }
