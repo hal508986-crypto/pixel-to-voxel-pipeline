@@ -52,6 +52,7 @@ static struct WindVerifyReport
         if (active) std::cout << "[WIND VERIFY] checked=" << checked << " failed=" << failed << std::endl;
     }
 } gWindVerify;
+static bool gWindRing = true;   // 風の VBO の輪番（--wind-ring 0 で 1 本の使い回し）
 
 struct LoadedAsset
 {
@@ -1791,6 +1792,8 @@ int main(int argc, char** argv)
             }
             cliShadowAb = true;
         }
+        else if (arg == "--wind-ring" && i + 1 < argc)
+            gWindRing = std::string_view(argv[++i]) != "0";   // 風の VBO を 3 本で輪番にするか（既定 ON。0 = 1 本の使い回し）
         else if (arg == "--wind-impl" && i + 1 < argc)
         {
             if (!envfx::ParseWindImpl(argv[++i], cliWindImpl) || cliWindImpl == envfx::WindImpl::Off)
@@ -3461,7 +3464,7 @@ int main(int argc, char** argv)
             }
             const auto uploadStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
             auto& buffer = mw.buffers[role];
-            buffer.Upload(&mw.scratch[0][0], static_cast<int>(mw.scratch.size()));
+            buffer.Upload(&mw.scratch[0][0], static_cast<int>(mw.scratch.size()), gWindRing);
             if (envfx::gCpuSections) envfx::gCpuSections->windUpload += envfx::ElapsedMs(uploadStart);
             return &buffer;
         };

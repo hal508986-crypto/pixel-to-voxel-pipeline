@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <array>
 #include <vector>
 
 // Persistent GPU instance-matrix VBO wrapper for OpenGL 3.3 / raylib 5.5.
@@ -131,67 +132,81 @@ class InstanceAttribBuffer
 {
 public:
     static constexpr unsigned int Location = 14;   // 10〜13 = 配置行列、15 = E6/E7 用に予約
+    static constexpr int RingSize = 3;             // 描画中の VBO を直接書き換えないための輪番（in-flight 最大 3 に合わせる）
 
     // data は count 個の vec4（float 4 つ）。更新の費用（GL へ渡す時間）は呼び出し側が計測する。
-    void Upload(const float* data, int count)
+    // ring = false なら 1 本の VBO を使い回す（E5b-1 の最初の実装。比較用）。
+    void Upload(const float* data, int count, bool ring = true)
     {
         count_ = count;
         if (count <= 0) return;
-        if (vboId_ == 0 || count > capacity_)
+        const int slots = ring ? RingSize : 1;
+        if (vbo_[0] == 0 || count > capacity_ || slots != slots_)
         {
             Unload();
+            slots_ = slots;
             capacity_ = std::max(count, 64);
             std::vector<float> zeros(static_cast<size_t>(capacity_) * 4, 0.0f);
             std::copy(data, data + static_cast<size_t>(count) * 4, zeros.begin());
-            vboId_ = rlLoadVertexBuffer(zeros.data(), capacity_ * 16, true);
+            for (int i = 0; i < slots_; ++i) vbo_[i] = rlLoadVertexBuffer(zeros.data(), capacity_ * 16, true);
             count_ = count;
+            current_ = 0;
             return;
         }
-        rlUpdateVertexBuffer(vboId_, data, count * 16, 0);
+        current_ = (current_ + 1) % slots_;
+        rlUpdateVertexBuffer(vbo_[current_], data, count * 16, 0);
     }
 
-    unsigned int VboId() const { return vboId_; }
+    unsigned int VboId() const { return vbo_[current_]; }
     int Count() const { return count_; }
     int Capacity() const { return capacity_; }
 
     void Unload()
     {
-        if (vboId_ > 0) rlUnloadVertexBuffer(vboId_);
-        vboId_ = 0;
+        for (auto& id : vbo_)
+        {
+            if (id > 0) rlUnloadVertexBuffer(id);
+            id = 0;
+        }
         capacity_ = 0;
         count_ = 0;
+        current_ = 0;
     }
 
     ~InstanceAttribBuffer() { Unload(); }
     InstanceAttribBuffer() = default;
     InstanceAttribBuffer(const InstanceAttribBuffer&) = delete;
     InstanceAttribBuffer& operator=(const InstanceAttribBuffer&) = delete;
-    InstanceAttribBuffer(InstanceAttribBuffer&& other) noexcept
-        : vboId_(other.vboId_), capacity_(other.capacity_), count_(other.count_)
-    {
-        other.vboId_ = 0;
-        other.capacity_ = 0;
-        other.count_ = 0;
-    }
+    InstanceAttribBuffer(InstanceAttribBuffer&& other) noexcept { Take(other); }
     InstanceAttribBuffer& operator=(InstanceAttribBuffer&& other) noexcept
     {
         if (this != &other)
         {
             Unload();
-            vboId_ = other.vboId_;
-            capacity_ = other.capacity_;
-            count_ = other.count_;
-            other.vboId_ = 0;
-            other.capacity_ = 0;
-            other.count_ = 0;
+            Take(other);
         }
         return *this;
     }
 
 private:
-    unsigned int vboId_ = 0;
+    void Take(InstanceAttribBuffer& other)
+    {
+        vbo_ = other.vbo_;
+        capacity_ = other.capacity_;
+        count_ = other.count_;
+        current_ = other.current_;
+        slots_ = other.slots_;
+        other.vbo_ = {};
+        other.capacity_ = 0;
+        other.count_ = 0;
+        other.current_ = 0;
+    }
+
+    std::array<unsigned int, RingSize> vbo_{};
     int capacity_ = 0;
     int count_ = 0;
+    int current_ = 0;
+    int slots_ = RingSize;
 };
 
 // Orthographic view-volume culler (lossless: conservative bounding sphere test vs ortho camera box).
