@@ -44,5 +44,7 @@ def test_cpp_suite_has_the_required_coverage():
     names = set(_cpp_names())
     required = {"ortho_never_culls_a_caster_whose_shadow_line_enters_the_view", "ortho_tall_caster_just_outside_whose_shadow_enters_is_needed",
                 "planes_low_caster_just_outside_is_not_needed", "shipped_default_enables_every_lossless_option_and_no_diagnostics",
-                "parse_diagnostic_toggles"}
+                "parse_diagnostic_toggles",
+                "ortho_never_culls_a_caster_whose_bounding_sphere_surface_shadow_enters_the_view",
+                "planes_never_culls_a_caster_whose_bounding_sphere_surface_shadow_enters_the_view"}
     assert required <= names, required - names

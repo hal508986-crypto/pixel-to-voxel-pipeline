@@ -44,8 +44,12 @@ inline V3 SweepEnd(const V3& c, const V3& lightDir, float groundY, float maxLen)
 }
 
 // 影が画面に映り得るなら true。false のときだけ、その物を影パスから外してよい。
-inline bool ShadowReachesView(const ViewVolume& view, const V3& center, float radius, const V3& lightDir, float groundY, float maxLen)
+// 球の表面の点の影は、中心の影の線から最大 r / L.y（光の方向に沿った射影の線形写像のノルム）までずれる。
+// 判定の半径はこの値にして、外接球の上で厳密に保守的にする（L.y が小さい・0 以下のときは常に「必要」）。
+inline bool ShadowReachesView(const ViewVolume& view, const V3& center, float rawRadius, const V3& lightDir, float groundY, float maxLen)
 {
+    if (!(lightDir.y > 1e-3f)) return true;
+    const float radius = rawRadius / lightDir.y;
     const V3 a = center, b = SweepEnd(center, lightDir, groundY, maxLen);
     if (view.kind == ViewVolume::Kind::Ortho) {
         const V3 da = Sub(a, view.origin), db = Sub(b, view.origin);

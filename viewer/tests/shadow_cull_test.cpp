@@ -106,6 +106,54 @@ int main()
         Report("ortho_random_sample_culls_some_and_keeps_some", needed > 0 && needed < total, std::to_string(needed) + "/" + std::to_string(total));
     }
 
+    // ---- 保守性（外接球の表面）: 球の表面の点が受け手の面へ落とす影が画面の範囲に入るなら、必ず「必要」と判定される。
+    // 影の点は球の中心の影の線から最大 r / L.y（= 線形写像のノルム）ずれ得るので、半径をそのまま使うと漏れる（光の仰角が約 49° のとき）。
+    {
+        const ViewVolume cam = TopOrtho();
+        uint32_t s = 777;
+        auto rnd = [&]() { s = s * 1664525u + 1013904223u; return (s >> 8) / float(1 << 24); };
+        const V3 light = [] { const float n = std::sqrt(kLight.x * kLight.x + kLight.y * kLight.y + kLight.z * kLight.z); return V3{kLight.x / n, kLight.y / n, kLight.z / n}; }();
+        int leaks = 0, trials = 0;
+        for (int i = 0; i < 6000; ++i) {
+            const float r = 0.5f + rnd() * 3.5f;
+            const float h = (i % 2) ? 0.25f : 0.0f;                       // 受け手の面の高さ（groundY = 0 以上）
+            const V3 c = {rnd() * 50 - 25, h + rnd() * 12, rnd() * 30 - 15};   // 中心は受け手の面より上
+            const bool answer = ShadowReachesView(cam, c, r, light, groundY, maxLen);
+            if (answer) continue;
+            ++trials;
+            for (int k = 0; k < 400; ++k) {
+                const float u = rnd() * 2 - 1, phi = rnd() * 6.2831853f, q = std::sqrt(1 - u * u);
+                const V3 p = {c.x + r * q * std::cos(phi), c.y + r * u, c.z + r * q * std::sin(phi)};
+                if (p.y < h) continue;                                      // 受け手の面より下の点は影を落とさない
+                const float t = (p.y - h) / light.y;
+                const V3 sh = {p.x - light.x * t, p.y - light.y * t, p.z - light.z * t};
+                if (std::fabs(sh.x) <= cam.halfW && std::fabs(sh.z) <= cam.halfH) { ++leaks; break; }
+            }
+        }
+        Report("ortho_never_culls_a_caster_whose_bounding_sphere_surface_shadow_enters_the_view", leaks == 0 && trials > 1000,
+               "leaks=" + std::to_string(leaks) + " culled=" + std::to_string(trials));
+        // 平面群でも同じ（箱 x∈[-10,10], z∈[-6,6]）
+        ViewVolume v;
+        v.kind = ViewVolume::Kind::Planes;
+        v.planes = {{{1, 0, 0, 10}, {-1, 0, 0, 10}, {0, 0, 1, 6}, {0, 0, -1, 6}, {0, 1, 0, 5}, {0, -1, 0, 100}}};
+        v.planeCount = 6;
+        int pLeaks = 0;
+        for (int i = 0; i < 6000; ++i) {
+            const float r = 0.5f + rnd() * 3.5f;
+            const V3 c = {rnd() * 50 - 25, rnd() * 12, rnd() * 30 - 15};
+            if (ShadowReachesView(v, c, r, light, groundY, maxLen)) continue;
+            for (int k = 0; k < 400; ++k) {
+                const float u = rnd() * 2 - 1, phi = rnd() * 6.2831853f, q = std::sqrt(1 - u * u);
+                const V3 p = {c.x + r * q * std::cos(phi), c.y + r * u, c.z + r * q * std::sin(phi)};
+                if (p.y < 0) continue;
+                const float t = p.y / light.y;
+                const V3 sh = {p.x - light.x * t, 0.0f, p.z - light.z * t};
+                if (std::fabs(sh.x) <= 10 && std::fabs(sh.z) <= 6) { ++pLeaks; break; }
+            }
+        }
+        Report("planes_never_culls_a_caster_whose_bounding_sphere_surface_shadow_enters_the_view", pLeaks == 0, "leaks=" + std::to_string(pLeaks));
+    }
+
     // ---- 影の最適化オプション（--shadow-opt / --bench-shadow-ab）: 画質を変えない最適化だけをここに置く
     {
         Options o;
