@@ -1659,6 +1659,7 @@ int main(int argc, char** argv)
     outline::Mode cliOutlineMode = outline::DefaultMode(); // E5b-O: --outline-mode targets|legacy|off（既定 targets）
     bool cliOutlineAb = false;                              // ベンチ専用: --bench-outline-ab A,B（ABBA の条件 A / B の輪郭モード）
     outline::Mode cliOutlineAbA = outline::Mode::Off, cliOutlineAbB = outline::Mode::Targets;
+    int cliShadowSize = 2048;                               // E5b-S: --shadow-size N（影の解像度。画質を変える。診断と比較用。既定 2048）
     shadowcull::Options cliShadowOpt = shadowcull::DefaultOptions(); // E5b-S: --shadow-opt none|all|cull（影の最適化。画質を変えないものだけ）
     bool cliShadowAb = false;                               // ベンチ専用: --bench-shadow-ab A,B（ABBA の条件 A / B の影オプション）
     shadowcull::Options cliShadowAbA, cliShadowAbB;
@@ -1746,6 +1747,7 @@ int main(int argc, char** argv)
             }
             cliOutlineAb = true;
         }
+        else if (arg == "--shadow-size" && i + 1 < argc) cliShadowSize = std::clamp(std::stoi(argv[++i]), 256, 4096);
         else if (arg == "--shadow-opt" && i + 1 < argc)
         {
             if (!shadowcull::ParseOptions(argv[++i], cliShadowOpt))
@@ -3733,7 +3735,7 @@ int main(int argc, char** argv)
 
         // Real-time 2048px Tracking Shadow Map + Unit-Focused Depth DoF + Scene Skill/Breath VFX
         ShadowMapTarget shadowMap;
-        shadowMap.Load(2048);
+        shadowMap.Load(cliShadowSize);
         DepthRenderTarget sceneRt;
         sceneRt.Load(screenW, screenH);
         SceneVfxController sceneVfx;

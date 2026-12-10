@@ -6,6 +6,7 @@
   python scripts/run_envfx_e5bs_bench.py gates --exe <exe> --dir gates_head   # 変更前の exe（基準）で測る
   python scripts/run_envfx_e5bs_bench.py abba --case units --ortho 7 --pair base,cull       # 影オプションのプロセス内 ABBA
   python scripts/run_envfx_e5bs_bench.py unitcost                    # ユニット 1 体あたりの影・主描画・輪郭の費用（級ごと）
+  python scripts/run_envfx_e5bs_bench.py resolution --size 1024      # 影の解像度（画質を変える案）の比較
   python scripts/run_envfx_e5bs_bench.py passes --tag base           # パス別の GPU 時間（影・主描画・ユニット・輪郭）を各シーンで
 
 計測条件: iGPU（quarter_viewer.exe）、1280×720、VSync OFF、dGPU 推論なし。結果は outputs/envfx/e5bs/ に保存する。
@@ -132,6 +133,43 @@ def unitcost(args):
                 bo.write_json(OUT / "unitcost.json", results)
 
 
+def resolution(args):
+    """影の解像度（画質を変える案）の比較。プロセス内では切り替えられないので、起動順を 2048, N, N, 2048, ... と交互にして、ドリフトを打ち消す。
+    各起動はゲート 1・2 のベンチ（輪郭 targets）。結果は outputs/envfx/e5bs/resolution/ に残す。"""
+    register_units_case()
+    scenes(args)
+    out = OUT / "resolution"
+    results = []
+    order = []
+    for rep in range(args.repeat):
+        sizes = [2048, args.size, args.size, 2048] if rep % 2 == 0 else [args.size, 2048, 2048, args.size]
+        order += sizes
+    for case, ortho in args.scenes:
+        for i, size in enumerate(order):
+            label = f"{case}_o{ortho}_s{size}_{i}"
+            one = b0.one_run(label, case, ortho, out, inflight=3, fps=0, frames=args.frames, outline=True, extra=("--shadow-size", size))
+            results.append(dict(case=case, ortho=ortho, size=size, index=i, label=label, gate=one["gate"]))
+            bo.write_json(out / "summary.json", results)
+
+
+def cpu(args):
+    """cpu_active を 2 条件（純 CPU = FPS 上限 0 + スピン待ち、製品設定）で。輪郭は targets（既定）。"""
+    register_units_case()
+    scenes(args)
+    out = []
+    configs = (("pure", 0, "spin"), ("product", 60, "block"))
+    for case, ortho in args.scenes:
+        for name, fps, wait in configs:
+            label = f"{case}_o{ortho}_{name}"
+            info, rows, target, validity = bp.run_scene_valid(case, ortho, label, OUT / "cpu", inflight=2, fps=fps, frames=args.frames,
+                                                              fence_wait=wait)
+            summary = bp.summarize_product(label, info, rows, fps, validity, case=case, ortho=ortho, condition=name)
+            summary["cpu_sections"] = {k: stats.frame_stats([float(r[f"cpu_{k}"]) for r in rows]) for k in stats.CPU_SECTIONS}
+            out.append(summary)
+            print(bp.line(summary), flush=True)
+            bo.write_json(OUT / "cpu" / "summary.json", out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--exe", help="検証用の quarter_viewer.exe")
@@ -150,6 +188,13 @@ def main():
     p = sub.add_parser("unitcost"); p.set_defaults(func=unitcost)
     p.add_argument("--orthos", nargs="*", type=int, default=[16, 23]); p.add_argument("--blocks", type=int, default=4)
     p.add_argument("--segment", type=int, default=400)
+    p = sub.add_parser("resolution"); p.set_defaults(func=resolution)
+    p.add_argument("--size", type=int, default=1024); p.add_argument("--repeat", type=int, default=2); p.add_argument("--frames", type=int, default=2000)
+    p.add_argument("--scenes", nargs="*", type=lambda t: (t.split(":")[0], int(t.split(":")[1])),
+                   default=[("units", 16), ("units", 23), ("field60", 23), ("combo", 16)])
+    p = sub.add_parser("cpu"); p.set_defaults(func=cpu); p.add_argument("--frames", type=int, default=1800)
+    p.add_argument("--scenes", nargs="*", type=lambda t: (t.split(":")[0], int(t.split(":")[1])),
+                   default=[("units", 16), ("units", 23), ("field60", 23), ("combo", 16)])
     args = parser.parse_args()
     if args.exe:
         b0.VIEWER = args.exe
