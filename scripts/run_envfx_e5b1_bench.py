@@ -12,9 +12,11 @@
 
 import argparse
 import sys
+import time
 
 import envfx_bench_stats as stats
 import envfx_display_state as display
+import envfx_pacing_stats as pace
 import run_envfx_e5b0_bench as b0
 import run_envfx_e5bo_bench as bo
 import run_envfx_e5bp_bench as bp
@@ -26,6 +28,14 @@ bs.OUT = OUT   # E5b-S のランナーの出力先を E5b-1 に付け替える�
 PAIRS = ("off,w1", "off,w2", "off,w3", "off,w4", "w1,w4")
 CPU_COLUMNS = ("cpu_windcalc", "cpu_windupload", "cpu_shadow", "cpu_main", "cpu_collect")
 PASS_COLUMNS = ("pass_vegetation_ms", "pass_shadow_ms", "pass_terrain_ms", "pass_units_ms", "pass_post_ms")
+
+
+def unique_batch():
+    return f"{bs.batch_id()}_{time.time_ns()}"
+
+
+def valid_gate1(budget, validity):
+    return pace.gate1(**budget) if validity["valid"] else None
 
 
 def register_stress_case():
@@ -50,14 +60,20 @@ def gate1_check(args):
     bs.register_units_case()
     bs.scenes(args)
     out = []
+    batch = unique_batch()
     for repeat in range(args.repeat):
         for impl in ("w1", "w4"):
-            label = f"{args.case}_o{args.ortho}_fxon_{impl}_r{repeat}_{bs.batch_id()}"
+            label = f"{args.case}_o{args.ortho}_fxon_{impl}_r{repeat}_{batch}"
             one = b0.one_run(label, args.case, args.ortho, OUT / "gate1_fxon", inflight=3, fps=0, frames=args.frames, envfx=True,
                              outline=True, extra=("--wind-impl", impl))
-            out.append(dict(impl=impl, repeat=repeat, label=label, gpu_p95=one["gpu"]["p95"], gpu_p99=one["gpu"]["p99"], period_p95=one["gpu_period"]["p95"], frames=args.frames))
+            rows = stats.load_trace(OUT / "gate1_fxon" / f"{label}.csv")
+            validity = pace.run_validity(rows, 0, one.get("vsync"))
+            budget = one["gate"]["gpu_budget"]
+            values = {key: budget[key] for key in ("gpu_p95", "gpu_p99", "period_p95", "period_p99")}
+            out.append(dict(impl=impl, repeat=repeat, label=label, **values, frames=args.frames,
+                            validity=validity, gate1=valid_gate1(values, validity)))
             print(label, "gpu p95/p99", round(one["gpu"]["p95"], 3), round(one["gpu"]["p99"], 3), flush=True)
-            bo.write_json(OUT / "gate1_fxon" / "summary.json", out)
+            bo.write_json(OUT / "gate1_fxon" / f"summary_{batch}.json", out)
 
 
 def abba(args):
@@ -69,7 +85,7 @@ def abba(args):
     case, ortho = args.case, args.ortho
     scene = b0.SCENE_DIR / f"{b0.SCENE_FILES[case]}.scene"
     target, rule = b0.camera_target(case, ortho)
-    tag = bs.abba_tag(case, ortho, args.pair, args.tag, bs.batch_id())
+    tag = bs.abba_tag(case, ortho, args.pair, args.tag, unique_batch())
     display_before = display.capture()
     result, rows = b0.run_viewer(scene, ortho, target, tag, OUT / "abba", envfx=True, inflight=args.inflight, warmup=args.warmup, frames=1,
                                  segment=args.segment,
@@ -82,6 +98,13 @@ def abba(args):
                  duration_s=sum(float(r["frame_ms"]) for r in kept) / 1000.0, abba_order=result["bench_config"]["abba_order"],
                  wind_impl_a=result["bench_config"]["wind_impl_a"], wind_impl_b=result["bench_config"]["wind_impl_b"],
                  wind_attribute_supported=result["bench_config"]["wind_attribute_supported"])
+    entry["validity"] = pace.run_validity(kept, 0, result.get("vsync", {}).get("swap_interval"))
+    entry["display_state"] = display_before
+    if not entry["validity"]["valid"]:
+        b0.save_metadata(result)
+        bo.write_json(OUT / "abba" / f"{tag}_summary.json", entry)
+        print(tag, "無効:", "; ".join(entry["validity"]["reasons"]), flush=True)
+        return entry
     for metric in ("gpu_ms", "frame_ms", *PASS_COLUMNS):
         for stat in ("p95", "mean"):
             diffs = stats.block_pair_diffs(rows, metric, stat)
@@ -99,7 +122,7 @@ def abba(args):
         entry[f"gpu_mean_{cond}"] = sum(values) / len(values)
     b0.save_metadata(result)
     entry["display_state"] = display_before
-    bo.write_json(OUT / "abba" / f"{tag}.json", entry)
+    bo.write_json(OUT / "abba" / f"{tag}_summary.json", entry)
     veg = entry["pass_vegetation_ms_p95"]["t_ci"]; gpu = entry["gpu_ms_p95"]["t_ci"]
     print(tag, "gpu p95 A/B", round(entry["gpu_p95_A"], 2), round(entry["gpu_p95_B"], 2), "| gpu diff t", [round(gpu["low"], 3), round(gpu["high"], 3)],
           "| veg diff t", [round(veg["low"], 3), round(veg["high"], 3)], flush=True)
@@ -118,10 +141,11 @@ def cpu(args):
     bs.register_units_case()
     bs.scenes(args)
     out = []
+    batch = unique_batch()
     for impl in args.impls:
         for case, ortho in args.scenes:
             for name, fps, wait in (("pure", 0, "spin"), ("product", 60, "block")):
-                label = f"{case}_o{ortho}_{name}_{impl}"
+                label = f"{case}_o{ortho}_{name}_{impl}_{batch}"
                 info, rows, target, validity = bp.run_scene_valid(case, ortho, label, OUT / "cpu_fx", inflight=2, fps=fps,
                                                                   frames=args.frames, fence_wait=wait, envfx=1,
                                                                   extra=("--wind-impl", impl))
@@ -133,7 +157,7 @@ def cpu(args):
                 cs = summary["cpu_sections"]
                 print(label, "windcalc p50/p95", round(cs["windcalc"]["p50"], 3), round(cs["windcalc"]["p95"], 3), "upload p50/p95",
                       round(cs["windupload"]["p50"], 3), round(cs["windupload"]["p95"], 3), "valid", validity["valid"], flush=True)
-                bo.write_json(OUT / "cpu_fx" / "summary.json", out)
+                bo.write_json(OUT / "cpu_fx" / f"summary_{batch}.json", out)
 
 
 def main():

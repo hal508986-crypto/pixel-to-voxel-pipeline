@@ -13,6 +13,76 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 
+def test_e5b1_gate_uses_period_and_rejects_invalid():
+    import run_envfx_e5b1_bench as bench
+
+    budget = dict(gpu_p95=14.8, gpu_p99=15.1, period_p95=15.61, period_p99=16.0)
+    assert bench.valid_gate1(budget, {"valid": True})["passed"] is False
+    assert bench.valid_gate1(budget, {"valid": False, "reasons": ["汚染"]}) is None
+
+
+def test_e5b1_gate_runner_records_invalid_and_official_verdict(tmp_path, monkeypatch):
+    import argparse
+    import json
+    import run_envfx_e5b1_bench as bench
+
+    monkeypatch.setattr(bench, "OUT", tmp_path)
+    monkeypatch.setattr(bench.bs, "register_units_case", lambda: None)
+    monkeypatch.setattr(bench.bs, "scenes", lambda args: None)
+    budget = dict(gpu_p95=14.8, gpu_p99=15.1, period_p95=15.61, period_p99=16.0)
+    one = dict(gate={"gpu_budget": budget}, gpu={"p95": 14.8, "p99": 15.1}, vsync=0)
+    monkeypatch.setattr(bench.b0, "one_run", lambda *a, **kw: one)
+    rows = iter([[dict(keep=1, frame_ms=14, gpu_ms=13, cpu_swap=0)],
+                 [dict(keep=1, frame_ms=30, gpu_ms=13, cpu_swap=10)]])
+    monkeypatch.setattr(bench.stats, "load_trace", lambda path: next(rows))
+    bench.gate1_check(argparse.Namespace(case="field60", ortho=23, repeat=1, frames=1))
+    result = json.loads(next((tmp_path / "gate1_fxon").glob("summary_*.json")).read_text(encoding="utf-8"))
+    assert result[0]["gate1"]["passed"] is False
+    assert result[1]["gate1"] is None and result[1]["validity"]["reasons"]
+
+
+def test_e5b1_cpu_repeated_runs_keep_raw_and_summary(tmp_path, monkeypatch):
+    import argparse
+    import run_envfx_e5b1_bench as bench
+
+    monkeypatch.setattr(bench, "OUT", tmp_path)
+    monkeypatch.setattr(bench.bs, "register_units_case", lambda: None)
+    monkeypatch.setattr(bench.bs, "scenes", lambda args: None)
+    def run(case, ortho, label, directory, **kwargs):
+        directory.mkdir(parents=True, exist_ok=True)
+        for suffix in (".csv", ".json"):
+            (directory / (label + suffix)).write_text(label, encoding="utf-8")
+        return {}, [{"cpu_windcalc": 0, "cpu_windupload": 0}], None, {"valid": True}
+    monkeypatch.setattr(bench.bp, "run_scene_valid", run)
+    monkeypatch.setattr(bench.bp, "summarize_product", lambda *a, **kw: {})
+    args = argparse.Namespace(impls=["w4"], scenes=[("field60", 23)], frames=1)
+    bench.cpu(args)
+    bench.cpu(args)
+    assert len(list((tmp_path / "cpu_fx").glob("*.csv"))) == 4
+    assert len(list((tmp_path / "cpu_fx").glob("summary_*.json"))) == 2
+
+
+def test_e5b1_abba_invalid_is_not_compared(tmp_path, monkeypatch):
+    import argparse
+    import run_envfx_e5b1_bench as bench
+
+    monkeypatch.setattr(bench, "OUT", tmp_path)
+    for name in ("register_units_case", "scenes", "point_outputs"):
+        monkeypatch.setattr(bench.bs, name, lambda *a: None)
+    monkeypatch.setattr(bench, "register_stress_case", lambda: None)
+    monkeypatch.setattr(bench.display, "capture", lambda: {})
+    monkeypatch.setattr(bench.b0, "camera_target", lambda *a: ((0, 0, 0), "fixed"))
+    monkeypatch.setattr(bench.b0, "save_metadata", lambda *a: None)
+    result = dict(draw_calls={}, triangles=0, shadow_triangles=0, vsync={"swap_interval": 0},
+                  bench_config=dict(abba_order="ABBA", wind_impl_a="w1", wind_impl_b="w4", wind_attribute_supported=True))
+    rows = [dict(block=0, keep=1, frame_ms=30, gpu_ms=10, cpu_swap=10)]
+    monkeypatch.setattr(bench.b0, "run_viewer", lambda *a, **kw: (result, rows))
+    args = argparse.Namespace(case="field60", ortho=23, pair="w1,w4", tag=None, inflight=3, warmup=1, segment=2, blocks=1, discard=0)
+    entry = bench.abba(args)
+    assert not entry["validity"]["valid"] and entry["validity"]["reasons"]
+    assert "gpu_ms_p95" not in entry
+
+
 def e5a_reference(point, leaf, rigidity, params, *, time, strength, yaw=0, direction=(1, 0),
                   origin=(0, 0), footprint=0, quality=1, radius=2, scale=1):
     """E5a の `foliage_offset` をそのまま写した凍結コピー（分割後の合成と比べる基準。編集しない）。"""

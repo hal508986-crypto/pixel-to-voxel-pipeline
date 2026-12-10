@@ -11,7 +11,12 @@
 
 namespace envfx {
 
-enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3, Water = 4, Waterfall = 5, Foliage = 6 };
+enum class EnvFxMaterialClass { Static = 0, EmissiveOre = 1, EmissiveCrystal = 2, Magma = 3, Water = 4, Waterfall = 5, Foliage = 6, Grass = 7 };
+
+struct GrassParams {
+    std::array<Vector3, 6> palette{};
+    size_t count = 0;
+};
 
 struct FoliageParams {
     std::array<float, 4> fix{};
@@ -41,6 +46,7 @@ struct Surface {
     EnvFxMaterialParams params;
     WaterParams water;
     FoliageParams foliage;
+    GrassParams grass;
     bool flatHorizontal = false; // ロード後にメッシュの頂点と法線から判定する。
 };
 
@@ -184,6 +190,7 @@ inline bool ReadWaterParams(const JsonVal& json, WaterParams& params) {
 
 inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std::string& material,
                          const EnvFxMaterialParams& params, const WaterParams& water, const FoliageParams& foliage,
+                         const GrassParams& grass,
                          std::vector<Surface>& dest) {
     const auto* meshes = glb.Get("meshes");
     const auto* nodes = glb.Get("nodes");
@@ -226,7 +233,11 @@ inline bool BindSurfaces(const JsonVal& glb, const JsonVal& bindings, const std:
             primitive.surface.kind = EnvFxMaterialClass::Foliage;
             primitive.surface.foliage = foliage;
         }
-        else primitive.surface.kind = EnvFxMaterialClass::EmissiveCrystal;
+        else if (semantic == "emissive_crystal") primitive.surface.kind = EnvFxMaterialClass::EmissiveCrystal;
+        else if (semantic == "grass") {
+            primitive.surface.kind = EnvFxMaterialClass::Grass;
+            primitive.surface.grass = grass;
+        } else return false;
         primitive.surface.params = params;
         primitive.surface.water = water;
         hasEffect = true;
@@ -261,6 +272,29 @@ inline bool ReadVector(const JsonVal* value, Vector3& out) {
         if (!axis.IsNumber() || !Finite(axis.num) || std::abs(axis.num) > std::numeric_limits<float>::max())
             return false;
     out = {float(value->arr[0].num), float(value->arr[1].num), float(value->arr[2].num)};
+    return true;
+}
+
+inline bool ReadGrassParams(const JsonVal& parameters, GrassParams& out) {
+    if (!parameters.IsObject() || parameters.obj.size() != 1) return false;
+    const auto* grass = parameters.Get("grass");
+    if (!grass || !grass->IsObject() || grass->obj.size() != 1) return false;
+    const auto* palette = grass->Get("palette");
+    if (!palette || !palette->IsArray() || palette->arr.size() < 2 || palette->arr.size() > 6) return false;
+    out.count = palette->arr.size();
+    for (size_t i = 0; i < out.count; ++i) {
+        const auto& color = palette->arr[i];
+        if (!color.IsArray() || color.arr.size() != 3) return false;
+        for (const auto& component : color.arr)
+            if (!component.IsNumber() || !Finite(component.num) || component.num < 0 || component.num > 255 ||
+                std::floor(component.num) != component.num) return false;
+        for (size_t j = 0; j < i; ++j)
+            if (color.arr[0].num == palette->arr[j].arr[0].num &&
+                color.arr[1].num == palette->arr[j].arr[1].num &&
+                color.arr[2].num == palette->arr[j].arr[2].num) return false;
+        out.palette[i] = {float(color.arr[0].num / 255.0), float(color.arr[1].num / 255.0),
+                          float(color.arr[2].num / 255.0)};
+    }
     return true;
 }
 
@@ -439,7 +473,7 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
     if (!version || !version->IsNumber() || !Finite(version->num) || version->num != 1.0) return "unsupported schema_version";
     const auto material = json.GetString("material_class");
     if (material != "static" && material != "emissive_ore" && material != "emissive_crystal" &&
-        material != "magma" && material != "water" && material != "foliage")
+        material != "magma" && material != "water" && material != "foliage" && material != "grass")
         return "unknown material_class";
     const auto* density = json.Get("voxel_density");
     const auto* bindings = json.Get("surface_bindings");
@@ -457,12 +491,14 @@ inline const char* ParseSidecar(const JsonVal& json, const JsonVal& glb, int ray
     EnvFxMaterialParams params;
     WaterParams water;
     FoliageParams foliage;
+    GrassParams grass;
     if (!parameters || (material == "water"
         ? density->num != 24 || !ReadWaterParams(*parameters, water)
         : material == "foliage" ? !ReadFoliageParams(*parameters, density->num, foliage)
+        : material == "grass" ? !ReadGrassParams(*parameters, grass)
         : !ReadParams(*parameters, params))) return "invalid material parameters";
     candidate.surfaces.resize(static_cast<size_t>(std::max(0, rayMeshCount)));
-    if (!BindSurfaces(glb, *bindings, material, params, water, foliage, candidate.surfaces))
+    if (!BindSurfaces(glb, *bindings, material, params, water, foliage, grass, candidate.surfaces))
         return "surface bindings do not match GLB primitives";
     if (!ReadAnchors(*anchors, glb, candidate.anchors) ||
         !ReadEvents(*events, glb, candidate, material == "water" && water.shape == WaterShape::Waterfall))
@@ -497,7 +533,7 @@ inline AssetSidecar LoadAssetSidecar(const Path& glb, const Path& root, int rayM
     if (!ReadGlbJson(glb, glbJson)) return warn("invalid GLB JSON");
     AssetSidecar result;
     const auto material = json.GetString("material_class");
-    if (!assetId.empty() && (json.GetString("asset_id") != assetId || (material != "water" && material != "foliage")))
+    if (!assetId.empty() && (json.GetString("asset_id") != assetId || (material != "water" && material != "foliage" && material != "grass")))
         return warn("incorrect environment asset variant");
     if (const auto* error = ParseSidecar(json, glbJson, rayMeshCount, result)) return warn(error);
     return result;

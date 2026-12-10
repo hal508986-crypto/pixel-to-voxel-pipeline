@@ -210,6 +210,8 @@ struct ShaderBundle
         int noise = -1, shape = -1, time = -1;
     };
     WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
+    Shader instancedStaticGrass{};
+    int grassPaletteLoc = -1, grassCountLoc = -1, grassWindLoc = -1;
     // E5b-1: 風の方式（W1〜W4）ごとの樹冠シェーダー。起動時に必要な方式だけ読み込む（windImplMask の bit = 方式番号）。
     std::array<envfx::FoliageShader, 5> foliageLitSet, foliageShadowSet, foliageMaskSet;
     envfx::WindImpl windImpl = envfx::WindImpl::W1;   // 今のフレームで使う方式（ベンチの A/B では条件ごとに切り替える）
@@ -459,6 +461,7 @@ struct ShaderBundle
                 instancedStaticWater.shader = loadFx("#define ENVFX_WATER 1\n", true);
                 instancedStaticWaterDeep.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_DEEP 1\n", true);
                 instancedStaticWaterFar.shader = loadFx("#define ENVFX_WATER 1\n#define ENVFX_WATER_FAR 1\n", true);
+                instancedStaticGrass = loadFx("#define ENVFX_GRASS 1\n");
             }
             for (int impl = 1; impl <= 4; ++impl)
             {
@@ -472,7 +475,7 @@ struct ShaderBundle
             if (vs) UnloadFileText(vs);
             if (fsText) UnloadFileText(fsText);
             std::vector<Shader> fxShaders{instancedStaticEnvfx, instancedStaticMagma.shader, instancedStaticMagmaFar.shader,
-                                          instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader};
+                                          instancedStaticWater.shader, instancedStaticWaterDeep.shader, instancedStaticWaterFar.shader, instancedStaticGrass};
             for (const auto& lit : foliageLitSet) if (lit.shader.id) fxShaders.push_back(lit.shader);
             for (auto& shader : fxShaders)
             {
@@ -500,6 +503,9 @@ struct ShaderBundle
                 magma->light = GetShaderLocation(magma->shader, "magmaLight");
             }
             instancedStaticMagma.cutoffs = GetShaderLocation(instancedStaticMagma.shader, "magmaCutoffs");
+            grassPaletteLoc = GetShaderLocation(instancedStaticGrass, "grassPalette");
+            grassCountLoc = GetShaderLocation(instancedStaticGrass, "grassCount");
+            grassWindLoc = GetShaderLocation(instancedStaticGrass, "grassWind");
             for (auto* water : {&instancedStaticWater, &instancedStaticWaterDeep, &instancedStaticWaterFar})
             {
                 water->noise = GetShaderLocation(water->shader, "magmaNoiseTex");
@@ -793,6 +799,7 @@ struct ShaderBundle
         if (instancedStaticWater.shader.id > 0) UnloadShader(instancedStaticWater.shader);
         if (instancedStaticWaterDeep.shader.id > 0) UnloadShader(instancedStaticWaterDeep.shader);
         if (instancedStaticWaterFar.shader.id > 0) UnloadShader(instancedStaticWaterFar.shader);
+        if (instancedStaticGrass.id > 0) UnloadShader(instancedStaticGrass);
         for (auto& set : {&foliageLitSet, &foliageShadowSet, &foliageMaskSet})
             for (auto& shader : *set) shader.Unload();
         windSampler.Unload();
@@ -3114,12 +3121,14 @@ int main(int argc, char** argv)
         bool sceneHasEnvfx = false;
         bool sceneUsesFlowNoise = false;
         bool sceneHasFoliage = false;
+        bool sceneHasGrass = false;
         std::unordered_map<const envfx::Surface*, envfx::FoliageBuckets> foliageBuckets;
         const auto prepareSurfaces = [&](std::vector<envfx::Surface>& surfaces, LoadedAsset& asset) {
             const auto& model = asset.model;
             for (size_t i = 0; i < surfaces.size(); ++i)
             {
                 auto& surface = surfaces[i];
+                sceneHasGrass |= surface.kind == envfx::EnvFxMaterialClass::Grass;
                 if (surface.kind == envfx::EnvFxMaterialClass::Foliage)
                 {
                     if (!envfx::PrepareFoliage(model.meshes[i], surface.foliage))
@@ -3374,10 +3383,12 @@ int main(int argc, char** argv)
         for (auto& sb : staticBatches)
         {
             sb.fullBuf.UploadFloat16(sb.allPacked, false);
-            if (sb.foliage)
+            if (sb.foliage && (windImplMask & (1u << static_cast<int>(envfx::WindImpl::W4))))
             {
                 sb.meshWind.resize(static_cast<size_t>(sb.asset->model.meshCount));
-                for (auto& mw : sb.meshWind) mw.set.Resize(sb.allPacked.size());
+                for (size_t m = 0; m < sb.meshWind.size(); ++m)
+                    if (m < sb.surfaces->size() && (*sb.surfaces)[m].kind == envfx::EnvFxMaterialClass::Foliage)
+                        sb.meshWind[m].set.Resize(sb.allPacked.size());
             }
         }
 
@@ -3402,12 +3413,14 @@ int main(int argc, char** argv)
         float windSpeed = envOptions.windSpeed;
         envfx::WindFrame wind;
         const auto prepareWind = [&](const Camera3D& eye, double time, bool enabled = true) {
-            if (sceneHasFoliage)
+            if (sceneHasFoliage || sceneHasGrass)
             {
                 wind.Set(eye, float(std::max(1, GetRenderHeight())), time,
                     enabled && shaders.envfxLive ? windSpeed : 0.0f, envOptions.windYaw, envQuality);
-                for (auto& sb : staticBatches)
-                    for (auto& mw : sb.meshWind) mw.set.NewFrame();   // 風データは 1 フレーム 1 回だけ、必要になった木の分だけ計算する
+                if (enabled && shaders.envfxLive && windSpeed > 0.0f && shaders.windImpl == envfx::WindImpl::W4)
+                    for (auto& sb : staticBatches)
+                        if (sb.foliage)
+                            for (auto& mw : sb.meshWind) mw.set.NewFrame();
             }
         };
         const auto activeFoliage = [&](const envfx::Surface* surface) {
@@ -3567,9 +3580,10 @@ int main(int argc, char** argv)
                     (sb.foliage && activeCam.projection == CAMERA_ORTHOGRAPHIC ? &foliageFrustum : nullptr);
                 if (batchFrustum != nullptr)
                 {
+                    const bool gatherWind = sb.foliage && shaders.envfxLive && wind.motion[2] > 0.0f && shaders.windImpl == envfx::WindImpl::W4;
                     const auto cullStart = envfx::gCpuSections ? envfx::Clock::now() : envfx::Clock::time_point{};
                     sb.visibleScratch.clear();
-                    sb.visibleIdx.clear();
+                    if (gatherWind) sb.visibleIdx.clear();
                     if (sb.visibleScratch.capacity() < sb.allPacked.size())
                     {
                         sb.visibleScratch.reserve(sb.allPacked.size());
@@ -3579,7 +3593,7 @@ int main(int argc, char** argv)
                         if (batchFrustum->IntersectsSphere(sb.centers[k], sb.radii[k]))
                         {
                             sb.visibleScratch.push_back(sb.allPacked[k]);
-                            sb.visibleIdx.push_back(k);
+                            if (gatherWind) sb.visibleIdx.push_back(k);
                         }
                     }
                     drawCount = static_cast<int>(sb.visibleScratch.size());
@@ -3607,6 +3621,8 @@ int main(int argc, char** argv)
                         (surface->kind == envfx::EnvFxMaterialClass::Foliage && !foliage))) surface = nullptr;
                     const bool magma = surface && surface->kind == envfx::EnvFxMaterialClass::Magma;
                     const bool water = surface && envfx::IsWater(surface->kind);
+                    const bool grass = surface && surface->kind == envfx::EnvFxMaterialClass::Grass && wind.motion[2] > 0.0f;
+                    if (surface && surface->kind == envfx::EnvFxMaterialClass::Grass && !grass) surface = nullptr;
                     // GLSL の縮退点 1.65 より余裕を持たせ、切替点の浮動小数点誤差を吸収する。
                     const bool magmaFar = magma && surface->flatHorizontal && flatPixelSize * surface->params.p1[2] >= 1.70f;
                     const auto& magmaShader = magmaFar ? shaders.instancedStaticMagmaFar : shaders.instancedStaticMagma;
@@ -3615,7 +3631,7 @@ int main(int argc, char** argv)
                     const auto& waterShader = waterFar ? shaders.instancedStaticWaterFar :
                         waterDeep ? shaders.instancedStaticWaterDeep : shaders.instancedStaticWater;
                     const Shader& shader = foliage ? shaders.FoliageLit().shader : magma ? magmaShader.shader :
-                        water ? waterShader.shader :
+                        water ? waterShader.shader : grass ? shaders.instancedStaticGrass :
                         surface ? shaders.instancedStaticEnvfx : shaders.instancedStatic;
                     if (pass.shader != &shader)
                     {
@@ -3624,6 +3640,7 @@ int main(int argc, char** argv)
                         if (foliage) beginWind(pass, shaders.FoliageLit());
                         else pass.Begin(shader);
                         if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
+                        else if (grass) SetShaderValue(shader, shaders.grassWindLoc, wind.motion.data(), SHADER_UNIFORM_VEC4);
                         else if (surface && !foliage) shaders.SetEnvfxFrame(activeCam, static_cast<float>(time));
                     }
                     if (surface && surface != currentSurface)
@@ -3632,6 +3649,12 @@ int main(int argc, char** argv)
                         {
                             shaders.FoliageLit().Surface(surface->foliage);
                             if (shaders.windImpl == envfx::WindImpl::W3) shaders.FoliageLit().SetConst(windConstFor(surface->foliage));
+                        }
+                        else if (grass)
+                        {
+                            const int count = static_cast<int>(surface->grass.count);
+                            SetShaderValue(shader, shaders.grassCountLoc, &count, SHADER_UNIFORM_INT);
+                            SetShaderValueV(shader, shaders.grassPaletteLoc, surface->grass.palette.data(), SHADER_UNIFORM_VEC3, count);
                         }
                         else if (magma) shaders.SetMagmaSurface(magmaShader, *surface, envQuality, time);
                         else if (water)
@@ -3964,8 +3987,9 @@ int main(int argc, char** argv)
                 const int totalInBatch = static_cast<int>(sb.allPacked.size());
                 if (totalInBatch <= 0) continue;
 
+                const bool gatherWind = sb.foliage && shaders.envfxLive && wind.motion[2] > 0.0f && shaders.windImpl == envfx::WindImpl::W4;
                 sb.visibleScratch.clear();
-                sb.visibleIdx.clear();
+                if (gatherWind) sb.visibleIdx.clear();
                 if (sb.visibleScratch.capacity() < sb.allPacked.size()) sb.visibleScratch.reserve(sb.allPacked.size());
                 const bool sweep = shadowOpts.cull && shadowViewValid;
                 shadowStats.staticTotal += totalInBatch;
@@ -3975,7 +3999,7 @@ int main(int argc, char** argv)
                     ++shadowStats.staticInLightBox;
                     if (sweep && !shadowSweepNeeded(sb.centers[k], sb.radii[k])) continue;
                     sb.visibleScratch.push_back(sb.allPacked[k]);
-                    sb.visibleIdx.push_back(k);
+                    if (gatherWind) sb.visibleIdx.push_back(k);
                 }
                 int drawCount = static_cast<int>(sb.visibleScratch.size());
                 if (drawCount <= 0) continue;
@@ -5579,7 +5603,7 @@ int main(int argc, char** argv)
                     if (outlineModeNow == outline::Mode::Legacy && anyOutlineFlag) ensureOutlineLegacy();
                 }
                 if (IsKeyPressed(KEY_X) && envOptions.enabled && sceneHasEnvfx) { envfxLive = !envfxLive; shaders.SetEnvfxEnabled(envfxLive); }
-                if (sceneHasFoliage && IsKeyPressed(KEY_Y))
+                if ((sceneHasFoliage || sceneHasGrass) && IsKeyPressed(KEY_Y))
                     windSpeed = windSpeed <= 0 ? 4.0f : windSpeed < 8.0f ? 8.0f : 0.0f;
 
                 const double envTime = hasEffects ? (legacyDt ? GetTime() - envClockBase : simClock.DisplayTime()) : 0.0;
@@ -6050,7 +6074,7 @@ int main(int argc, char** argv)
                 DrawText("1: Oni 1x3 | 2: Oni 3x3 | 3: Oni 5x5 | 4: Oni 9x9 | Space: One-Shot+Attack | V: Toggle VFX | B: Next VFX | U: Uncap FPS", 22, 70, 14, { 255, 200, 140, 255 });
                 DrawText("WASD/Arrows: Move (+Shift Dash) | L-Drag/Q,E: Look/Orbit | Wheel: Zoom | P: Quarter/TPS/FPS | Tab: Switch Hero | O: Chest | R: Reset", 22, 94, 14, { 180, 200, 225, 255 });
                 if (sceneHasEnvfx && !envOptions.noHud)
-                    DrawText(sceneHasFoliage
+                    DrawText((sceneHasFoliage || sceneHasGrass)
                         ? TextFormat("EnvFX [X]: %s | Wind [Y]: %s (%.1f m/s)", envfxLive ? "ON" : "OFF",
                                      !envfxLive || windSpeed == 0 ? "Calm" : windSpeed >= 8 ? "Strong" : "Normal",
                                      envfxLive ? windSpeed : 0.0f)

@@ -28,7 +28,8 @@
         "emissive_crystal",
         "magma",
         "water",
-        "foliage"
+        "foliage",
+        "grass"
       ]
     },
     "voxel_density": {
@@ -101,6 +102,12 @@
         "wave_amp_m": {"type": "number", "minimum": 0, "maximum": 0, "default": 0},
         "shore_foam_width_m": {"type": "number", "minimum": 0, "maximum": 0.25, "default": 0.08},
         "flow_sign": {"type": "integer", "enum": [-1, 1], "default": 1},
+        "grass": {
+          "type": "object", "additionalProperties": false, "required": ["palette"],
+          "properties": {"palette": {"type": "array", "minItems": 2, "maxItems": 6,
+            "uniqueItems": true, "items": {"type": "array", "minItems": 3, "maxItems": 3,
+              "items": {"type": "integer", "minimum": 0, "maximum": 255}}}}
+        },
         "foliage": {
           "type": "object",
           "additionalProperties": false,
@@ -156,7 +163,8 @@
               "solid_bank",
               "water_surface",
               "waterfall_surface",
-              "foliage"
+              "foliage",
+              "grass"
             ]
           },
           "mesh": {
@@ -353,6 +361,17 @@
     }
   },
   "allOf": [
+    {
+      "if": {"properties": {"material_class": {"const": "grass"}}},
+      "then": {"properties": {
+        "parameters": {"required": ["grass"], "propertyNames": {"const": "grass"}},
+        "surface_bindings": {
+          "contains": {"properties": {"semantic": {"const": "grass"}}},
+          "items": {"properties": {"semantic": {"enum": ["solid_rock", "grass"]}}}
+        }
+      }},
+      "else": {"properties": {"parameters": {"properties": {"grass": false}}}}
+    },
     {
       "if": {"properties": {"material_class": {"const": "foliage"}}},
       "then": {"properties": {

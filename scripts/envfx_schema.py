@@ -221,6 +221,14 @@ def validate_envfx_sidecar(data, glb_path=None):
         raise ValueError("invalid foliage parameters")
     if material != "foliage" and "foliage" in parameters:
         raise ValueError("foliage parameters require the foliage material")
+    if material == "grass":
+        if parameters.keys() != {"grass"}:
+            raise ValueError("invalid grass parameters")
+        palette = parameters["grass"]["palette"]
+        if len({tuple(color) for color in palette}) != len(palette):
+            raise ValueError("grass palette colors must be unique")
+    elif "grass" in parameters:
+        raise ValueError("grass parameters require the grass material")
     waterfall = parameters.get("water_shape") == "river_waterfall"
     allowed = {effect, "solid_bank" if material == "water" else "solid_rock"}
     if waterfall:

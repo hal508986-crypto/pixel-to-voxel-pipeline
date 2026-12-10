@@ -26,6 +26,24 @@ uniform sampler2D shadowMap;
 uniform float shadowTexelSize;
 uniform int caveMood;
 
+#ifdef ENVFX_GRASS
+uniform vec3 grassPalette[6];
+uniform int grassCount;
+uniform vec4 grassWind;
+
+vec3 grassColor(vec3 original)
+{
+    float phase = dot(fragPosition.xz, grassWind.xy) * 2.4 - grassWind.w;
+    float detail = 1.0 - smoothstep(0.8, 1.6, fwidth(phase));
+    float wave = sin(phase) * min(grassWind.z, 1.0) * detail;
+    int shift = wave > 0.25 ? 1 : (wave < -0.25 ? -1 : 0);
+    for (int i = 0; i < grassCount; ++i)
+        if (all(lessThan(abs(original - grassPalette[i]), vec3(0.5 / 255.0))))
+            return grassPalette[clamp(i + shift, 0, grassCount - 1)];
+    return original;
+}
+#endif
+
 #ifdef ENVFX
 uniform int envfxEnabled;
 uniform int envfxMaterialClass;
@@ -450,6 +468,9 @@ vec3 waterDetail(bool lake, vec2 world)
 void main()
 {
     vec4 texel = texture(texture0, fragTexCoord);
+#ifdef ENVFX_GRASS
+    texel.rgb = grassColor(texel.rgb);
+#endif
     vec4 base = texel * colDiffuse * fragColor;
     if (base.a < 0.05) discard;
 

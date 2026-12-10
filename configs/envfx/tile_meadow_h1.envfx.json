@@ -1,0 +1,1 @@
+{"schema_version":1,"asset_id":"tile_meadow_h1","material_class":"grass","voxel_density":24,"parameters":{"grass":{"palette":[[92,136,72],[130,172,88],[170,204,114]]}},"surface_bindings":[{"mesh":0,"primitive":0,"semantic":"grass"}],"anchors":[],"events":[]}

@@ -1,0 +1,1 @@
+{"schema_version":1,"asset_id":"tile_grass_flowers","material_class":"grass","voxel_density":24,"parameters":{"grass":{"palette":[[54,104,72],[78,138,86],[114,174,102]]}},"surface_bindings":[{"mesh":0,"primitive":0,"semantic":"grass"}],"anchors":[],"events":[]}
