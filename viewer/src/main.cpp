@@ -212,7 +212,7 @@ struct ShaderBundle
     WaterShader instancedStaticWater, instancedStaticWaterDeep, instancedStaticWaterFar;
     // E5b-1: 風の方式（W1〜W4）ごとの樹冠シェーダー。起動時に必要な方式だけ読み込む（windImplMask の bit = 方式番号）。
     std::array<envfx::FoliageShader, 5> foliageLitSet, foliageShadowSet, foliageMaskSet;
-    envfx::WindImpl windImpl = envfx::WindImpl::W4;   // 今のフレームで使う方式（ベンチの A/B では条件ごとに切り替える）
+    envfx::WindImpl windImpl = envfx::WindImpl::W1;   // 今のフレームで使う方式（ベンチの A/B では条件ごとに切り替える）
     envfx::FoliageShader& FoliageLit() { return foliageLitSet[static_cast<size_t>(windImpl)]; }
     envfx::FoliageShader& FoliageShadow() { return foliageShadowSet[static_cast<size_t>(windImpl)]; }
     envfx::FoliageShader& FoliageMask() { return foliageMaskSet[static_cast<size_t>(windImpl)]; }
@@ -381,7 +381,7 @@ struct ShaderBundle
     int cachedCel = -1;
     int cachedShadow = -1;
 
-    bool Load(const fs::path& shaderDir, bool envfxEnabled, bool lowWind, unsigned windImplMask = 1u << 4)
+    bool Load(const fs::path& shaderDir, bool envfxEnabled, bool lowWind, unsigned windImplMask = 1u << 1)
     {
         std::string litVs = (shaderDir / "voxel_lit.vs").string();
         std::string instVs = (shaderDir / "voxel_instanced.vs").string();
@@ -1686,7 +1686,7 @@ int main(int argc, char** argv)
     bool cliShadowAb = false;                               // ベンチ専用: --bench-shadow-ab A,B（ABBA の条件 A / B の影オプション）
     shadowcull::Options cliShadowAbA, cliShadowAbB;
     // E5b-1: 風の方式。--wind-impl w1|w2|w3|w4（既定 w4 = CPU 計算 + インスタンス属性）、ベンチの A/B は --bench-wind-impl-ab A,B（off = FX OFF の W0）。
-    envfx::WindImpl cliWindImpl = envfx::WindImpl::W4;
+    envfx::WindImpl cliWindImpl = envfx::WindImpl::W1;   // 既定は E5a（W1）。W4 は GPU が重いので opt-in（--wind-impl w4）
     bool cliWindImplAb = false;
     envfx::WindImpl cliWindImplAbA = envfx::WindImpl::Off, cliWindImplAbB = envfx::WindImpl::W4;
     bool cliWindVerify = false;                             // 行列と風データの対応を、実際に詰め直した配列で毎フレーム照合する（検証用）

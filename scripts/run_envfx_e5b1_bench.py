@@ -28,9 +28,42 @@ CPU_COLUMNS = ("cpu_windcalc", "cpu_windupload", "cpu_shadow", "cpu_main", "cpu_
 PASS_COLUMNS = ("pass_vegetation_ms", "pass_shadow_ms", "pass_terrain_ms", "pass_units_ms", "pass_post_ms")
 
 
+def register_stress_case():
+    """木 900 本の近接シーン（ストレス試験。合否に使わない）を計測基盤に足す。"""
+    b0.SCENE_FILES["trees900"] = "foliage_900"
+    b0.BOUNDS["trees900"] = (0, 31, 0, 31)
+    original = b0.camera_target
+    if getattr(original, "_e5b1", False):
+        return
+
+    def camera_target(case, ortho):
+        if case == "trees900":
+            return (15.95, 0.7, 15.95), "fixed: centre of the 900-tree grid"
+        return original(case, ortho)
+
+    camera_target._e5b1 = True
+    b0.camera_target = camera_target
+
+
+def gate1_check(args):
+    """FX ON のゲート 1 の確認（in-flight 3・上限なし・輪郭 targets）。方式ごとに交互に 2 回ずつ。"""
+    bs.register_units_case()
+    bs.scenes(args)
+    out = []
+    for repeat in range(args.repeat):
+        for impl in ("w1", "w4"):
+            label = f"{args.case}_o{args.ortho}_fxon_{impl}_r{repeat}_{bs.batch_id()}"
+            one = b0.one_run(label, args.case, args.ortho, OUT / "gate1_fxon", inflight=3, fps=0, frames=args.frames, envfx=True,
+                             outline=True, extra=("--wind-impl", impl))
+            out.append(dict(impl=impl, repeat=repeat, label=label, gpu_p95=one["gpu"]["p95"], gpu_p99=one["gpu"]["p99"], period_p95=one["gpu_period"]["p95"], frames=args.frames))
+            print(label, "gpu p95/p99", round(one["gpu"]["p95"], 3), round(one["gpu"]["p99"], 3), flush=True)
+            bo.write_json(OUT / "gate1_fxon" / "summary.json", out)
+
+
 def abba(args):
     """風の方式のプロセス内 ABBA（A = pair の前、B = 後）。影・輪郭・DoF は実プレイ相当（full_fx、輪郭 targets）。"""
     bs.register_units_case()
+    register_stress_case()
     bs.scenes(args)
     bs.point_outputs("abba")
     case, ortho = args.case, args.ortho
@@ -38,7 +71,7 @@ def abba(args):
     target, rule = b0.camera_target(case, ortho)
     tag = bs.abba_tag(case, ortho, args.pair, args.tag, bs.batch_id())
     display_before = display.capture()
-    result, rows = b0.run_viewer(scene, ortho, target, tag, OUT / "abba", envfx=True, inflight=3, warmup=args.warmup, frames=1,
+    result, rows = b0.run_viewer(scene, ortho, target, tag, OUT / "abba", envfx=True, inflight=args.inflight, warmup=args.warmup, frames=1,
                                  segment=args.segment,
                                  extra=("--bench-abba", args.blocks, "--bench-discard", args.discard, "--bench-wind-impl-ab", args.pair,
                                         "--bench-outline"))
@@ -76,7 +109,7 @@ def abba(args):
 def matrix(args):
     for pair in args.pairs:
         ns = argparse.Namespace(case=args.case, ortho=args.ortho, tag=args.tag, pair=pair, blocks=args.blocks, segment=args.segment,
-                                discard=args.discard, warmup=args.warmup)
+                                discard=args.discard, warmup=args.warmup, inflight=args.inflight)
         abba(ns)
 
 
@@ -111,8 +144,11 @@ def main():
         p.add_argument("--case", default="field60"); p.add_argument("--ortho", type=int, default=23); p.add_argument("--tag")
         p.add_argument("--blocks", type=int, default=10); p.add_argument("--segment", type=int, default=600)
         p.add_argument("--discard", type=int, default=60); p.add_argument("--warmup", type=int, default=120)
+        p.add_argument("--inflight", type=int, default=3)
     p = sub.add_parser("abba"); p.set_defaults(func=abba); common(p); p.add_argument("--pair", default="off,w4")
     p = sub.add_parser("matrix"); p.set_defaults(func=matrix); common(p); p.add_argument("--pairs", nargs="*", default=list(PAIRS))
+    p = sub.add_parser("gate1"); p.set_defaults(func=gate1_check); p.add_argument("--case", default="field60")
+    p.add_argument("--ortho", type=int, default=23); p.add_argument("--repeat", type=int, default=2); p.add_argument("--frames", type=int, default=3000)
     p = sub.add_parser("gates"); p.set_defaults(func=bs.gates)
     p.add_argument("--repeat", type=int, default=1); p.add_argument("--frames", type=int, default=3000)
     p.add_argument("--only", nargs="*"); p.add_argument("--skip-product", action="store_true")

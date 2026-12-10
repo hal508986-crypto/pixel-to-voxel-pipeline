@@ -123,7 +123,7 @@ struct FoliageShader {
     int motion = -1, travel = -1, eye = -1, lod = -1, fix = -1, shape = -1, crown = -1, pivots = -1, noise = -1, windConst = -1;
 
     // impl: 1〜4（WindImpl）。GLSL へ ENVFX_WIND_IMPL として渡す（envfx_foliage.glsl の冒頭を参照）。
-    Shader Load(const Path& vertexPath, const Path& fragmentPath, bool low, int impl = 4) {
+    Shader Load(const Path& vertexPath, const Path& fragmentPath, bool low, int impl = 1) {
         const auto read = [](const Path& path) {
             std::ifstream file(path, std::ios::binary);
             return std::string(std::istreambuf_iterator<char>(file), {});
