@@ -134,6 +134,7 @@ Root
 
 - **土台にするもの**: 骨格 `configs/voxel_base3h_ref_skeleton.json`（ピボット・ボーン名・ソケット）、アニメーション `configs/voxel_base3h_ref_animations.json`（4 クリップ）、ビルダーの `BONES` / `OPTIONAL_SOCKETS` / `build_body_voxels()`（体幹・頭・脚のボクセル）/ `build_arm_local_voxels(side)`（腕）/ `export_glb()`（スキン付き GLB 出力）。いずれも `scripts/build_voxel_base3h_ref.py` から import できる。
 - **付けるもの**: 髪・衣装・マント・武装は素体パーツと同じ座標系（グリッド `96×96×114`、`70 vox/m`）で別ボクセルとして作り、親ボーンを決めて同じ剛体スキニング（`WEIGHTS_0 = [1,0,0,0]`）で載せる。取り付け基準は上記ソケット（髪 `Ponytail`、マント `Cape`、右手武器 `Weapon_R`、左手盾・弓 `Offhand_L`）。
+- **武器 7 種（剣・槍・斧・弓と矢・杖・魔導書・短剣）と追加の剣 4 本（日本刀・ショーテル・レイピア・七支刀）**: `scripts/build_weapons_base3h_ref.py` が上記ソケットを原点にした GLB を作る。取り付けの向きと目印は [weapons-base3h-ref.md](weapons-base3h-ref.md)。
 - **武器・盾は素体から分離する**（AGENTS.md Step 1 の上位ルール）。3D 化用の 4 面図は武器を外した素体とし、武器・盾は単体のスプライト／ボクセルで別に作ってソケットへ付ける。素体の腕・手と武器を癒着させない。
 - **守る契約**: 全高は `70 vox/m` を変えない。ボーン境界をまたぐ三角形を作らない（`cross_bone_merged_triangles == 0`）。剛体のみ（`non_rigid_vertices == 0`）。揺れ物（`Ponytail` / `Cape`）は体幹ピークより数フレーム遅らせる（`docs/voxel-asset-guideline.md` §8）。最後に Khronos 0/0・`audit_animation.py`・`quarter_viewer.exe` の目視（AGENTS.md Step 5〜6）を通す。
 - **未整備（約束しない）**: 素体へ衣装レイヤーを合成する共通 API、攻撃系クリップ、複数体格プロファイル、本素体用の C++ ビューワー専用設定。必要になった時点で別タスクとして設計する。
