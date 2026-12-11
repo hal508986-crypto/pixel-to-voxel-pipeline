@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "description": "voxel_base3h_ref 素体に持たせる武器パーツの一覧。形はビルダー（scripts/build_weapons_base3h_ref.py）の kind ごとの関数で作り、ここの params で寸法を変える。寸法の単位は vox（70 vox/m）。",
+  "vox_per_meter": 70.0,
+  "weapons": [
+    {
+      "id": "weapon_sword",
+      "name_ja": "片手剣",
+      "kind": "sword",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"blade_len": 38, "blade_w": 6, "guard_w": 14}
+    },
+    {
+      "id": "weapon_spear",
+      "name_ja": "槍",
+      "kind": "spear",
+      "socket": "Weapon_R",
+      "hands": "two",
+      "weapon_style": "spear_thrust",
+      "params": {"butt": 30, "shaft": 62, "head_len": 18, "head_w": 6, "grip_sub": 22}
+    },
+    {
+      "id": "weapon_axe",
+      "name_ja": "斧",
+      "kind": "axe",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"haft": 48, "head_h": 18, "head_drop": 14, "grip_sub": 14}
+    },
+    {
+      "id": "weapon_bow",
+      "name_ja": "弓",
+      "kind": "bow",
+      "socket": "Offhand_L",
+      "hands": "bow",
+      "weapon_style": "bow_shoot",
+      "companion": "weapon_arrow",
+      "params": {"limb_reach": 36, "brace": 8}
+    },
+    {
+      "id": "weapon_arrow",
+      "name_ja": "矢",
+      "kind": "arrow",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "bow_shoot",
+      "companion_of": "weapon_bow",
+      "params": {"shaft": 40}
+    },
+    {
+      "id": "weapon_staff",
+      "name_ja": "杖",
+      "kind": "staff",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "staff_cast",
+      "params": {"butt": 36, "shaft": 54, "ring_r": 7, "grip_sub": 16}
+    },
+    {
+      "id": "weapon_tome",
+      "name_ja": "魔導書",
+      "kind": "tome",
+      "socket": "Offhand_L",
+      "hands": "one",
+      "weapon_style": "staff_cast",
+      "params": {"book_h": 18, "book_w": 14, "book_t": 6}
+    },
+    {
+      "id": "weapon_dagger",
+      "name_ja": "短剣",
+      "kind": "dagger",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"blade_len": 16, "blade_w": 4, "guard_w": 8}
+    }
+  ]
+}
