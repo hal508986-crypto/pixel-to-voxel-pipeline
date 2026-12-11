@@ -1,0 +1,41 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "round1_candC",
+  "scores": {
+    "sense_of_speed": 8.6,
+    "forward_lean": 8.1,
+    "head_stability": 7.1,
+    "push_off": 7.5,
+    "knee_ankle": 6.8,
+    "upper_body_coupling": 7.6,
+    "stance_and_flight": 8.0,
+    "timing_contrast": 7.7,
+    "stylized_appeal": 8.4,
+    "readability": 8.4,
+    "world_motion_feel": 8.6,
+    "game_practicality": 6.8
+  },
+  "overall_score": 7.8,
+  "pass": true,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, BUT 2 Shin snaps of 33.79 deg/frame at f0->f1 and f7->f8, and Pelvis|Forearm_L:4, Pelvis|Forearm_R:4 self-collision)"
+  },
+  "strengths": [
+    "Strongest sense of speed (1.9973 m/s belt speed, 14f = 0.583s) and most heroic stylized RPG dash silhouette.",
+    "Best Quarter-view arm and leg readability: wide -70 to +60 deg arm swing clears the torso cleanly in Quarter view.",
+    "Controlled vertical bounce (com_dY=2.842 vox, head_y_range=3.871 vox) despite the fast 14f cadence."
+  ],
+  "issues": [
+    "2 Shin angular velocity snaps (33.79 deg/frame in 1 frame on Shin_R@f0->f1 and Shin_L@f7->f8) cause a visible micro-pop on Contact-to-Down.",
+    "Self-collision on backswing: Pelvis|Forearm_L (4 cells) and Pelvis|Forearm_R (4 cells).",
+    "Higher head wobble (4.49 deg roll, 4.12 deg yaw) and lateral CoM sway (2.649 vox) at 14f speed reduce long-loop comfort."
+  ],
+  "actionable_recommendations": [
+    "Adopt Candidate B's 16f (0.667s) cadence or smooth the f0->f1 Contact-to-Down transition to eliminate the 33.79 deg/frame Shin snaps.",
+    "Add +3 deg shoulder splay on backswing to clear Pelvis|Forearm self-collision (0 cells).",
+    "Dampen head roll/yaw and lateral CoM sway for sustained gameplay comfort."
+  ]
+}

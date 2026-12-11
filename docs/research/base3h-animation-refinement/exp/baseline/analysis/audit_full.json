@@ -1,0 +1,456 @@
+{
+  "glb": "exp/baseline/voxel_base3h_ref.glb",
+  "khronos": {
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "pass": true
+  },
+  "structural_invariance": {
+    "pass": true,
+    "errors": [],
+    "joints": 16,
+    "primitives": 15,
+    "non_rigid_vertices": 0,
+    "clips": {
+      "Idle": true,
+      "Walk": true,
+      "Dash": true,
+      "Jump": false
+    }
+  },
+  "audit_animation": {
+    "errors": 3,
+    "warnings": 2,
+    "infos": 1,
+    "pass": false,
+    "findings": [
+      {
+        "clip": "Jump",
+        "metric": "foot_slip",
+        "bone_or_pair": "Foot_L",
+        "time_s": 0.25,
+        "frame": 6.0,
+        "observed": 6.1746,
+        "threshold": 3.0,
+        "unit": "vox",
+        "severity": "error",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Jump --vox-per-meter 70",
+        "observed_vox": 6.1746,
+        "observed_m": 0.088209,
+        "observed_h_ratio": 0.05513,
+        "max_speed_m_per_s": 1.0221,
+        "contact_range": [
+          0,
+          7
+        ]
+      },
+      {
+        "clip": "Jump",
+        "metric": "foot_slip",
+        "bone_or_pair": "Foot_R",
+        "time_s": 0.25,
+        "frame": 6.0,
+        "observed": 6.1746,
+        "threshold": 3.0,
+        "unit": "vox",
+        "severity": "error",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Jump --vox-per-meter 70",
+        "observed_vox": 6.1746,
+        "observed_m": 0.088209,
+        "observed_h_ratio": 0.05513,
+        "max_speed_m_per_s": 0.8228,
+        "contact_range": [
+          0,
+          7
+        ]
+      },
+      {
+        "clip": "Jump",
+        "metric": "foot_slip",
+        "bone_or_pair": "Foot_R",
+        "time_s": 1.16667,
+        "frame": 28.0,
+        "observed": 3.2277,
+        "threshold": 3.0,
+        "unit": "vox",
+        "severity": "error",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Jump --vox-per-meter 70",
+        "observed_vox": 3.2277,
+        "observed_m": 0.04611,
+        "observed_h_ratio": 0.028819,
+        "max_speed_m_per_s": 0.6632,
+        "contact_range": [
+          21,
+          28
+        ]
+      },
+      {
+        "clip": "Idle",
+        "metric": "foot_slip",
+        "bone_or_pair": "Foot_L",
+        "time_s": 1.0,
+        "frame": 24.0,
+        "observed": 1.2883,
+        "threshold": 1.0,
+        "unit": "vox",
+        "severity": "warning",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Idle --vox-per-meter 70",
+        "observed_vox": 1.2883,
+        "observed_m": 0.018405,
+        "observed_h_ratio": 0.011503,
+        "max_speed_m_per_s": 0.0276,
+        "contact_range": [
+          0,
+          48
+        ]
+      },
+      {
+        "clip": "Jump",
+        "metric": "foot_slip",
+        "bone_or_pair": "Foot_L",
+        "time_s": 0.91667,
+        "frame": 22.0,
+        "observed": 2.6782,
+        "threshold": 1.0,
+        "unit": "vox",
+        "severity": "warning",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Jump --vox-per-meter 70",
+        "observed_vox": 2.6782,
+        "observed_m": 0.03826,
+        "observed_h_ratio": 0.023912,
+        "max_speed_m_per_s": 0.9182,
+        "contact_range": [
+          21,
+          28
+        ]
+      },
+      {
+        "clip": "Idle",
+        "metric": "hold_drift",
+        "bone_or_pair": "auto_hold",
+        "time_s": 1.0,
+        "frame": 24.0,
+        "observed": 6.0542,
+        "threshold": 3.0,
+        "unit": "deg",
+        "severity": "info",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Idle --vox-per-meter 70",
+        "hold_range": [
+          0,
+          48
+        ],
+        "detail": "1°/frame 未満の静止区間で累積ドリフト"
+      }
+    ],
+    "per_clip_stats": {
+      "Idle": {
+        "frames": 48,
+        "duration_s": 2.0,
+        "loop": true,
+        "samples_grid": 49,
+        "samples_extra": 3,
+        "lowest_foot_y_vox": -0.0,
+        "max_lowest_foot_y_vox": 0.0,
+        "lowest_foot_y_vox_dense": -0.0,
+        "lowest_body_y_vox": -0.0,
+        "max_world_rot_deg_per_frame": 0.458,
+        "fastest_bone": "Head@f24",
+        "max_world_rot_deg_per_s": 10.98,
+        "snaps": [],
+        "loop_seam": {
+          "endpoint_convention": "closed",
+          "endpoint_gap_deg": 0.0,
+          "median_step_deg": 0.362,
+          "pose_gap_deg": 0.0,
+          "pos_gap_vox": 0.0,
+          "velocity_jump_deg_per_frame": 0.061,
+          "velocity_jump_bone": "Forearm_R"
+        },
+        "max_bone_length_drift_vox": 0.0,
+        "bone_length_drift_allowed_tr": {
+          "Root->Pelvis": 0.419,
+          "Pelvis->Spine": 0.0,
+          "Pelvis->Thigh_L": 0.0,
+          "Pelvis->Thigh_R": 0.0
+        },
+        "max_weapon_body_overlap_cells": 0,
+        "max_weapon_body_overlap_cells_dense": 0,
+        "self_collision_pairs": {},
+        "foot_slip": [
+          {
+            "bone": "Foot_L",
+            "range": [
+              0,
+              48
+            ],
+            "max_disp_vox": 1.288,
+            "max_speed_m_per_s": 0.0276
+          },
+          {
+            "bone": "Foot_R",
+            "range": [
+              0,
+              48
+            ],
+            "max_disp_vox": 0.624,
+            "max_speed_m_per_s": 0.0133
+          }
+        ],
+        "holds": [
+          {
+            "range": [
+              0,
+              48
+            ],
+            "explicit": false,
+            "max_drift_deg": 6.054
+          }
+        ]
+      },
+      "Walk": {
+        "frames": 24,
+        "duration_s": 1.0,
+        "loop": true,
+        "samples_grid": 25,
+        "samples_extra": 3,
+        "lowest_foot_y_vox": -0.0,
+        "max_lowest_foot_y_vox": 0.0,
+        "lowest_foot_y_vox_dense": -0.111,
+        "lowest_body_y_vox": -0.111,
+        "max_world_rot_deg_per_frame": 12.246,
+        "fastest_bone": "Foot_L@f9",
+        "max_world_rot_deg_per_s": 293.92,
+        "snaps": [],
+        "loop_seam": {
+          "endpoint_convention": "closed",
+          "endpoint_gap_deg": 0.0,
+          "median_step_deg": 9.189,
+          "pose_gap_deg": 0.0,
+          "pos_gap_vox": 0.0,
+          "velocity_jump_deg_per_frame": 8.802,
+          "velocity_jump_bone": "Foot_L"
+        },
+        "max_bone_length_drift_vox": 0.0,
+        "bone_length_drift_allowed_tr": {
+          "Root->Pelvis": 3.773,
+          "Pelvis->Spine": 0.0,
+          "Pelvis->Thigh_L": 0.0,
+          "Pelvis->Thigh_R": 0.0
+        },
+        "max_weapon_body_overlap_cells": 0,
+        "max_weapon_body_overlap_cells_dense": 0,
+        "self_collision_pairs": {},
+        "holds": []
+      },
+      "Dash": {
+        "frames": 16,
+        "duration_s": 0.666667,
+        "loop": true,
+        "samples_grid": 17,
+        "samples_extra": 24,
+        "lowest_foot_y_vox": -0.0,
+        "max_lowest_foot_y_vox": 2.039,
+        "lowest_foot_y_vox_dense": -0.133,
+        "lowest_body_y_vox": -0.133,
+        "max_world_rot_deg_per_frame": 23.63,
+        "fastest_bone": "Foot_R@f3",
+        "max_world_rot_deg_per_s": 567.22,
+        "snaps": [],
+        "loop_seam": {
+          "endpoint_convention": "closed",
+          "endpoint_gap_deg": 0.0,
+          "median_step_deg": 20.503,
+          "pose_gap_deg": 0.0,
+          "pos_gap_vox": 0.0,
+          "velocity_jump_deg_per_frame": 18.902,
+          "velocity_jump_bone": "Foot_R"
+        },
+        "max_bone_length_drift_vox": 0.0,
+        "bone_length_drift_allowed_tr": {
+          "Root->Pelvis": 3.233,
+          "Pelvis->Spine": 0.0,
+          "Pelvis->Thigh_L": 0.0,
+          "Pelvis->Thigh_R": 0.0
+        },
+        "max_weapon_body_overlap_cells": 0,
+        "max_weapon_body_overlap_cells_dense": 0,
+        "self_collision_pairs": {},
+        "holds": []
+      },
+      "Jump": {
+        "frames": 28,
+        "duration_s": 1.166667,
+        "loop": false,
+        "samples_grid": 29,
+        "samples_extra": 21,
+        "lowest_foot_y_vox": -0.0,
+        "max_lowest_foot_y_vox": 9.607,
+        "lowest_foot_y_vox_dense": -0.0,
+        "lowest_body_y_vox": -0.0,
+        "max_world_rot_deg_per_frame": 49.447,
+        "fastest_bone": "Forearm_L@f7",
+        "max_world_rot_deg_per_s": 1186.79,
+        "snaps": [
+          {
+            "start_frame": 6,
+            "end_frame": 8,
+            "frames": 2,
+            "bone": "Forearm_L",
+            "total_deg": 86.54
+          },
+          {
+            "start_frame": 20,
+            "end_frame": 22,
+            "frames": 2,
+            "bone": "Forearm_L",
+            "total_deg": 83.1
+          }
+        ],
+        "max_bone_length_drift_vox": 0.0,
+        "bone_length_drift_allowed_tr": {
+          "Root->Pelvis": 14.0,
+          "Pelvis->Spine": 0.0,
+          "Pelvis->Thigh_L": 0.0,
+          "Pelvis->Thigh_R": 0.0
+        },
+        "max_weapon_body_overlap_cells": 0,
+        "max_weapon_body_overlap_cells_dense": 0,
+        "self_collision_pairs": {},
+        "foot_slip": [
+          {
+            "bone": "Foot_L",
+            "range": [
+              0,
+              7
+            ],
+            "max_disp_vox": 6.175,
+            "max_speed_m_per_s": 1.0221
+          },
+          {
+            "bone": "Foot_L",
+            "range": [
+              21,
+              28
+            ],
+            "max_disp_vox": 2.678,
+            "max_speed_m_per_s": 0.9182
+          },
+          {
+            "bone": "Foot_R",
+            "range": [
+              0,
+              7
+            ],
+            "max_disp_vox": 6.175,
+            "max_speed_m_per_s": 0.8228
+          },
+          {
+            "bone": "Foot_R",
+            "range": [
+              21,
+              28
+            ],
+            "max_disp_vox": 3.228,
+            "max_speed_m_per_s": 0.6632
+          }
+        ],
+        "holds": []
+      }
+    }
+  },
+  "physics_summary": {
+    "Idle": {
+      "frames": 48,
+      "both_airborne_frames": 0,
+      "double_support_frames": 49,
+      "com_range_vox_xyz": [
+        0.237,
+        0.337,
+        1.783
+      ],
+      "pelvis_range_vox_xyz": [
+        0.0,
+        0.281,
+        0.0
+      ],
+      "belt_and_slip": {
+        "max_stationary_slip_vox": 1.5093
+      },
+      "max_ang_vel_deg_f": 0.458
+    },
+    "Walk": {
+      "frames": 24,
+      "both_airborne_frames": 0,
+      "double_support_frames": 4,
+      "com_range_vox_xyz": [
+        1.503,
+        2.821,
+        0.508
+      ],
+      "pelvis_range_vox_xyz": [
+        0.0,
+        2.609,
+        0.0
+      ],
+      "belt_and_slip": {
+        "stance_step_count": 26,
+        "estimated_belt_speed_m_s": -0.2826,
+        "estimated_belt_speed_vox_per_frame": -0.8242,
+        "stride_length_m": 0.2826,
+        "stride_length_vox": 19.78,
+        "mean_step_slip_vox": 2.6638,
+        "max_step_slip_vox": 5.5728,
+        "max_cumulative_belt_slip_vox": 23.9126,
+        "foot_z_range_vox": 31.48
+      },
+      "max_ang_vel_deg_f": 12.246
+    },
+    "Dash": {
+      "frames": 16,
+      "both_airborne_frames": 4,
+      "double_support_frames": 0,
+      "com_range_vox_xyz": [
+        2.098,
+        3.437,
+        0.618
+      ],
+      "pelvis_range_vox_xyz": [
+        0.0,
+        4.266,
+        0.0
+      ],
+      "belt_and_slip": {
+        "stance_step_count": 10,
+        "estimated_belt_speed_m_s": 1.6291,
+        "estimated_belt_speed_vox_per_frame": 4.7516,
+        "stride_length_m": 1.0861,
+        "stride_length_vox": 76.03,
+        "mean_step_slip_vox": 6.2914,
+        "max_step_slip_vox": 12.1686,
+        "max_cumulative_belt_slip_vox": 20.3583,
+        "foot_z_range_vox": 38.6
+      },
+      "max_ang_vel_deg_f": 23.63
+    },
+    "Jump": {
+      "frames": 28,
+      "both_airborne_frames": 13,
+      "double_support_frames": 16,
+      "com_range_vox_xyz": [
+        0.0,
+        18.757,
+        11.965
+      ],
+      "pelvis_range_vox_xyz": [
+        0.0,
+        14.334,
+        0.0
+      ],
+      "belt_and_slip": {
+        "max_stationary_slip_vox": 8.2672
+      },
+      "max_ang_vel_deg_f": 49.447
+    }
+  }
+}

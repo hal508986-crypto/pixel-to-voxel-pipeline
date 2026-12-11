@@ -1,0 +1,190 @@
+{
+  "evaluator": "Agent B (Independent)",
+  "candidate": "Round3",
+  "rubric_version": "fixed-v1",
+  "blind_ab_test": {
+    "Idle": {
+      "winner": "Model_B",
+      "reason": "Model_Bはf34の膝屈曲が自然で腰の落ちすぎがなく、呼吸のリズムと頭部の追従がより軽やか。Model_Aはf34付近でやや腰が落ちすぎて見える。"
+    },
+    "Walk": {
+      "winner": "Model_A",
+      "reason": "両者とも基本フォームは良好だが、Model_Aの方が遊脚の足上げ高さ（クリアランス）とContact時の伸びやかな歩幅の視認性が高い。Model_Bは足上げがやや浅く見える。"
+    },
+    "Dash": {
+      "winner": "Model_A",
+      "reason": "Model_Aはf5/f14の後方ヒールキックが高く跳ね上がり、強い前傾と滞空時間のメリハリがありダッシュの迫力が上。Model_Bはキックが浅くなり少し大人しい。"
+    },
+    "Jump": {
+      "winner": "Model_B",
+      "reason": "Model_Bはf12/f16の空中頂点で片腕を上げ・反対腕を肘引きする明確な非対称ヒロイックポーズと体幹ひねりを実現しており、立体感とシルエットの魅力で明確に上回る。"
+    }
+  },
+  "blind_ctrl_test": {
+    "Idle": {
+      "winner": "Model_V",
+      "reason": "Model_Vは呼吸による上下・前後揺れ、微細な非対称スタンス、自然な肘屈曲が明確に視認できる。Model_Uは直立不動のAポーズに近く生気に乏しい。"
+    },
+    "Walk": {
+      "winner": "Model_V",
+      "reason": "Model_Vは歩幅が広くヒールストライク〜トゥオフのシルエットが明快で腕振りも自然。Model_Uは小股で腰が引け、腕も外開き気味。"
+    },
+    "Dash": {
+      "winner": "Model_V",
+      "reason": "Model_Vは歩幅・前傾・腕の前後振りが力強く全力疾走として読める。Model_Uは歩幅が狭く脚が骨盤下に縮こまった小走りに見える。"
+    },
+    "Jump": {
+      "winner": "Model_V",
+      "reason": "Model_Vは空中f12/f16で非対称ヒロイックポーズと体幹ひねりがあり立体感が豊か。Model_Uは両腕完全対称のバンザイY字で硬い。"
+    }
+  },
+  "clips": {
+    "Idle": {
+      "scores": {
+        "naturalness": 8.4,
+        "pose_appeal": 8.0,
+        "com_shift": 8.2,
+        "full_body_coordination": 8.2,
+        "grounding_physics": 9.3,
+        "timing_easing": 8.2,
+        "weight": 7.8,
+        "silhouette_readability": 7.8,
+        "stylized_appeal": 7.8,
+        "game_practicality": 8.6
+      },
+      "average": 8.23,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f11-f17",
+          "bone": "Foot_L",
+          "issue": "吸気ピーク付近でFoot_Lに0.09voxの微小な浮きとf19でThigh_L 2.33deg/fの小さな角速度段差が発生",
+          "evidence": "graphs_Idle.png 左上・右下グラフ、telemetry.json Foot_L min_y max=0.09@f14, Thigh_L 2.327 deg/f@f19"
+        }
+      ],
+      "strengths": [
+        "f30〜f36の膝の落ちすぎを解消し、Headの呼吸追従揺らぎを加えたことで自然で愛嬌のある待機姿を実現",
+        "微細な非対称スタンスと自然な腕曲がり、静止滑り0.0026vox・境界速度ジャンプ0.105deg/fの安定品質"
+      ],
+      "revision_directives": [
+        "実用上十分な完成度に収束。もし微調整するならf11〜f17のFoot_L 0.09vox微小浮きを0.00voxへ戻し、f19のThigh_L角速度段差を均す程度"
+      ]
+    },
+    "Walk": {
+      "scores": {
+        "naturalness": 8.2,
+        "pose_appeal": 7.8,
+        "com_shift": 8.5,
+        "full_body_coordination": 8.3,
+        "grounding_physics": 9.4,
+        "timing_easing": 7.8,
+        "weight": 8.0,
+        "silhouette_readability": 7.8,
+        "stylized_appeal": 7.6,
+        "game_practicality": 8.6
+      },
+      "average": 8.2,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f1, f13 (swing peak)",
+          "bone": "Foot_L / Foot_R",
+          "issue": "遊脚の最大高さがRound 2の5.17voxから3.47voxへ低下し、視覚的に足上げがやや浅く見える",
+          "evidence": "telemetry.json Foot_L/Foot_R min_y max=3.47 vox (Round 2は5.17 vox), blind_r3_vs_r2/compare_Walk.png"
+        },
+        {
+          "frame": "f5, f17, f0/f24",
+          "bone": "Shin_L / Shin_R / Thigh_R",
+          "issue": "Shin最大角速度12.33deg/fのピークが残り、loop_seam.velocity_jumpが3.08→4.51deg/fへ微増",
+          "evidence": "graphs_Walk.png 右下グラフ、audit_full.json loop_seam.velocity_jump_deg_per_frame=4.512 deg/f (Thigh_R)"
+        }
+      ],
+      "strengths": [
+        "ベルト速度0.628m/s・累積滑り0.0748vox・dense床貫通0.002voxという極めて高い接地物理精度",
+        "Pelvis上下2.55vox・左右3.80voxの安定した重心移動と23.11voxの十分な歩幅"
+      ],
+      "revision_directives": [
+        "Round 4を行う場合、遊脚高さを4.5〜5.0voxへ戻しつつf5/f17のShinピーク（12.3deg/f）を10deg/f以下へ平滑化し、loop_seam.velocity_jumpを3.0deg/f以下に戻す"
+      ]
+    },
+    "Dash": {
+      "scores": {
+        "naturalness": 8.0,
+        "pose_appeal": 7.6,
+        "com_shift": 8.2,
+        "full_body_coordination": 8.0,
+        "grounding_physics": 9.3,
+        "timing_easing": 7.8,
+        "weight": 7.8,
+        "silhouette_readability": 7.8,
+        "stylized_appeal": 7.4,
+        "game_practicality": 8.2
+      },
+      "average": 8.01,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f4-f6, f12-f14",
+          "bone": "Foot_L / Foot_R / Thigh_L / Thigh_R",
+          "issue": "接地期拡大（stance 6→8ステップ）の副作用として、Foot Z可動域（28.80→25.01vox）・後方ヒールキック高さ（12.43→8.80vox）・空中期（8→6f）・Pelvis上下（4.73→3.92vox）が縮小し、Round 2に比べダッシュの迫力が後退",
+          "evidence": "telemetry.json Foot max_y=8.80vox (Round 2: 12.43vox), foot_z_range=25.01vox (Round 2: 28.80vox), blind_r3_vs_r2/compare_Dash.png"
+        },
+        {
+          "frame": "f0/f16",
+          "bone": "Thigh_R / Shin_L",
+          "issue": "loop_seam.velocity_jumpが7.62deg/fまで改善したものの依然やや高め",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=7.623 deg/f (Thigh_R)"
+        }
+      ],
+      "strengths": [
+        "最大角速度を26.65→21.95deg/f、ループ境界ジャンプを10.51→7.62deg/fへ低減し、波形の滑らかさと接地ステップ数（6→8）を改善",
+        "累積ベルト滑り0.1005vox・dense床貫通0.044voxのゼロ貫通物理を維持"
+      ],
+      "revision_directives": [
+        "Round 2の高い後方ヒールキック（12vox級）と広いストライド（28vox級）の迫力を復元しつつ、Round 3の滑らかな角速度（<22deg/f）と境界連続性（<5.0deg/f）を両立させる局所調整が望ましい"
+      ]
+    },
+    "Jump": {
+      "scores": {
+        "naturalness": 8.3,
+        "pose_appeal": 8.5,
+        "com_shift": 8.6,
+        "full_body_coordination": 8.5,
+        "grounding_physics": 9.5,
+        "timing_easing": 8.1,
+        "weight": 8.5,
+        "silhouette_readability": 8.6,
+        "stylized_appeal": 8.2,
+        "game_practicality": 8.6
+      },
+      "average": 8.54,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f25",
+          "bone": "UpperArm_R / Hand_R",
+          "issue": "着地回復のf25で18deg/f前後の角速度ピークがわずかに残るが、視覚的破綻はない",
+          "evidence": "graphs_Jump.png 右下グラフ f25"
+        }
+      ],
+      "strengths": [
+        "空中頂点f11〜f16で片腕上げ・反対腕肘引き・Chestヨーひねり・Pelvis Xシフト（0.70vox）を統合した魅力的な非対称ヒロイックポーズを達成",
+        "snaps 0件（max 23.42deg/f）、厳密な放物線軌道、静止滑り0.0001vox、dense床貫通0.002voxの商用完成度"
+      ],
+      "revision_directives": [
+        "商用アセットとして十分な完成度に到達・収束。追加修正は不要（微調整するならf25腕戻りピークをなだらかにする程度）"
+      ]
+    }
+  },
+  "overall_average": 8.24,
+  "convergence_decision": {
+    "converged": true,
+    "status": "商用実用ライン収束（DashのみRound2/3のハイブリッド局所仕上げ余地あり）",
+    "reason": "全4クリップがpass: trueかつ全体平均8.24/10に到達し、Idle(8.23)とJump(8.54)は明確に収束。Walk(8.20)とDash(8.01)は角速度平滑化とシルエット迫力のトレードオフによりRound 2から微減したため、これ以上の全面改修は頭打ち傾向。もし1回だけ局所最終調整（Round 4）を行うならDashの後方キック・ストライド復元＋境界平滑化のみに絞るべきで、全体反復としては収束と判定する。"
+  },
+  "overall_summary": "Round 3は全体平均8.24/10（Baseline 3.24→R1 6.49→R2 8.13→R3 8.24）、全4クリップ合格（pass: true）に到達し、単独エージェント対照群（6.13/10）とのブラインド比較でも4/4全勝（Model_V）と圧倒的優位を実証した。特にJump（8.54）は非対称ヒロイックポーズと完璧な弾道物理を両立し、Idle（8.23）も自然な立ち姿と呼吸感へ収束した。一方、Round 2とのブラインド比較では2勝2敗（Idle/JumpはR3勝利、Walk/DashはR2勝利）となり、Dash（8.01）では接地期拡大の副作用で後方キック高さ（12.4→8.8vox）と歩幅（28.8→25.0vox）が縮小するトレードオフが確認された。総合的には商用ゲーム素体として十分な品質へ収束している。"
+}

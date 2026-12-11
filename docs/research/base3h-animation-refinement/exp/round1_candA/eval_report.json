@@ -1,0 +1,250 @@
+{
+  "evaluator": "Agent B (Independent)",
+  "candidate": "Round1_CandA",
+  "rubric_version": "fixed-v1",
+  "blind_ab_test": {
+    "Idle": {
+      "winner": "Model_X",
+      "reason": "Model_Xはわずかな膝の緩みと腕を体側へ寄せた自然なリラックス姿勢、および微細な呼吸変化がSide視点で確認できる。Model_Yは膝が突っ張った硬直Aポーズのマネキン状態で変化がほぼ見えない。ただしModel_XもQuarter視点では動きがまだ控えめ。"
+    },
+    "Walk": {
+      "winner": "Model_X",
+      "reason": "Model_Xは肘の屈曲を伴う自然な腕振り、軽い体幹前傾、安定した足裏接地と膝屈曲が見られる。Model_Yは棒立ち上体・外開きAポーズ腕・不自然な足首角度が目立つ。ただしModel_XはModel_Yに比べ歩幅が小さく控えめに見える。"
+    },
+    "Dash": {
+      "winner": "Model_Y",
+      "reason": "コンタクトシートの純粋な視覚比較では、Model_Yの方が強い前傾姿勢・高い後方ヒールキック・広い歩幅・明確な空中滞空フレーム（f5, f11）を備え、ダッシュとしての疾走シルエットが圧倒的に明快。Model_Xは歩幅が狭く脚が骨盤下に縮こまっており、ダッシュではなく小刻みなジョギングに見える。"
+    },
+    "Jump": {
+      "winner": "Model_X",
+      "reason": "Model_Xはf4の明確なしゃがみ予備動作（膝屈曲・骨盤沈み込み・腕の後方引き）とf20/f24の着地吸収、後傾のない空中姿勢、およびf12（頂点）とf16（下降準備）の非対称な演技差がある。Model_Yはしゃがみ・着地吸収が皆無で、空中f12/f16が後傾Y字の完全鏡面対称。"
+    }
+  },
+  "clips": {
+    "Idle": {
+      "scores": {
+        "naturalness": 6.5,
+        "pose_appeal": 5.0,
+        "com_shift": 6.0,
+        "full_body_coordination": 5.5,
+        "grounding_physics": 9.0,
+        "timing_easing": 5.5,
+        "weight": 5.5,
+        "silhouette_readability": 5.5,
+        "stylized_appeal": 4.5,
+        "game_practicality": 7.0
+      },
+      "average": 6.0,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f0-f48",
+          "bone": "Pelvis / Spine",
+          "issue": "呼吸による上下動（Pelvis Y=0.60vox、体高比約0.5%）が小さすぎてクォータービューで生命感が伝わりにくい",
+          "evidence": "telemetry.json pelvis_range_vox_xyz=[1.80, 0.60, 0.60], contact_Idle.png Quarter視点およびonion_Idle.pngでシルエット変化が微小"
+        },
+        {
+          "frame": "f0-f48",
+          "bone": "UpperArm_L / UpperArm_R / Forearm_L / Forearm_R",
+          "issue": "肘の屈曲が浅く両腕が斜め下へ開いたAポーズ気味の硬さが残存",
+          "evidence": "contact_Idle.png Front/Back/Quarter視点で前腕の自然な曲がりや脱力感が乏しい"
+        },
+        {
+          "frame": "f0-f48",
+          "bone": "Foot_L / Foot_R",
+          "issue": "両足の位置・角度が左右完全対称（Z=+1.44vox固定）でコントラポスト的な立ち姿の魅力が薄い",
+          "evidence": "telemetry.json Foot_L/Foot_R Z=+1.44vox完全一致、contact_Idle.png Front/Quarter視点"
+        },
+        {
+          "frame": "f0-f48",
+          "bone": "All (Timing)",
+          "issue": "単一正弦波の機械的往復（max 0.998 deg/f）で吸気・呼気の緩急非対称や頭部・腕の追従遅れが弱い",
+          "evidence": "graphs_Idle.png 右下・左下グラフの対称正弦曲線"
+        }
+      ],
+      "strengths": [
+        "静止足滑りが完全に解消（max_stationary_slip_vox=0.0002 vox、min_y=0.000 vox、audit 0 errors/0 warnings）",
+        "Pelvis左右シフト（±0.90vox, range 1.80vox）と軽い膝屈曲が加わり、Baselineの完全硬直状態から明確に前進",
+        "ループ継ぎ目が極めて滑らか（velocity_jump=0.11 deg/f, endpoint_gap=0.0）"
+      ],
+      "revision_directives": [
+        "呼吸の上下振幅を拡大し、Pelvis Yを1.2〜1.6vox、Spine/Chestの胸郭開閉ピッチを+3〜5°増やしてクォータービューでも呼吸リズムが明確に読めるようにする",
+        "両腕のAポーズ外開き（UpperArm Z外転）を5〜8°内側に閉じ、Forearmを12〜18°自然屈曲させてリラックスした待機シルエットを作る",
+        "片足をわずかに前後・外向きにずらした微細な非対称スタンス（例：Foot_RをZ=-0.5〜-1.0vox、Yaw 5〜8°）と、吸気（短め）→呼気・沈み込み（長め）の非対称イージング＋腕/頭部の4〜6フレーム位相遅れを導入する"
+      ]
+    },
+    "Walk": {
+      "scores": {
+        "naturalness": 7.0,
+        "pose_appeal": 6.0,
+        "com_shift": 7.5,
+        "full_body_coordination": 7.0,
+        "grounding_physics": 8.8,
+        "timing_easing": 6.5,
+        "weight": 7.0,
+        "silhouette_readability": 6.0,
+        "stylized_appeal": 5.8,
+        "game_practicality": 7.8
+      },
+      "average": 6.94,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f0, f12 (full cycle)",
+          "bone": "Foot_L / Foot_R / Thigh_L / Thigh_R",
+          "issue": "歩幅（Foot Z可動域17.18vox）が狭く、Pelvis常時低め（37.40〜39.50vox）で膝が伸びきらないため、やや腰の引けた小股・すり足気味に見える",
+          "evidence": "telemetry.json foot_z_range_vox=17.18 vox (-7.10〜+10.08vox), bones_Walk.png Side f0/f3/f10/f14で常に膝が曲がり歩幅シルエットが小さい"
+        },
+        {
+          "frame": "f11, f23",
+          "bone": "Shin_L / Shin_R / Thigh_L / Thigh_R",
+          "issue": "着地直前フレームで脛・大腿に鋭い角速度スパイク（Shin 13.79 deg/f, Thigh 12.81 deg/f）が発生し、ループ境界の速度ジャンプ（5.40 deg/f）にも波及",
+          "evidence": "graphs_Walk.png 右下グラフのf11/f23スパイク、audit_full.json loop_seam.velocity_jump_deg_per_frame=5.395 deg/f (Shin_L)"
+        },
+        {
+          "frame": "f0-f24",
+          "bone": "UpperArm_L / UpperArm_R",
+          "issue": "正面・クォーター視点で腕振りがやや外に開くAポーズの名残があり、脇の締まりと体幹カウンターローテーションが不足",
+          "evidence": "contact_Walk.png Front f0/f3/f21/f24で腕が体側から外へ広がっている"
+        },
+        {
+          "frame": "sub-frame (dense)",
+          "bone": "Foot_L / Foot_R",
+          "issue": "サブフレーム補間時に微小な床貫通（-0.186 vox）があり、着地〜蹴り出し時の足首ロール（ヒールストライク／トゥオフ）表現が乏しい",
+          "evidence": "audit_full.json lowest_foot_y_vox_dense=-0.186 vox, bones_Walk.png Side f0/f10で足裏が終始水平気味"
+        }
+      ],
+      "strengths": [
+        "Baselineのムーンウォーク破綻を完全解消：正の等速ベルト速度（+0.497 m/s, 1.45 vox/f）で累積ベルト滑り0.217 vox（99%削減）を達成",
+        "教科書的な歩行重心カーブ：Down（f3/f15, Pelvis 37.40vox）→Up/Passing（f9/f21, 39.50vox）の上下動と支持脚側への左右Pelvisシフト（±1.65vox）が物理整合",
+        "単峰アーチの滑らかな遊脚高さ（max 4.50vox@f6/f18）と、肘屈曲を伴う腕・脚の対向運動を獲得"
+      ],
+      "revision_directives": [
+        "歩幅を拡大し（Foot Z可動域を17.2vox → 22〜25vox、ベルト速度を0.60〜0.70 m/s程度へ）、Contact（f0/f12）時の前脚膝をほぼ伸展させてヒールストライク角度（+10〜15°）と蹴り出しトゥオフ角度（-15〜20°）を明確化する",
+        "f10〜f12およびf22〜f24のShin/Thigh角速度スパイク（13.8 deg/f）を着地前減速カーブで平滑化し、loop_seam.velocity_jumpを3.0 deg/f以下、dense床貫通を0.0 voxに抑える",
+        "腕振りの外開き（Aポーズ外転）を締めて前後スイング軌道へ寄せ、Spine/Chestのヨー・ロール反回転と頭部の微細な上下バウンス遅れを加えて3頭身らしい軽快な歩容にする"
+      ]
+    },
+    "Dash": {
+      "scores": {
+        "naturalness": 6.5,
+        "pose_appeal": 4.5,
+        "com_shift": 8.0,
+        "full_body_coordination": 6.5,
+        "grounding_physics": 9.0,
+        "timing_easing": 5.5,
+        "weight": 7.0,
+        "silhouette_readability": 4.5,
+        "stylized_appeal": 4.0,
+        "game_practicality": 6.0
+      },
+      "average": 6.15,
+      "pass": false,
+      "critical_defects": [
+        "ダッシュとしての歩幅・シルエット表現の致命的不足（Foot Z可動域が18.50voxとWalkの17.18voxとほぼ変わらず、最大足上げも8.14voxと低く、ブラインド比較でもBaselineに視覚敗北するほど小刻みなジョギングに見える）",
+        "ループ境界の大きな角速度ジャンプ（loop_seam.velocity_jump_deg_per_frame=11.72 deg/f on Shin_R）"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f0-f16 (esp. f4-f7, f12-f15)",
+          "bone": "Thigh_L / Thigh_R / Shin_L / Shin_R / Foot_L / Foot_R",
+          "issue": "蹴り出し時の後方脚伸展と後方ヒールキックが極端に弱く、脚が骨盤真下に縮こまっている",
+          "evidence": "telemetry.json foot_z_range_vox=18.50 vox (-9.03〜+9.48vox), max_y=8.14 vox; contact_Dash.png Side/Quarterおよびbones_Dash.pngでWalkとの視覚差別化が弱い"
+        },
+        {
+          "frame": "f0-f16",
+          "bone": "Spine / Pelvis / Head",
+          "issue": "ダッシュとしての体幹前傾角度が浅く、疾走感・加速感のシルエットが弱い",
+          "evidence": "contact_Dash.png Side視点およびcompare_Dash.pngでModel_Y（Baseline）に比べ前傾と勢いが不足"
+        },
+        {
+          "frame": "f0/f16",
+          "bone": "Shin_R",
+          "issue": "ループ境界での角速度不連続（11.72 deg/f）",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=11.72 deg/f (Shin_R)"
+        },
+        {
+          "frame": "f5, f9, f13",
+          "bone": "Forearm_L / Hand_L / Forearm_R / Hand_R",
+          "issue": "腕角速度がf5/f13で26.95deg/fへ急上昇した後、f9で0.8deg/f付近まで急減速してわずかな引っ掛かり感があり、正面視点で手首が外に振れすぎている",
+          "evidence": "graphs_Dash.png 右下グラフ（f9の急落）およびcontact_Dash.png Front f0/f2/f7/f9"
+        }
+      ],
+      "strengths": [
+        "接地物理は極めて優秀：ベルト速度1.08 m/s、累積ベルト滑り0.0846 vox（Baselineの20.36voxから99.6%削減）、両足空中期6フレームを確保",
+        "重心上下位相が物理的に完全に正しい：支持脚吸収（f2/f10, Pelvis 37.10vox）→空中飛行頂点（f6/f14, 41.70vox）の滑らかな4.60voxアーチ＋左右シフト2.70vox"
+      ],
+      "revision_directives": [
+        "物理的な低滑り（<0.5vox）を維持したまま、歩幅とストライドを大胆に拡大する（Foot Z可動域を18.5vox → 28〜34vox、ベルト速度を1.5〜1.8 m/s級、後方ヒールキック高さを8.1vox → 12〜15voxへ引き上げ、f4/f12の蹴り出し脚を力強く後方伸展させる）",
+        "体幹（Pelvis/Spine）の前傾角をさらに+8〜12°深め（頭部は視線水平を保つカウンターピッチ）、前方膝ドライブ（+Z側）と後方キック（-Z側）の対比を強調してクォータービューで一目でDashと分かるシルエットにする",
+        "腕振りは肘を約90°に保ったまま前後スイング幅を拡大しつつ外開きを抑え、f9付近の急減速とf0/f16境界のShin_R角速度ジャンプ（11.72 deg/f → 5.0 deg/f以下）を滑らかな周期スプラインで解消する"
+      ]
+    },
+    "Jump": {
+      "scores": {
+        "naturalness": 6.5,
+        "pose_appeal": 6.5,
+        "com_shift": 7.5,
+        "full_body_coordination": 6.5,
+        "grounding_physics": 8.5,
+        "timing_easing": 5.0,
+        "weight": 7.8,
+        "silhouette_readability": 7.0,
+        "stylized_appeal": 6.2,
+        "game_practicality": 7.0
+      },
+      "average": 6.85,
+      "pass": false,
+      "critical_defects": [
+        "離陸時の腕ボーンの異常スナップが残存（audit_full.json snaps: Hand_R f7-f9で73.85°/2f、最大角速度40.08 deg/f = 962 deg/s、Forearm_R/Hand_L/Forearm_Lも39.6〜40.0 deg/f）",
+        "空中上昇期（f9〜f11）の非弾道的な重心速度キンク（Pelvis Y増分が+5.10→+1.70→+0.88→+1.64voxと空中で再加速する不自然な段差）および下降・着地時（f17〜f19）の腕角速度W字スパイク"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f7-f9",
+          "bone": "Hand_R / Forearm_R / Hand_L / Forearm_L / UpperArm_R",
+          "issue": "離陸瞬間に両腕が約40 deg/f（2フレームで73.85°）で急激に跳ね上がるスナップ",
+          "evidence": "audit_full.json snaps: Hand_R f7-f9 (73.85 deg), max_world_rot_deg_per_frame=40.077 deg/f@f8; graphs_Jump.png 右下グラフの鋭いピーク"
+        },
+        {
+          "frame": "f9-f12",
+          "bone": "Pelvis / Foot_L / Foot_R",
+          "issue": "上昇途中で上昇速度が一旦鈍化してから再び加速する非放物線キンク",
+          "evidence": "telemetry.json Pelvis Y: f8=42.40, f9=47.50 (+5.10), f10=49.20 (+1.70), f11=50.08 (+0.88), f12=51.72 (+1.64); graphs_Jump.png 左上・左下グラフの段差"
+        },
+        {
+          "frame": "f17-f19",
+          "bone": "Hand_R / Forearm_R / Hand_L / Forearm_L",
+          "issue": "下降から着地にかけて腕角速度がf17(29.5°/f)→f18(16°/f)→f19(28.3°/f)と不自然に二度跳ねる",
+          "evidence": "graphs_Jump.png 右下グラフのf17〜f19のW字ピーク"
+        },
+        {
+          "frame": "f12-f16",
+          "bone": "UpperArm_L / UpperArm_R / Forearm_L / Forearm_R",
+          "issue": "脚には左右非対称のタック（Foot_L Z=+6.05 vs Foot_R Z=-2.94）が入ったが、両腕は正面視点でほぼ完全左右対称に前方へ突き出されており演技の魅力が惜しい",
+          "evidence": "contact_Jump.png Front f12/28, f16/28"
+        },
+        {
+          "frame": "sub-frame (dense)",
+          "bone": "Foot_L / Foot_R",
+          "issue": "着地・離陸境界のサブフレーム補間で微小な床貫通（-0.279 vox）",
+          "evidence": "audit_full.json lowest_foot_y_vox_dense=-0.279 vox"
+        }
+      ],
+      "strengths": [
+        "予備動作・着地中の静止足滑りを完全解消（8.27vox → 0.0001vox、audit_animation 0 errors / 0 warnings）",
+        "深い予備しゃがみ（Pelvis -6.40vox@f6）と着地吸収（-5.80vox@f22）により重量感とタメが劇的に向上",
+        "空中頂点での左右非対称な脚タック（Foot_L 15.06vox/Z=+6.05 vs Foot_R 11.71vox/Z=-2.94）と、上昇・下降（f12 vs f16）のポーズ差別化を実現"
+      ],
+      "revision_directives": [
+        "f6〜f10の腕振り上げ開始をf5〜f6から前倒しして加速を分散させ、Hand/Forearmの最大角速度を40.1 deg/f → 25 deg/f以下（snaps=0件）へ滑らかにする",
+        "空中期（f8〜f18）のPelvis Yを厳密な放物線（重力加速度一定の二次曲線）で生成し、f9〜f11の速度キンクを完全除去する。併せてf17〜f19の腕下降カーブを単峰の滑らかな減速へ統一し、dense床貫通（-0.279vox）を0.0voxに修正する",
+        "空中頂点（f12〜f15）で非対称な脚タックに連動した腕の非対称ヒーローポーズ（例：先行脚の反対側の腕をより高く振り上げ、もう片方は肘を引いてバランスを取る）＋わずかな体幹ヨーひねりを加え、着地f23〜f28の回復にもわずかなオーバーシュート余韻を持たせる"
+      ]
+    }
+  },
+  "overall_average": 6.49,
+  "overall_summary": "Round 1（Candidate A）は全4クリップで物理・接地品質を劇的に改善し、audit_animation 0 errors / 0 warnings、静止滑り0.0002vox以下・歩行/走行累積ベルト滑り0.22vox以下という強固な物理基盤を確立した（全体平均 3.24 → 6.49, +3.25pt）。Idle（6.00, pass）とWalk（6.94, pass）は重大欠陥を解消して合格水準へ到達。一方で、物理破綻を恐れた保守的パラメータにより表現力・誇張の不足が露呈しており、特にDash（6.15, fail）は歩幅18.5voxの狭いジョギング姿勢となってブラインド視覚比較でBaselineに敗北、ループ継ぎ目速度ジャンプ（11.72deg/f）も残存する。Jump（6.85, fail）も深いしゃがみ・着地吸収を獲得したものの、離陸f7-f9の腕スナップ（40.1deg/f, 73.85°/2f）と空中f9-f11の非弾道キンクが残る。Round 2ではこの優秀なゼロ滑り物理基盤を維持したまま、Dashの大胆なストライド/前傾/キック拡大、Jumpの腕スナップ＆放物線キンク解消と非対称空中演技、Walkの歩幅拡大＆足首ロール、Idleの呼吸振幅拡大と脱Aポーズへ踏み込むことで商用ゲーム品質（7.5〜8.5+）へ引き上げられる。"
+}

@@ -1,0 +1,45 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "baseline1",
+  "scores": {
+    "sense_of_speed": 5.2,
+    "forward_lean": 5.4,
+    "head_stability": 4.8,
+    "push_off": 4.8,
+    "knee_ankle": 4.6,
+    "upper_body_coupling": 5.6,
+    "stance_and_flight": 4.5,
+    "timing_contrast": 5.0,
+    "stylized_appeal": 5.4,
+    "readability": 5.5,
+    "world_motion_feel": 8.4,
+    "game_practicality": 6.2
+  },
+  "overall_score": 5.45,
+  "pass": false,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true overall (clips.Jump=false)",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical, 16 channels)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, 1 info in Idle)"
+  },
+  "strengths": [
+    "Near-zero foot slip (max_step_slip_vox=0.0951, mean_step_slip_vox=0.0433, max_cumulative_belt_slip_vox=0.0951) with clean belt synchronization at 1.5379 m/s.",
+    "Passes all technical gates: Khronos 0/0, non_dash_regression=true, audit_animation=pass, zero bone snaps, and seamless loop closure.",
+    "Smoother 2x-stride CoM/Pelvis vertical curve and cleaner elliptical hand trajectories than Baseline 0."
+  ],
+  "issues": [
+    "Crouched 'bunny-hop / pitter-patter' silhouette (primary reason it feels off despite 0.0951 vox slip): knees stay perpetually bent through stance and push-off without hip/knee/ankle extension, and foot Z range is compressed to 28.8 vox (-13.8 to +15.0 vox) right beneath the pelvis.",
+    "Excessive vertical bounce and airborne float: both_airborne_frames=8 (50% of the 16-frame cycle) and CoM dY=5.772 vox (Pelvis dY=4.729 vox) create a pogo-stick hop rather than horizontal sprint drive.",
+    "Swing-foot hovering plateau: in graphs_Dash.png (top-left), the swing foot stalls flat at ~5.8-6.0 vox height for 4-5 frames (f0-f2 for Foot_R, f7-f11 for Foot_L) instead of sweeping through a dynamic high-knee/heel-kick recovery arc (peak Y is only 12.5 vox vs 17.0 vox in Baseline 0).",
+    "Over-hunched torso lean: spine_pitch_mean_deg=37.57 deg (up to 40.66 deg) and pelvis_pitch_mean_deg=21.21 deg exceed the 22-30 deg sprint target, making the character look stooped and compressing quarter-view silhouette readability.",
+    "Degraded head stability: head_y_range_vox=6.815 vox (49% higher than Baseline 0's 4.572 vox), with 3.70 deg pitch range, 4.17 deg yaw range, and 6.29 deg roll range.",
+    "Sinusoidal timing lack of contrast: Foot_L/R Z trajectories follow nearly pure sine/cosine waves with little snap between Passing and Push-off, plus 3.188 vox lateral CoM sway (waddle) and cramped front-tucked arm swing."
+  ],
+  "actionable_recommendations": [
+    "Reduce vertical bounce (target CoM dY ~2.8-3.8 vox, head_y_range <= 4.5 vox) and reduce both_airborne_frames from 8 (50%) to 4-5 frames (25-31%) so energy reads as forward propulsion rather than vertical hopping.",
+    "Restore athletic forward lean to spine_pitch ~24-30 deg (pelvis_pitch ~12-16 deg) and increase head counter-rotation/stabilization to keep head_y_range <= 4.5 vox and head_roll <= 3.5 deg.",
+    "Lengthen the stride Z span (~36-42 vox, e.g. +16 to +18 vox reach to -20 to -24 vox push-off) with full rear push-off knee/ankle extension and a deep swing-knee recovery tuck (eliminating the flat 6 vox mid-air foot plateau), accepting ~0.5-1.5 vox slip if needed rather than sacrificing stride mechanics.",
+    "Apply Veloren-style non-sinusoidal wave shaping to Foot Z and arm swing for crisp Passing-to-Push-off snap, reduce lateral CoM sway (< 2.2 vox), and open the arm swing backward past the torso for stronger quarter-view silhouette readability."
+  ]
+}

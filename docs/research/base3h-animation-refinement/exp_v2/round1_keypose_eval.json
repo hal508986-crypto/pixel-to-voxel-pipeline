@@ -1,0 +1,68 @@
+{
+  "stage": "round1_pre_splining_keypose_eval",
+  "candidates": {
+    "candA": {
+      "name": "Candidate A (Natural Run)",
+      "frames": 20,
+      "duration_s": 0.8333,
+      "overall_assessment": "Strong, well-proportioned natural run blocking with clean lumbar continuity and steady head gaze; needs crisper push-off leg extension and slightly wider arm swing for quarter-view punch.",
+      "checks": {
+        "silhouette": "Clean 3-head-tall athletic run silhouette, though slightly conservative stride reach (Contact dy=-9.5) and modest arm swing.",
+        "forward_lean": "Ideal natural-run lean (world_chest_pitch 22.0-25.5 deg; pelvis 9.5-11.5 deg, spine 12.5-14.0 deg).",
+        "head_counter_rotation_gaze": "Steady forward gaze (world_head_pitch 7.5-8.0 deg via -14.5 to -17.5 deg counter-pitch); moderate pelvis vertical travel (3.5 vox).",
+        "lumbar_continuity": "Smooth pelvis-to-spine transition with no hip kink.",
+        "knee_flexion_tuck": "Good Contact-to-Down cushion (23.9->45.6 deg) and solid swing tuck (125.4 deg).",
+        "push_off_extension": "DEFECT: Push-off (f6/f16) stance knee remains bent at 57.2 deg flexion (never extends past Passing's 53.4 deg).",
+        "arm_readability": "Natural in Side view, but modest shoulder swing (-38 to +34 deg) makes Quarter-view arm separation slightly subtle.",
+        "lr_symmetry": "Exact L/R mirror symmetry across f0..f8 and f10..f18."
+      },
+      "keypose_adjustments": [
+        "Extend the Push-off (f6/f16) stance knee from 57.2 deg down to ~22-30 deg by increasing Push-off pelvis_offset_vox[2] slightly (+0.8 to +1.2 vox) and/or foot dy (+13.5 to +14.5).",
+        "Slightly increase Contact (f0/f10) forward foot reach (dy from -9.5 to -10.5) and shoulder swing amplitude (to ~-45/+40 deg) for stronger Quarter-view readability.",
+        "Use asymmetric Veloren-style splining so Passing-to-Push-off accelerates briskly rather than easing linearly."
+      ]
+    },
+    "candB": {
+      "name": "Candidate B (Dynamic Sprint)",
+      "frames": 16,
+      "duration_s": 0.6667,
+      "overall_assessment": "Energetic sprint timing and deep recovery tuck (150.1 deg), but forearms are overly tucked (-76 to -88 deg), push-off knee stays bent (54.9 deg), and 5.4 vox pelvis vertical travel risks pogo-stick bounce.",
+      "checks": {
+        "silhouette": "Dynamic leg tuck in Side view, but tight elbow bend collapses the upper-body silhouette in Quarter view.",
+        "forward_lean": "Slightly steep at Down (world_chest_pitch 35.5 deg, range 32.0-35.5 deg); borderline hunched.",
+        "head_counter_rotation_gaze": "Good counter-rotation (world_head_pitch 11.0-11.5 deg), but pelvis vertical travel (-3.6 to +1.8 = 5.4 vox) risks excessive head vertical bob after splining.",
+        "lumbar_continuity": "Smooth pelvis-to-spine distribution (14.5-16.5 deg + 17.5-19.0 deg), no hip kink.",
+        "knee_flexion_tuck": "Strong Contact-to-Down cushion (12.3->53.2 deg) and deep swing tuck (150.1 deg).",
+        "push_off_extension": "DEFECT: Push-off (f5/f13) stance knee stays at 54.9 deg flexion instead of driving straight back.",
+        "arm_readability": "DEFECT: Forearms locked at -76 to -88 deg throughout the cycle, tucking hands against the chest/ribs and overlapping the torso in Quarter view.",
+        "lr_symmetry": "Exact L/R mirror symmetry across f0..f6 and f8..f14."
+      },
+      "keypose_adjustments": [
+        "Open forearm_L/R_euler_deg[0] on the backswing/push-off (e.g. from -88 deg to -52/-62 deg) and increase shoulder splay (arm_euler[1] from ±12 deg to ±15 deg) so arms read cleanly in Quarter view.",
+        "Extend the Push-off (f5/f13) stance knee from 54.9 deg to ~20-28 deg for a crisp sprint drive.",
+        "Trim Down (f1/f9) chest pitch by ~3-4 deg (target 28-31 deg across cycle) and compress pelvis_offset_vox[2] vertical range from 5.4 vox (-3.6..+1.8) to ~3.6-4.2 vox (e.g. -2.4..+1.4) to prevent Baseline 1-style vertical bounce."
+      ]
+    },
+    "candC": {
+      "name": "Candidate C (Stylized RPG Dash)",
+      "frames": 14,
+      "duration_s": 0.5833,
+      "overall_assessment": "Best Quarter-view arm and leg silhouette of the three, with expressive RPG dash energy; however, 6.8 vox pelvis vertical travel and 3.2 vox lateral sway are too extreme and push-off knee still stays at 55.0 deg.",
+      "checks": {
+        "silhouette": "Best stylized silhouette and Quarter-view limb separation across all 3 candidates.",
+        "forward_lean": "Dynamic 29.0-32.0 deg chest pitch in Flight/Contact, though Down (36.0 deg) dips slightly too steep.",
+        "head_counter_rotation_gaze": "Well-stabilized gaze (world_head_pitch 9.5-10.5 deg), but 6.8 vox pelvis vertical travel (-4.2 to +2.6) will cause severe vertical head bobbing.",
+        "lumbar_continuity": "Clean pelvis-to-spine flow, no hip kink.",
+        "knee_flexion_tuck": "Very expressive cushion (12.3->57.1 deg) and deep swing tuck (152.4 deg).",
+        "push_off_extension": "DEFECT: Push-off (f4/f11) stance knee stays at 55.0 deg flexion instead of extending.",
+        "arm_readability": "Excellent: -70 to +60 deg shoulder swing with ±16 deg splay and -32 to -70 deg forearm extension reads clearly from all angles.",
+        "lr_symmetry": "Exact L/R mirror symmetry across f0..f5 and f7..f12."
+      },
+      "keypose_adjustments": [
+        "CRITICAL: Reduce pelvis_offset_vox[2] vertical travel from 6.8 vox (-4.2 to +2.6) down to ~3.8-4.4 vox (e.g. -2.4 at Down to +1.6 at Flight) so the 14f cycle doesn't pogo-bounce.",
+        "Extend the Push-off (f4/f11) stance knee from 55.0 deg to ~18-26 deg for a decisive RPG dash drive.",
+        "Moderate Down (f1/f8) world_chest_pitch from 36.0 deg to ~32-33 deg, and trim lateral pelvis_offset_vox[0] from ±1.6 vox (3.2 vox sway) to ±1.0-1.2 vox."
+      ]
+    }
+  }
+}

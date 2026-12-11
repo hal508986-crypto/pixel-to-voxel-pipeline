@@ -1,0 +1,247 @@
+{
+  "evaluator": "Agent B (Independent)",
+  "candidate": "Baseline",
+  "rubric_version": "fixed-v1",
+  "clips": {
+    "Idle": {
+      "scores": {
+        "naturalness": 4.5,
+        "pose_appeal": 3.5,
+        "com_shift": 2.5,
+        "full_body_coordination": 3.5,
+        "grounding_physics": 5.5,
+        "timing_easing": 4.5,
+        "weight": 3.0,
+        "silhouette_readability": 5.0,
+        "stylized_appeal": 2.5,
+        "game_practicality": 5.0
+      },
+      "average": 3.95,
+      "pass": false,
+      "critical_defects": [
+        "接地中の静止足滑り（Foot_Lがf0〜f24でZ=+1.01voxから-0.46voxへ滑走し、最大静止滑り1.51vox、audit_animationでwarning 1.29vox > 1.0vox）",
+        "動作振幅が極小かつ硬直したAポーズ（Pelvis上下動0.28vox、左右・前後移動0.00vox、最大角速度0.46deg/fで、クォータービュー上ほぼ静止マネキンに見える）"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f0-f48 (peak f24)",
+          "bone": "Foot_L",
+          "issue": "接地状態のまま前後方向にドリフト（静止足滑り）",
+          "evidence": "audit_animation foot_slip warning 1.2883 vox (threshold 1.0 vox), physics_summary max_stationary_slip_vox=1.5093 vox, graphs_Idle.png 右上グラフでZ=+1.01→-0.46→+1.01 voxと連続滑走"
+        },
+        {
+          "frame": "f0-f48 (peak f24)",
+          "bone": "Pelvis / CoM",
+          "issue": "呼吸・重心移動が視認不能レベルに微小",
+          "evidence": "pelvis_range_vox_xyz=[0.0, 0.281, 0.0], com_range_vox_xyz=[0.237, 0.337, 1.783], contact_Idle.pngおよびonion_Idle.pngで全5視点において姿勢変化がほぼ視認不可"
+        },
+        {
+          "frame": "f0-f48",
+          "bone": "UpperArm_L / UpperArm_R / Forearm_L / Forearm_R",
+          "issue": "肘の曲がりやリラックス感がない硬直Aポーズのまま微小同位相往復",
+          "evidence": "contact_Idle.png Front/Quarter視点で両腕が直線的に斜め下へ開いたまま、max_world_rot_deg_per_frame=0.458 deg/f (Head@f24)"
+        },
+        {
+          "frame": "f24",
+          "bone": "Foot_R",
+          "issue": "片側のみ微小浮き（左右非対称のFK追従誤差）",
+          "evidence": "telemetry.json foot_r_min_y_vox=0.166 vox@f24 (Foot_Lは0.000 vox)"
+        }
+      ],
+      "strengths": [
+        "Khronos glTF検証・構造不変性・自己干渉（0セル）を通過している",
+        "閉ループの継ぎ目が滑らか（endpoint_gap_deg=0.0, pos_gap_vox=0.0, velocity_jump=0.061 deg/f）",
+        "両足が全49サンプルで接地判定内に収まり、床貫通（min_y < 0）がない"
+      ],
+      "revision_directives": [
+        "足裏ピン留め（IKまたはFK補償）を導入し、Foot_L/Foot_Rの静止滑りを0.3vox未満・浮き0.0voxに抑える",
+        "硬直Aポーズを脱却し、軽い膝の緩み・自然な肘屈曲・微細な左右非対称（コントラポスト）を持つ待機ポーズにする",
+        "呼吸によるPelvis/Spine/Chestの連動（Pelvis上下1.0〜2.0vox程度、微細な左右重心揺らぎ0.8〜1.5vox）と、上半身〜腕〜頭部の位相遅れ（オーバーラップ）を追加してクォータービューで生命感を出す"
+      ]
+    },
+    "Walk": {
+      "scores": {
+        "naturalness": 2.0,
+        "pose_appeal": 3.5,
+        "com_shift": 2.5,
+        "full_body_coordination": 3.0,
+        "grounding_physics": 1.5,
+        "timing_easing": 3.0,
+        "weight": 2.5,
+        "silhouette_readability": 4.5,
+        "stylized_appeal": 3.0,
+        "game_practicality": 1.5
+      },
+      "average": 2.7,
+      "pass": false,
+      "critical_defects": [
+        "接地中の前方滑走（ムーンウォーク現象）とベルト速度の負値反転（estimated_belt_speed_m_s=-0.2826 m/s, max_cumulative_belt_slip_vox=23.91 vox, max_step_slip_vox=5.57 vox）",
+        "遊脚と接地脚の位相破綻（接地中のFoot_Rがf0〜f6で+14.32vox前方滑走、Foot_Lがf12〜f18で+14.33vox前方滑走する一方、遊脚がf0〜f5およびf12〜f17に空中で後方移動）",
+        "重心上下動の位相破綻・二重バウンドおよび骨盤左右移動ゼロ（Pelvis X=0.00vox、本来最高点となるPassing付近のf6/f18でCoM/Pelvisが最低点-2.03/-1.64voxへ急落）"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f0-f6 (Foot_R), f12-f18 (Foot_L)",
+          "bone": "Foot_R / Foot_L",
+          "issue": "接地（min_y=0.00vox）したまま足裏が前方(+Z)へ約14.3vox滑走するムーンウォーク破綻",
+          "evidence": "telemetry.json Foot_R z=-20.15→-5.83 vox (f0-f6, stance=True), Foot_L z=-20.16→-5.83 vox (f12-f18, stance=True); graphs_Walk.png 右上グラフで接地帯内に正勾配が出現しbelt=-0.28m/s・slip=23.91v"
+        },
+        {
+          "frame": "f0-f5 (Foot_L), f12-f17 (Foot_R)",
+          "bone": "Foot_L / Foot_R",
+          "issue": "遊脚（空中）のまま後方へ戻り、1回のスイングで足高さが二峰性（4.29vox→1.71vox→3.76vox）になる",
+          "evidence": "graphs_Walk.png 左上グラフ（Foot_R f9=4.29v, f12=1.71v, f14=3.76v）およびonion_Walk.png Side/QuarterのV字軌跡"
+        },
+        {
+          "frame": "f6, f18",
+          "bone": "Pelvis / CoM",
+          "issue": "両足交差（Passing）付近でPelvis/CoMが最低値（-1.64/-2.03vox）に落ち込み、1歩あたり2回の不自然な上下波が発生",
+          "evidence": "graphs_Walk.png 左下グラフ、telemetry.json Pelvis Y min=41.16@f6, max=43.77@f10, Pelvis X range=0.00 vox"
+        },
+        {
+          "frame": "f0/f24",
+          "bone": "Foot_L",
+          "issue": "ループ継ぎ目の角速度ジャンプが大きい",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=8.802 deg/f (Foot_L, median_step=9.189 deg/f)"
+        },
+        {
+          "frame": "f0-f24",
+          "bone": "UpperArm_L / UpperArm_R / Spine",
+          "issue": "腕がAポーズ気味に外開き・肘の屈曲が浅く、上体のひねり（カウンターローテーション）と前傾が乏しい",
+          "evidence": "contact_Walk.png Front/Quarterおよびbones_Walk.pngで上体が棒立ちかつ腕振りのダイナミクスが弱い"
+        }
+      ],
+      "strengths": [
+        "自己干渉・ボーン長ドリフト・Khronos glTFエラーはゼロ",
+        "両足同時浮遊（both_airborne_frames=0）がなく歩行の接地条件自体は保たれている"
+      ],
+      "revision_directives": [
+        "接地期（Stance）は前足着地(+Z)から後方蹴り出し(-Z)まで等速で後方移動(-Z)し、遊脚期（Swing）のみ単峰アーチで前方移動(+Z)するよう脚位相を根本修正する（正のベルト速度・累積足滑り1.5vox以下を目標）",
+        "歩行の4基本ポーズ（Contact / Down / Passing / Up）に沿って、DownでCoM最低・PassingでCoM最高となる正しい上下位相と、支持脚側へのPelvis左右重心移動（±1.5〜2.5vox）を実装する",
+        "骨盤ヨー回転と胸郭のカウンターローテーション、自然な肘屈曲と腕振り、足首のヒールストライク〜トゥオフのロールを追加し、ループ継ぎ目の角速度連続性を確保する"
+      ]
+    },
+    "Dash": {
+      "scores": {
+        "naturalness": 3.5,
+        "pose_appeal": 5.5,
+        "com_shift": 3.0,
+        "full_body_coordination": 4.5,
+        "grounding_physics": 2.0,
+        "timing_easing": 3.5,
+        "weight": 4.0,
+        "silhouette_readability": 6.0,
+        "stylized_appeal": 5.0,
+        "game_practicality": 2.5
+      },
+      "average": 3.95,
+      "pass": false,
+      "critical_defects": [
+        "接地直後の大規模な前方足滑り（Foot_Rがf6〜f8で+10.85vox、Foot_Lがf14〜f16で+10.86vox接地中に前方滑走し、max_step_slip_vox=12.17vox、max_cumulative_belt_slip_vox=20.36vox）",
+        "重心上下動の物理逆転とギザギザ波形（接地中のf2/f10でPelvis Yが最高+4.27voxに達する一方、両足空中飛行期f4-f5/f12-f13で低下し、1歩内に鋸歯状の二重ピークが発生）",
+        "ループ継ぎ目の極端な角速度ジャンプ（velocity_jump_deg_per_frame=18.902 deg/f on Foot_R）"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f6-f8 (Foot_R), f14-f16 (Foot_L)",
+          "bone": "Foot_R / Foot_L",
+          "issue": "着地判定直後から接地したまま前方(+Z)へ約10.9vox滑走し、その後f8-f11/f0-f3で急激に後方(-10.4vox/f)へ反転",
+          "evidence": "telemetry.json Foot_R f6(-5.68)→f7(+1.73)→f8(+5.17, stance=True), Foot_L f14(-5.67)→f15(+1.75)→f16(+5.19, stance=True); graphs_Dash.png 右上グラフ slip=20.36v"
+        },
+        {
+          "frame": "f2, f4-f5, f10, f12-f13",
+          "bone": "Pelvis / CoM",
+          "issue": "支持脚接地中にPelvis Yが最大(+4.27vox)となり、空中期(f4-f5, f12-f13)に逆に下がる物理逆転と鋸歯状の揺れ",
+          "evidence": "graphs_Dash.png 左下グラフ（f2=4.27v, f3=2.77v, f4=3.43v, f5=2.77v）およびPelvis X range=0.00 vox"
+        },
+        {
+          "frame": "f0-f16",
+          "bone": "Foot_L / Foot_R / Thigh_L / Thigh_R",
+          "issue": "足の可動範囲が極端に後方偏重（Z=-33.41〜+5.19vox）で前方への膝の引き上げ（ドライブ）が不足",
+          "evidence": "contact_Dash.png Side視点・onion_Dash.png Side視点、telemetry.json Foot Z max=+5.19 vox に対し min=-33.41 vox"
+        },
+        {
+          "frame": "f0/f16",
+          "bone": "Foot_R",
+          "issue": "ループ境界での急激な角速度不連続",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=18.902 deg/f (Foot_R)"
+        }
+      ],
+      "strengths": [
+        "強い前傾姿勢・肘を曲げた腕振り・高い後方キックにより、Walkとの差別化と疾走感のシルエット視認性は4クリップ中で最も高い",
+        "両足空中期（both_airborne_frames=4, double_support_frames=0）があり走行の歩容構造を備えている",
+        "自己干渉0・ボーン長ドリフト0"
+      ],
+      "revision_directives": [
+        "着地位置を前方(+Z)で確実に接地させ、接地期全体を通じて一定の後方ベルト速度(-Z)のみで移動するよう脚軌道・接地タイミングを再設計し、足滑りを大幅に削減する",
+        "Pelvis/CoMの上下軌道を「接地吸収で最低→蹴り出し〜空中飛行期(f4-f5, f12-f13)で最高」の滑らかな放物線アーチへ修正し、左右シフト（Pelvis X）も加える",
+        "前方への膝ドライブ（+Z側のリーチ拡大）を強めて前後バランスを整え、ループ継ぎ目の角速度ジャンプを解消する"
+      ]
+    },
+    "Jump": {
+      "scores": {
+        "naturalness": 2.0,
+        "pose_appeal": 3.0,
+        "com_shift": 2.5,
+        "full_body_coordination": 2.5,
+        "grounding_physics": 1.0,
+        "timing_easing": 2.5,
+        "weight": 1.5,
+        "silhouette_readability": 4.5,
+        "stylized_appeal": 2.5,
+        "game_practicality": 1.5
+      },
+      "average": 2.35,
+      "pass": false,
+      "critical_defects": [
+        "audit_animation不合格（3 errors, 1 warning）：予備動作f0〜f6で両足が接地したまま8.27vox後方滑走（audit error 6.17vox > 3.0vox）、着地f21〜f28で6.99vox前方滑走（Foot_R error 3.23vox, Foot_L warning 2.68vox）",
+        "予備動作のしゃがみ込みと着地吸収の欠如（Pelvis Yはf1〜f5で逆に+0.80vox上昇してからf6でわずか-0.33vox沈むのみ、着地f22も-0.23voxのみで重量感が皆無）",
+        "離陸・着地時の腕ボーンの異常スナップ（Forearm_L/Hand_L/Forearm_R/Hand_Rがf7で49.45deg/f=1186.8deg/s、f6-f8で86.54deg/2f、f20-f22で83.10deg/2fの急激な跳ね上がり）",
+        "空中姿勢の後傾・左右完全対称な硬直Y字腕と、上昇・下降の区別がない機械的な鏡面対称タイムライン"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f0-f6",
+          "bone": "Foot_L / Foot_R",
+          "issue": "接地中の予備動作で両足がZ=+1.44→-6.82voxへ8.26vox後方滑走",
+          "evidence": "audit_full.json foot_slip ERROR 6.1746 vox@f6 (Foot_L, Foot_R), max_stationary_slip_vox=8.2672 vox, graphs_Jump.png 右上グラフ"
+        },
+        {
+          "frame": "f21-f28",
+          "bone": "Foot_R / Foot_L",
+          "issue": "着地後に両足がZ=-5.55→+1.44voxへ6.99vox前方滑走",
+          "evidence": "audit_full.json Foot_R foot_slip ERROR 3.2277 vox@f28, Foot_L WARNING 2.6782 vox@f22, graphs_Jump.png 右上グラフ"
+        },
+        {
+          "frame": "f1-f6, f22",
+          "bone": "Pelvis / CoM",
+          "issue": "予備動作でPelvisが+0.80vox上昇後に-0.33voxしか沈まず、着地吸収も-0.23voxのみ。一方CoM Zは11.97voxも前後振れ",
+          "evidence": "telemetry.json Pelvis Y f0=40.00, f5=40.80, f6=39.67, f22=39.77; CoM Z range=11.965 vox; bones_Jump.png Side f4/f24で膝屈曲なしの棒状前傾"
+        },
+        {
+          "frame": "f6-f8, f20-f22",
+          "bone": "Forearm_L / Forearm_R / Hand_L / Hand_R / UpperArm_L",
+          "issue": "離陸・着地瞬間に腕が約49deg/fでスナップ動作",
+          "evidence": "audit_full.json max_world_rot_deg_per_frame=49.447 deg/f (Forearm_L@f7), snaps: Forearm_L f6-f8 (86.54 deg), f20-f22 (83.10 deg); onion_Jump.pngの鋭角折れ線軌跡"
+        },
+        {
+          "frame": "f12-f16",
+          "bone": "Spine / UpperArm_L / UpperArm_R / Thigh_L / Thigh_R",
+          "issue": "空中頂点で上体が後傾し、両腕が左右対称の硬直Y字・両脚もほぼ伸展したまま上昇/下降で同一ポーズ",
+          "evidence": "contact_Jump.png Front/Side/Quarter f12/28とf16/28がほぼ完全対称"
+        }
+      ],
+      "strengths": [
+        "最大跳躍高（Foot_L 11.08vox, Pelvis +14.00vox）の滞空自体はクォータービューでジャンプとして識別可能",
+        "床貫通（lowest_foot_y_vox=0.0）と自己干渉（0セル）はない"
+      ],
+      "revision_directives": [
+        "予備動作（Anticipation）と着地吸収（Landing）で両足裏を地面に厳密ピン留め（滑り<0.5vox）した上で、股関節・膝・足首を連動屈曲させてPelvisを最低4〜6vox深く沈み込ませる",
+        "離陸（f6-f8）と着地（f20-f22）の腕振りを予備動作から連続的に加速・減速させ、49deg/f級の角速度スナップを25deg/f以下の滑らかな弧（アーク）へ解消する",
+        "上昇（伸び上がり・片膝やや先行の非対称ポーズ）→頂点（コンパクトなタックと滞空タメ）→下降（着地へ向けた脚の伸ばし出し）→着地沈み込み→回復の非対称な5フェーズ演技を構成する"
+      ]
+    }
+  },
+  "overall_average": 3.24,
+  "overall_summary": "Baseline（voxel_base3h_ref）はKhronos glTF仕様適合・自己干渉ゼロという最低限の構造健全性は満たすものの、全4クリップが不合格（pass: false、全体平均3.24/10）。最大の構造的欠陥は全クリップ共通の接地物理破綻（Walkでの-0.28m/s逆進ムーンウォーク・23.91vox累積滑り、Dashでの接地中+10.9vox前方滑走・20.36vox累積滑り、Jumpでの予備動作8.27vox/着地6.99vox静止滑りおよびaudit error 3件、Idleでの1.51vox静止滑り）である。加えて、全クリップでPelvis左右移動が0.00vox固定、Walk/Dashでは重心上下位相が物理と逆転、Jumpでは予備しゃがみ・着地吸収が実質不在（-0.33/-0.23vox）かつ49.4deg/fの腕スナップが発生している。改善ラウンドでは最優先で(1)接地フェーズの正確な足裏ピン留め／等速後方ベルト軌道、(2)正しい重心上下・左右シフトとしゃがみ/着地吸収、(3)3頭身キャラとしての非対称なポーズ魅力と全身連動・緩急設計を再構築する必要がある。"
+}

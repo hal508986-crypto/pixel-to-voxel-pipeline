@@ -1,0 +1,153 @@
+{
+  "evaluator": "Agent B (Independent)",
+  "candidate": "Round4_Best",
+  "rubric_version": "fixed-v1",
+  "clips": {
+    "Idle": {
+      "scores": {
+        "naturalness": 8.4,
+        "pose_appeal": 8.0,
+        "com_shift": 8.2,
+        "full_body_coordination": 8.2,
+        "grounding_physics": 9.3,
+        "timing_easing": 8.2,
+        "weight": 7.8,
+        "silhouette_readability": 7.8,
+        "stylized_appeal": 7.8,
+        "game_practicality": 8.6
+      },
+      "average": 8.23,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f11-f17",
+          "bone": "Foot_L",
+          "issue": "吸気ピーク付近でFoot_Lに0.09voxの微小な浮きとf19でThigh_L 2.33deg/fの小さな角速度段差が発生",
+          "evidence": "graphs_Idle.png 左上・右下グラフ、telemetry.json Foot_L min_y max=0.09@f14, Thigh_L 2.327 deg/f@f19"
+        }
+      ],
+      "strengths": [
+        "Round 3相当の完成度を維持し、f30〜f36の自然な膝屈曲とHeadの呼吸追従揺らぎにより愛嬌のある待機姿を実現",
+        "微細な前後非対称スタンス（Foot_L Z=1.84vox vs Foot_R Z=0.65vox）と自然な腕曲がり、静止滑り0.0026vox・境界速度ジャンプ0.105deg/fの安定品質",
+        "baseline_vs_round4/compare_Idle.pngにおいてBaselineの硬直Aポーズからの劇的な脱却を確認"
+      ],
+      "revision_directives": [
+        "商用素体として十分な完成度に到達（微調整するならf11〜f17のFoot_L 0.09vox微小浮きを0.00voxへ戻す程度）"
+      ]
+    },
+    "Walk": {
+      "scores": {
+        "naturalness": 8.2,
+        "pose_appeal": 7.8,
+        "com_shift": 8.5,
+        "full_body_coordination": 8.2,
+        "grounding_physics": 9.4,
+        "timing_easing": 7.8,
+        "weight": 8.0,
+        "silhouette_readability": 8.0,
+        "stylized_appeal": 7.5,
+        "game_practicality": 8.8
+      },
+      "average": 8.22,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f6, f18, f22",
+          "bone": "Shin_R / Shin_L",
+          "issue": "遊脚頂点および着地直前で脛ボーンにやや尖った角速度ピーク（12.72 deg/f）が残存",
+          "evidence": "graphs_Walk.png 右下グラフのf6(Shin_R 12.72 deg/f), f18(Shin_L 12.72 deg/f)"
+        },
+        {
+          "frame": "f1, f13",
+          "bone": "Foot_R / Foot_L",
+          "issue": "離陸直後の1フレームで遊脚Zが約-0.95vox後方へ引き戻されてから前進するため、蹴り出しから振り出しへの切り返しがわずかに急",
+          "evidence": "telemetry.json Foot_R/Foot_L min Z=-10.41 vox"
+        }
+      ],
+      "strengths": [
+        "Round 2相当の高評価歩容を採用し、歩幅43.95vox（foot_z_range 23.81vox）・遊脚最大高さ5.17voxの伸びやかな歩行シルエットを維持",
+        "ベルト速度0.6279m/s・累積ベルト滑り0.0867vox・dense床貫通0.007vox・境界速度ジャンプ3.084deg/fと極めて高い物理精度",
+        "baseline_vs_round4/compare_Walk.pngでBaselineの逆進ムーンウォーク・外開きAポーズ腕からの完全改善を確認"
+      ],
+      "revision_directives": [
+        "商用素体として十分な完成度に到達（さらなる洗練を行うならf6/f18のShin角速度ピークを10.5deg/f以下へ平滑化）"
+      ]
+    },
+    "Dash": {
+      "scores": {
+        "naturalness": 7.8,
+        "pose_appeal": 8.2,
+        "com_shift": 8.5,
+        "full_body_coordination": 8.0,
+        "grounding_physics": 9.4,
+        "timing_easing": 7.3,
+        "weight": 8.0,
+        "silhouette_readability": 8.5,
+        "stylized_appeal": 8.0,
+        "game_practicality": 8.0
+      },
+      "average": 8.17,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f4-f5, f12-f13",
+          "bone": "Hand_R / Shin_L / Shin_R",
+          "issue": "最大角速度スパイク（Hand_R 26.98 deg/f@f12, Shin_L/R 26.65 deg/f）が残存し、f8/f16での腕減速もやや急",
+          "evidence": "graphs_Dash.png 右下グラフ、audit_full.json max_ang_vel_deg_f=26.979 (Hand_R@f12)"
+        },
+        {
+          "frame": "f0/f16",
+          "bone": "Forearm_L",
+          "issue": "loop_seam.velocity_jumpはRound 2の10.514 deg/fから8.791 deg/fへ改善したものの、他クリップ（Walk 3.08 deg/f）に比べるとまだやや高め",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=8.791 deg/f (Forearm_L)"
+        }
+      ],
+      "strengths": [
+        "Round 2の迫力ある疾走シルエット（歩幅71.77vox、Foot Z可動域28.80vox、後方ヒールキック12.43vox、滞空8フレーム、強い前傾）を完全に保持",
+        "dense床貫通をRound 2の0.029voxから0.002voxへほぼゼロ化し、loop_seam.velocity_jumpも10.514→8.791 deg/fへ改善",
+        "baseline_vs_round4/compare_Dash.pngおよびonion_Dash.pngで力強い前傾姿勢と鮮明な四肢ループ軌跡を確認"
+      ],
+      "revision_directives": [
+        "実用上合格ラインに到達（今後の追加ポリッシュ余地としてはf4/f12の26deg/f台角速度スパイクの緩和とloop_seam 5.0deg/f以下への低減）"
+      ]
+    },
+    "Jump": {
+      "scores": {
+        "naturalness": 8.3,
+        "pose_appeal": 8.5,
+        "com_shift": 8.6,
+        "full_body_coordination": 8.5,
+        "grounding_physics": 9.5,
+        "timing_easing": 8.1,
+        "weight": 8.5,
+        "silhouette_readability": 8.6,
+        "stylized_appeal": 8.2,
+        "game_practicality": 8.6
+      },
+      "average": 8.54,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f25",
+          "bone": "UpperArm_R / Hand_R",
+          "issue": "着地回復のf25で18deg/f前後の角速度ピークがわずかに残るが、視覚的破綻はない",
+          "evidence": "graphs_Jump.png 右下グラフ f25"
+        }
+      ],
+      "strengths": [
+        "Round 3の最高評価Jumpを継承し、空中頂点f11〜f16で片腕上げ・反対腕肘引き・Chestヨーひねり・Pelvis Xシフト（0.70vox）を統合した非対称ヒロイックポーズを達成",
+        "snaps 0件（max 23.42 deg/f）、厳密な放物線軌道、静止滑り0.0001vox、dense床貫通0.002voxの商用完成度",
+        "baseline_vs_round4/compare_Jump.pngにおいてBaselineの棒立ち離陸・対称バンザイ・着地8vox足滑りからの劇的改善を確認"
+      ],
+      "revision_directives": [
+        "商用アセットとして十分な完成度に到達・収束（追加修正不要）"
+      ]
+    }
+  },
+  "overall_average": 8.29,
+  "overall_summary": "Round 4（Round4_Best）は全体平均8.29/10（全4クリップ合格 pass: true、重大欠陥0件）を達成し、実験全体における最高スコアを更新した。Round 3のIdle（8.23）およびJump（8.54）の高い表現力・非対称ヒロイックポーズと、Round 2のWalk（8.22）の伸びやかな歩幅・遊脚クリアランス（5.17vox）を統合しつつ、Dash（8.17）ではRound 2のダイナミックな疾走シルエット（歩幅71.77vox・後方キック12.43vox）を保ったままdense床貫通（0.029→0.002vox）とループ境界連続性（10.514→8.791deg/f）を局所改善することに成功している。Baseline（3.24/10）から+5.05pt、単独エージェント対照群（6.13/10）から+2.16ptの飛躍的向上を示し、3頭身ボクセル商用ゲーム素体として実用十分な品質に到達した。"
+}

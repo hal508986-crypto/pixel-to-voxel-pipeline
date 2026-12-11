@@ -1,0 +1,52 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "round": "round1",
+  "baseline1_overall": 5.45,
+  "ranking": [
+    {
+      "rank": 1,
+      "candidate": "round1_candB",
+      "name": "Candidate B (Dynamic Sprint)",
+      "overall_score": 7.86,
+      "pass": true,
+      "summary": "Best overall balance of sprint speed (1.67 m/s), clean 29.7 deg lean, zero snaps, 3.87 vox head stability, and smooth 25% flight."
+    },
+    {
+      "rank": 2,
+      "candidate": "round1_candC",
+      "name": "Candidate C (Stylized RPG Dash)",
+      "overall_score": 7.8,
+      "pass": true,
+      "summary": "Best Quarter-view arm silhouette and sense of speed (2.00 m/s), but penalized by 2 Shin snaps (33.79 deg/f), 4/4 Pelvis|Forearm self-collision cells, and livelier head wobble."
+    },
+    {
+      "rank": 3,
+      "candidate": "round1_candA",
+      "name": "Candidate A (Natural Run)",
+      "overall_score": 7.33,
+      "pass": false,
+      "summary": "Best head stability (2.14 deg yaw / 2.16 deg roll) and zero self-collision, but 1.20 m/s cadence and 8.0 vox foot lift read as a jog rather than a Dash."
+    }
+  ],
+  "round2_recommendation": {
+    "strategy": "Hybrid: Candidate B (16f/0.667s) structural base + Candidate C upper-body silhouette & speed + Candidate A head/loop polish",
+    "target_metrics": {
+      "frames": 16,
+      "belt_speed_m_s": "1.75 - 1.85",
+      "foot_z_range_vox": "33 - 36",
+      "max_step_slip_vox": "<= 0.50 (prefer <= 0.15)",
+      "com_dY_vox": "2.6 - 3.3",
+      "head_y_range_vox": "<= 3.9",
+      "head_roll_range_deg": "<= 2.8",
+      "head_yaw_range_deg": "<= 2.5",
+      "snaps": 0,
+      "self_collision_cells": 0
+    },
+    "targeted_improvements": [
+      "1. Zero Self-Collision + Quarter-View Arm Pop: Use Cand B's 16f base with Cand C's wider arm swing (-62 to +54 deg) and +3-4 deg more shoulder splay (±15-16 deg) so Pelvis|Forearm drops from 2/1 cells to 0 while reading crisply in Quarter view.",
+      "2. Crisp Push-Off & Stride Reach: Extend push-off knee flexion from ~55 deg to ~22-28 deg and lengthen foot Z span from 29.1 vox to ~33-36 vox, boosting belt speed to ~1.75-1.85 m/s.",
+      "3. Asymmetric Timing Without Snaps: Shape Foot Z and arm waves for brisk Passing-to-Push-off snap while keeping all bone angular velocities below 30 deg/frame (0 snaps).",
+      "4. Head & Lateral Sway Polish: Tighten Cand B's head roll (3.92 -> <= 2.8 deg), head yaw (3.64 -> <= 2.5 deg), and lateral CoM sway (2.28 -> <= 1.8 vox) toward Cand A's comfort."
+    ]
+  }
+}

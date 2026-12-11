@@ -1,0 +1,92 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "target_clip": "Dash",
+  "scoring_scale": {
+    "min": 0.0,
+    "max": 10.0,
+    "aggregation": "equal_weight_mean"
+  },
+  "pass_criteria": {
+    "min_overall_score": 7.5,
+    "min_item_score": 6.0,
+    "khronos_errors": 0,
+    "khronos_warnings": 0,
+    "structural_invariance": true,
+    "non_dash_regression": true,
+    "audit_animation_pass": true
+  },
+  "items": [
+    {
+      "id": "sense_of_speed",
+      "label": "疾走感",
+      "weight": 1.0,
+      "description": "Overall impression of high-velocity forward sprinting rather than jogging, hopping, or skating."
+    },
+    {
+      "id": "forward_lean",
+      "label": "前傾姿勢",
+      "weight": 1.0,
+      "description": "Athletic forward torso/pelvis lean (~22-30 deg chest pitch) without collapsing into a hunched crouch."
+    },
+    {
+      "id": "head_stability",
+      "label": "頭部の安定性",
+      "weight": 1.0,
+      "description": "Counter-rotated, forward-gazing 3-head-tall head with controlled vertical bob and minimal pitch/roll/yaw wobble."
+    },
+    {
+      "id": "push_off",
+      "label": "蹴り出し",
+      "weight": 1.0,
+      "description": "Crisp posterior hip/knee/ankle extension driving the body forward at toe-off."
+    },
+    {
+      "id": "knee_ankle",
+      "label": "膝・足首",
+      "weight": 1.0,
+      "description": "Dynamic stance knee cushioning, deep swing-leg recovery tuck, and natural foot/ankle roll without perpetual crouch or knee popping."
+    },
+    {
+      "id": "upper_body_coupling",
+      "label": "上半身の連動",
+      "weight": 1.0,
+      "description": "Pelvis/spine counter-twist coupled with an expressive, elliptical arm swing that drives forward and back past the torso."
+    },
+    {
+      "id": "stance_and_flight",
+      "label": "接地と滞空",
+      "weight": 1.0,
+      "description": "Balanced stance vs. airborne ratio (avoiding excessive float/bunny-hop or flat hovering swing-foot plateaus) with clean 2x-stride CoM arc."
+    },
+    {
+      "id": "timing_contrast",
+      "label": "緩急",
+      "weight": 1.0,
+      "description": "Non-sinusoidal asymmetric timing: brisk acceleration through Passing and crisp snap/linger at Push-off and Contact."
+    },
+    {
+      "id": "stylized_appeal",
+      "label": "デフォルメ表現",
+      "weight": 1.0,
+      "description": "Appealing, energetic 3-head-tall stylized silhouette and pose clarity."
+    },
+    {
+      "id": "readability",
+      "label": "視認性 - 特にクォータービュー",
+      "weight": 1.0,
+      "description": "Clear limb separation and stride silhouette in quarter-view gameplay camera as well as side/front views."
+    },
+    {
+      "id": "world_motion_feel",
+      "label": "移動感・実移動整合性",
+      "weight": 1.0,
+      "description": "Coherence between foot contact/belt speed and world-space translation without visible ice-skating or excessive slip."
+    },
+    {
+      "id": "game_practicality",
+      "label": "ゲーム実用性・長時間ループ快適性",
+      "weight": 1.0,
+      "description": "Technical gate compliance, seamless looping, and visual comfort during sustained gameplay loops."
+    }
+  ]
+}

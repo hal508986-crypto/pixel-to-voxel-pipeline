@@ -1,0 +1,297 @@
+{
+  "schema": "pixel-to-voxel-pipeline/anim-audit-v1",
+  "auditor_version": "v1.5",
+  "glb": "exp/baseline/voxel_base3h_ref.glb",
+  "rig_revision": "22ee8a808a6d466b2016df74df0a7a088ee2bb2ec74c1f9b928339a3893b4d42",
+  "model_height_m": 1.6,
+  "vox_per_meter": 70.0,
+  "vox_per_meter_estimated": null,
+  "voxel_method": "vertex_samples",
+  "fps": 24.0,
+  "bone_roles": {
+    "weapons": [],
+    "accessories": [],
+    "weapon_core": [
+      "Pelvis",
+      "Spine",
+      "Head",
+      "Thigh_L",
+      "Shin_L",
+      "Foot_L",
+      "Thigh_R",
+      "Shin_R",
+      "Foot_R"
+    ],
+    "feet": {
+      "L": [
+        "Foot_L"
+      ],
+      "R": [
+        "Foot_R"
+      ]
+    },
+    "collision_accessory": [],
+    "collision_adjacent_depth": 2,
+    "grip_pairs_allowed": []
+  },
+  "thresholds": {
+    "ground_penetration_vox": {
+      "warning": 0.5,
+      "error": 1.5
+    },
+    "weapon_ground_penetration_vox": {
+      "warning": 0.25,
+      "error": 1.0
+    },
+    "both_feet_airborne_vox": {
+      "warning": 1.0,
+      "error": 3.0
+    },
+    "rotation_deg_per_frame": {
+      "warning": 90.0,
+      "error": 110.0
+    },
+    "loop_pose_gap_deg": {
+      "warning": 3.0,
+      "error": 15.0
+    },
+    "loop_pos_gap_vox": {
+      "warning": 0.75,
+      "error": 3.0
+    },
+    "loop_velocity_jump_deg_per_frame": {
+      "warning": 20.0,
+      "error": 45.0
+    },
+    "bone_length_drift_vox": {
+      "warning": 0.5,
+      "error": 1.5
+    },
+    "self_collision_cells": {
+      "warning": 8,
+      "error": 40
+    },
+    "self_collision_cells_accessory": {
+      "warning": 40,
+      "error": 160
+    },
+    "weapon_body_overlap_cells": {
+      "warning": 6,
+      "error": 20
+    },
+    "foot_slip_vox": {
+      "warning": 1.0,
+      "error": 3.0
+    },
+    "hold_drift_deg": {
+      "warning": 2.0,
+      "error": 6.0
+    },
+    "auto_hold_drift_deg": {
+      "info": 3.0
+    },
+    "snap_deg_per_frame": {
+      "info": 30.0
+    },
+    "snap_total_deg": {
+      "info": 60.0
+    },
+    "extra_sample_deg_per_frame": 20.0
+  },
+  "summary": {
+    "clips": [
+      "Idle",
+      "Walk",
+      "Dash",
+      "Jump"
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "non_info_by_metric": {},
+    "pass": true,
+    "elapsed_s": 0.55
+  },
+  "per_clip_stats": {
+    "Idle": {
+      "frames": 48,
+      "duration_s": 2.0,
+      "loop": true,
+      "samples_grid": 49,
+      "samples_extra": 3,
+      "lowest_foot_y_vox": -0.0,
+      "max_lowest_foot_y_vox": 0.0,
+      "lowest_foot_y_vox_dense": -0.0,
+      "lowest_body_y_vox": -0.0,
+      "max_world_rot_deg_per_frame": 0.458,
+      "fastest_bone": "Head@f24",
+      "max_world_rot_deg_per_s": 10.98,
+      "snaps": [],
+      "loop_seam": {
+        "endpoint_convention": "closed",
+        "endpoint_gap_deg": 0.0,
+        "median_step_deg": 0.362,
+        "pose_gap_deg": 0.0,
+        "pos_gap_vox": 0.0,
+        "velocity_jump_deg_per_frame": 0.061,
+        "velocity_jump_bone": "Forearm_R"
+      },
+      "max_bone_length_drift_vox": 0.0,
+      "bone_length_drift_allowed_tr": {
+        "Root->Pelvis": 0.419,
+        "Pelvis->Spine": 0.0,
+        "Pelvis->Thigh_L": 0.0,
+        "Pelvis->Thigh_R": 0.0
+      },
+      "max_weapon_body_overlap_cells": 0,
+      "max_weapon_body_overlap_cells_dense": 0,
+      "self_collision_pairs": {},
+      "holds": [
+        {
+          "range": [
+            0,
+            48
+          ],
+          "explicit": false,
+          "max_drift_deg": 6.054
+        }
+      ]
+    },
+    "Walk": {
+      "frames": 24,
+      "duration_s": 1.0,
+      "loop": true,
+      "samples_grid": 25,
+      "samples_extra": 3,
+      "lowest_foot_y_vox": -0.0,
+      "max_lowest_foot_y_vox": 0.0,
+      "lowest_foot_y_vox_dense": -0.111,
+      "lowest_body_y_vox": -0.111,
+      "max_world_rot_deg_per_frame": 12.246,
+      "fastest_bone": "Foot_L@f9",
+      "max_world_rot_deg_per_s": 293.92,
+      "snaps": [],
+      "loop_seam": {
+        "endpoint_convention": "closed",
+        "endpoint_gap_deg": 0.0,
+        "median_step_deg": 9.189,
+        "pose_gap_deg": 0.0,
+        "pos_gap_vox": 0.0,
+        "velocity_jump_deg_per_frame": 8.802,
+        "velocity_jump_bone": "Foot_L"
+      },
+      "max_bone_length_drift_vox": 0.0,
+      "bone_length_drift_allowed_tr": {
+        "Root->Pelvis": 3.773,
+        "Pelvis->Spine": 0.0,
+        "Pelvis->Thigh_L": 0.0,
+        "Pelvis->Thigh_R": 0.0
+      },
+      "max_weapon_body_overlap_cells": 0,
+      "max_weapon_body_overlap_cells_dense": 0,
+      "self_collision_pairs": {},
+      "holds": []
+    },
+    "Dash": {
+      "frames": 16,
+      "duration_s": 0.666667,
+      "loop": true,
+      "samples_grid": 17,
+      "samples_extra": 24,
+      "lowest_foot_y_vox": -0.0,
+      "max_lowest_foot_y_vox": 2.039,
+      "lowest_foot_y_vox_dense": -0.133,
+      "lowest_body_y_vox": -0.133,
+      "max_world_rot_deg_per_frame": 23.63,
+      "fastest_bone": "Foot_R@f3",
+      "max_world_rot_deg_per_s": 567.22,
+      "snaps": [],
+      "loop_seam": {
+        "endpoint_convention": "closed",
+        "endpoint_gap_deg": 0.0,
+        "median_step_deg": 20.503,
+        "pose_gap_deg": 0.0,
+        "pos_gap_vox": 0.0,
+        "velocity_jump_deg_per_frame": 18.902,
+        "velocity_jump_bone": "Foot_R"
+      },
+      "max_bone_length_drift_vox": 0.0,
+      "bone_length_drift_allowed_tr": {
+        "Root->Pelvis": 3.233,
+        "Pelvis->Spine": 0.0,
+        "Pelvis->Thigh_L": 0.0,
+        "Pelvis->Thigh_R": 0.0
+      },
+      "max_weapon_body_overlap_cells": 0,
+      "max_weapon_body_overlap_cells_dense": 0,
+      "self_collision_pairs": {},
+      "holds": []
+    },
+    "Jump": {
+      "frames": 28,
+      "duration_s": 1.166667,
+      "loop": false,
+      "samples_grid": 29,
+      "samples_extra": 21,
+      "lowest_foot_y_vox": -0.0,
+      "max_lowest_foot_y_vox": 9.607,
+      "lowest_foot_y_vox_dense": -0.0,
+      "lowest_body_y_vox": -0.0,
+      "max_world_rot_deg_per_frame": 49.447,
+      "fastest_bone": "Forearm_L@f7",
+      "max_world_rot_deg_per_s": 1186.79,
+      "snaps": [
+        {
+          "start_frame": 6,
+          "end_frame": 8,
+          "frames": 2,
+          "bone": "Forearm_L",
+          "total_deg": 86.54
+        },
+        {
+          "start_frame": 20,
+          "end_frame": 22,
+          "frames": 2,
+          "bone": "Forearm_L",
+          "total_deg": 83.1
+        }
+      ],
+      "max_bone_length_drift_vox": 0.0,
+      "bone_length_drift_allowed_tr": {
+        "Root->Pelvis": 14.0,
+        "Pelvis->Spine": 0.0,
+        "Pelvis->Thigh_L": 0.0,
+        "Pelvis->Thigh_R": 0.0
+      },
+      "max_weapon_body_overlap_cells": 0,
+      "max_weapon_body_overlap_cells_dense": 0,
+      "self_collision_pairs": {},
+      "holds": []
+    }
+  },
+  "findings": [
+    {
+      "clip": "Idle",
+      "metric": "hold_drift",
+      "bone_or_pair": "auto_hold",
+      "time_s": 1.0,
+      "frame": 24.0,
+      "observed": 6.0542,
+      "threshold": 3.0,
+      "unit": "deg",
+      "severity": "info",
+      "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb exp/baseline/voxel_base3h_ref.glb --clips Idle --vox-per-meter 70",
+      "hold_range": [
+        0,
+        48
+      ],
+      "detail": "1°/frame 未満の静止区間で累積ドリフト"
+    }
+  ],
+  "unverified": [
+    "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+    "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+    "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+    "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+  ]
+}

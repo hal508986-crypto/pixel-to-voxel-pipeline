@@ -1,0 +1,680 @@
+{
+  "candidate": "candB",
+  "name": "Candidate B (Dynamic Sprint)",
+  "fps": 24,
+  "frames": 16,
+  "duration_s": 0.6667,
+  "half_cycle_frames": 8,
+  "keyposes": [
+    {
+      "frame": 0,
+      "duration_frames": 1,
+      "label": "Contact (L)",
+      "pelvis_offset_vox": [
+        1.0,
+        0.0,
+        -1.0
+      ],
+      "pelvis_euler_deg": [
+        15.0,
+        -3.0,
+        -11.0
+      ],
+      "spine_euler_deg": [
+        18.0,
+        2.5,
+        16.0
+      ],
+      "head_euler_deg": [
+        -22.0,
+        0.5,
+        -5.0
+      ],
+      "arm_L_euler_deg": [
+        46.0,
+        12.0,
+        -2.5
+      ],
+      "forearm_L_euler_deg": [
+        -76.0,
+        0.0,
+        0.0
+      ],
+      "arm_R_euler_deg": [
+        -54.0,
+        -12.0,
+        2.5
+      ],
+      "forearm_R_euler_deg": [
+        -88.0,
+        0.0,
+        0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.0,
+        "dy": -10.0,
+        "min_z": 0.0,
+        "pitch": -8.0
+      },
+      "foot_R_target": {
+        "dx": -0.8,
+        "dy": 14.5,
+        "min_z": 11.2,
+        "pitch": 34.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 12.3,
+        "knee_flex_R_deg": 129.4,
+        "world_chest_pitch_deg": 33.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -41.6,
+        "thigh_R_rx": -53.5,
+        "shin_L_rx": 12.3,
+        "shin_R_rx": 129.4
+      }
+    },
+    {
+      "frame": 1,
+      "duration_frames": 2,
+      "label": "Down (L)",
+      "pelvis_offset_vox": [
+        1.4,
+        -0.4,
+        -3.6
+      ],
+      "pelvis_euler_deg": [
+        16.5,
+        -3.5,
+        -7.5
+      ],
+      "spine_euler_deg": [
+        19.0,
+        3.0,
+        11.0
+      ],
+      "head_euler_deg": [
+        -24.0,
+        0.5,
+        -3.5
+      ],
+      "arm_L_euler_deg": [
+        30.0,
+        12.0,
+        -1.5
+      ],
+      "forearm_L_euler_deg": [
+        -80.0,
+        0.0,
+        0.0
+      ],
+      "arm_R_euler_deg": [
+        -36.0,
+        -12.0,
+        1.5
+      ],
+      "forearm_R_euler_deg": [
+        -86.0,
+        0.0,
+        0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.0,
+        "dy": -2.5,
+        "min_z": 0.0,
+        "pitch": 0.0
+      },
+      "foot_R_target": {
+        "dx": -1.1,
+        "dy": 9.2,
+        "min_z": 12.0,
+        "pitch": 32.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 53.2,
+        "knee_flex_R_deg": 150.1,
+        "world_chest_pitch_deg": 35.5,
+        "world_head_pitch_deg": 11.5,
+        "thigh_L_rx": -52.5,
+        "thigh_R_rx": -84.3,
+        "shin_L_rx": 53.2,
+        "shin_R_rx": 150.1
+      }
+    },
+    {
+      "frame": 3,
+      "duration_frames": 2,
+      "label": "Passing (L)",
+      "pelvis_offset_vox": [
+        0.2,
+        -0.2,
+        -1.6
+      ],
+      "pelvis_euler_deg": [
+        15.0,
+        0.0,
+        2.0
+      ],
+      "spine_euler_deg": [
+        18.0,
+        0.0,
+        -2.0
+      ],
+      "head_euler_deg": [
+        -22.0,
+        0.0,
+        0.0
+      ],
+      "arm_L_euler_deg": [
+        -12.0,
+        12.0,
+        0.0
+      ],
+      "forearm_L_euler_deg": [
+        -84.0,
+        0.0,
+        0.0
+      ],
+      "arm_R_euler_deg": [
+        10.0,
+        -12.0,
+        0.0
+      ],
+      "forearm_R_euler_deg": [
+        -80.0,
+        0.0,
+        0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.0,
+        "dy": 6.5,
+        "min_z": 0.0,
+        "pitch": 12.0
+      },
+      "foot_R_target": {
+        "dx": -1.2,
+        "dy": 2.0,
+        "min_z": 10.0,
+        "pitch": 14.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 60.4,
+        "knee_flex_R_deg": 124.7,
+        "world_chest_pitch_deg": 33.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -39.7,
+        "thigh_R_rx": -89.4,
+        "shin_L_rx": 60.4,
+        "shin_R_rx": 124.7
+      }
+    },
+    {
+      "frame": 5,
+      "duration_frames": 1,
+      "label": "Push-off (L)",
+      "pelvis_offset_vox": [
+        -1.1,
+        0.3,
+        0.8
+      ],
+      "pelvis_euler_deg": [
+        14.5,
+        3.0,
+        9.5
+      ],
+      "spine_euler_deg": [
+        17.5,
+        -2.5,
+        -14.0
+      ],
+      "head_euler_deg": [
+        -21.0,
+        -0.5,
+        4.5
+      ],
+      "arm_L_euler_deg": [
+        -48.0,
+        12.0,
+        2.5
+      ],
+      "forearm_L_euler_deg": [
+        -88.0,
+        0.0,
+        0.0
+      ],
+      "arm_R_euler_deg": [
+        42.0,
+        -12.0,
+        -2.5
+      ],
+      "forearm_R_euler_deg": [
+        -78.0,
+        0.0,
+        0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.0,
+        "dy": 14.8,
+        "min_z": 0.0,
+        "pitch": 30.0
+      },
+      "foot_R_target": {
+        "dx": -0.8,
+        "dy": -10.8,
+        "min_z": 7.5,
+        "pitch": -4.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 54.9,
+        "knee_flex_R_deg": 63.8,
+        "world_chest_pitch_deg": 32.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -26.3,
+        "thigh_R_rx": -77.5,
+        "shin_L_rx": 54.9,
+        "shin_R_rx": 63.8
+      }
+    },
+    {
+      "frame": 6,
+      "duration_frames": 2,
+      "label": "Flight (L->R)",
+      "pelvis_offset_vox": [
+        -1.2,
+        0.4,
+        1.8
+      ],
+      "pelvis_euler_deg": [
+        14.5,
+        3.2,
+        11.5
+      ],
+      "spine_euler_deg": [
+        17.5,
+        -2.8,
+        -16.5
+      ],
+      "head_euler_deg": [
+        -21.0,
+        -0.5,
+        5.0
+      ],
+      "arm_L_euler_deg": [
+        -58.0,
+        12.0,
+        3.0
+      ],
+      "forearm_L_euler_deg": [
+        -88.0,
+        0.0,
+        0.0
+      ],
+      "arm_R_euler_deg": [
+        50.0,
+        -12.0,
+        -3.0
+      ],
+      "forearm_R_euler_deg": [
+        -76.0,
+        0.0,
+        0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.7,
+        "dy": 15.5,
+        "min_z": 10.8,
+        "pitch": 38.0
+      },
+      "foot_R_target": {
+        "dx": -0.3,
+        "dy": -11.8,
+        "min_z": 4.4,
+        "pitch": -8.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 117.9,
+        "knee_flex_R_deg": 23.7,
+        "world_chest_pitch_deg": 32.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -52.2,
+        "thigh_R_rx": -52.6,
+        "shin_L_rx": 117.9,
+        "shin_R_rx": 23.7
+      }
+    },
+    {
+      "frame": 8,
+      "duration_frames": 1,
+      "label": "Contact (R)",
+      "pelvis_offset_vox": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "pelvis_euler_deg": [
+        15.0,
+        3.0,
+        11.0
+      ],
+      "spine_euler_deg": [
+        18.0,
+        -2.5,
+        -16.0
+      ],
+      "head_euler_deg": [
+        -22.0,
+        -0.5,
+        5.0
+      ],
+      "arm_L_euler_deg": [
+        -54.0,
+        12.0,
+        -2.5
+      ],
+      "forearm_L_euler_deg": [
+        -88.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_R_euler_deg": [
+        46.0,
+        -12.0,
+        2.5
+      ],
+      "forearm_R_euler_deg": [
+        -76.0,
+        -0.0,
+        -0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.8,
+        "dy": 14.5,
+        "min_z": 11.2,
+        "pitch": 34.0
+      },
+      "foot_R_target": {
+        "dx": -0.0,
+        "dy": -10.0,
+        "min_z": 0.0,
+        "pitch": -8.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 129.4,
+        "knee_flex_R_deg": 12.3,
+        "world_chest_pitch_deg": 33.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -53.5,
+        "thigh_R_rx": -41.6,
+        "shin_L_rx": 129.4,
+        "shin_R_rx": 12.3
+      }
+    },
+    {
+      "frame": 9,
+      "duration_frames": 2,
+      "label": "Down (R)",
+      "pelvis_offset_vox": [
+        -1.4,
+        -0.4,
+        -3.6
+      ],
+      "pelvis_euler_deg": [
+        16.5,
+        3.5,
+        7.5
+      ],
+      "spine_euler_deg": [
+        19.0,
+        -3.0,
+        -11.0
+      ],
+      "head_euler_deg": [
+        -24.0,
+        -0.5,
+        3.5
+      ],
+      "arm_L_euler_deg": [
+        -36.0,
+        12.0,
+        -1.5
+      ],
+      "forearm_L_euler_deg": [
+        -86.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_R_euler_deg": [
+        30.0,
+        -12.0,
+        1.5
+      ],
+      "forearm_R_euler_deg": [
+        -80.0,
+        -0.0,
+        -0.0
+      ],
+      "foot_L_target": {
+        "dx": 1.1,
+        "dy": 9.2,
+        "min_z": 12.0,
+        "pitch": 32.0
+      },
+      "foot_R_target": {
+        "dx": -0.0,
+        "dy": -2.5,
+        "min_z": 0.0,
+        "pitch": 0.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 150.1,
+        "knee_flex_R_deg": 53.2,
+        "world_chest_pitch_deg": 35.5,
+        "world_head_pitch_deg": 11.5,
+        "thigh_L_rx": -84.3,
+        "thigh_R_rx": -52.5,
+        "shin_L_rx": 150.1,
+        "shin_R_rx": 53.2
+      }
+    },
+    {
+      "frame": 11,
+      "duration_frames": 2,
+      "label": "Passing (R)",
+      "pelvis_offset_vox": [
+        -0.2,
+        -0.2,
+        -1.6
+      ],
+      "pelvis_euler_deg": [
+        15.0,
+        -0.0,
+        -2.0
+      ],
+      "spine_euler_deg": [
+        18.0,
+        -0.0,
+        2.0
+      ],
+      "head_euler_deg": [
+        -22.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_L_euler_deg": [
+        10.0,
+        12.0,
+        -0.0
+      ],
+      "forearm_L_euler_deg": [
+        -80.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_R_euler_deg": [
+        -12.0,
+        -12.0,
+        -0.0
+      ],
+      "forearm_R_euler_deg": [
+        -84.0,
+        -0.0,
+        -0.0
+      ],
+      "foot_L_target": {
+        "dx": 1.2,
+        "dy": 2.0,
+        "min_z": 10.0,
+        "pitch": 14.0
+      },
+      "foot_R_target": {
+        "dx": -0.0,
+        "dy": 6.5,
+        "min_z": 0.0,
+        "pitch": 12.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 124.7,
+        "knee_flex_R_deg": 60.4,
+        "world_chest_pitch_deg": 33.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -89.4,
+        "thigh_R_rx": -39.7,
+        "shin_L_rx": 124.7,
+        "shin_R_rx": 60.4
+      }
+    },
+    {
+      "frame": 13,
+      "duration_frames": 1,
+      "label": "Push-off (R)",
+      "pelvis_offset_vox": [
+        1.1,
+        0.3,
+        0.8
+      ],
+      "pelvis_euler_deg": [
+        14.5,
+        -3.0,
+        -9.5
+      ],
+      "spine_euler_deg": [
+        17.5,
+        2.5,
+        14.0
+      ],
+      "head_euler_deg": [
+        -21.0,
+        0.5,
+        -4.5
+      ],
+      "arm_L_euler_deg": [
+        42.0,
+        12.0,
+        2.5
+      ],
+      "forearm_L_euler_deg": [
+        -78.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_R_euler_deg": [
+        -48.0,
+        -12.0,
+        -2.5
+      ],
+      "forearm_R_euler_deg": [
+        -88.0,
+        -0.0,
+        -0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.8,
+        "dy": -10.8,
+        "min_z": 7.5,
+        "pitch": -4.0
+      },
+      "foot_R_target": {
+        "dx": -0.0,
+        "dy": 14.8,
+        "min_z": 0.0,
+        "pitch": 30.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 63.8,
+        "knee_flex_R_deg": 54.9,
+        "world_chest_pitch_deg": 32.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -77.5,
+        "thigh_R_rx": -26.3,
+        "shin_L_rx": 63.8,
+        "shin_R_rx": 54.9
+      }
+    },
+    {
+      "frame": 14,
+      "duration_frames": 2,
+      "label": "Flight (R->L)",
+      "pelvis_offset_vox": [
+        1.2,
+        0.4,
+        1.8
+      ],
+      "pelvis_euler_deg": [
+        14.5,
+        -3.2,
+        -11.5
+      ],
+      "spine_euler_deg": [
+        17.5,
+        2.8,
+        16.5
+      ],
+      "head_euler_deg": [
+        -21.0,
+        0.5,
+        -5.0
+      ],
+      "arm_L_euler_deg": [
+        50.0,
+        12.0,
+        3.0
+      ],
+      "forearm_L_euler_deg": [
+        -76.0,
+        -0.0,
+        -0.0
+      ],
+      "arm_R_euler_deg": [
+        -58.0,
+        -12.0,
+        -3.0
+      ],
+      "forearm_R_euler_deg": [
+        -88.0,
+        -0.0,
+        -0.0
+      ],
+      "foot_L_target": {
+        "dx": 0.3,
+        "dy": -11.8,
+        "min_z": 4.4,
+        "pitch": -8.0
+      },
+      "foot_R_target": {
+        "dx": -0.7,
+        "dy": 15.5,
+        "min_z": 10.8,
+        "pitch": 38.0
+      },
+      "solved_diagnostics": {
+        "knee_flex_L_deg": 23.7,
+        "knee_flex_R_deg": 117.9,
+        "world_chest_pitch_deg": 32.0,
+        "world_head_pitch_deg": 11.0,
+        "thigh_L_rx": -52.6,
+        "thigh_R_rx": -52.2,
+        "shin_L_rx": 23.7,
+        "shin_R_rx": 117.9
+      }
+    }
+  ]
+}

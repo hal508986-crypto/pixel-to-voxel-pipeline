@@ -1,0 +1,40 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "round1_candA",
+  "scores": {
+    "sense_of_speed": 6.0,
+    "forward_lean": 8.2,
+    "head_stability": 8.6,
+    "push_off": 6.2,
+    "knee_ankle": 7.0,
+    "upper_body_coupling": 7.4,
+    "stance_and_flight": 7.8,
+    "timing_contrast": 6.2,
+    "stylized_appeal": 6.5,
+    "readability": 6.8,
+    "world_motion_feel": 8.8,
+    "game_practicality": 8.5
+  },
+  "overall_score": 7.33,
+  "pass": false,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, 0 snaps, 0 self-collisions)"
+  },
+  "strengths": [
+    "Best head stability of all candidates: head_y_range=3.972 vox (down from 6.815 vox in Baseline 1), head_yaw_range=2.14 deg, head_roll_range=2.16 deg.",
+    "Clean, athletic natural-run forward lean (spine_pitch_mean=23.05 deg, pelvis_pitch_mean=9.91 deg) with zero hunch.",
+    "Zero snaps, zero self-collisions, near-zero foot slip (0.0375 vox max), and lowest lateral CoM sway (1.424 vox).",
+    "Smooth 2x-stride CoM vertical arc (3.129 vox) with 4/20 (20%) airborne frames and no hovering swing-foot plateau."
+  ],
+  "issues": [
+    "Reads as a relaxed jog / natural run (1.1994 m/s belt speed, 20f = 0.833s) rather than an urgent game Dash.",
+    "Low swing-foot lift (max 8.0 vox in graphs_Dash.png) and modest foot Z span (28.36 vox) understate stride energy in Side and Quarter views.",
+    "Push-off knee remains slightly soft/bent rather than snapping into full rear extension, and timing lacks sprint contrast."
+  ],
+  "actionable_recommendations": [
+    "If kept as a slower run/jog variant, it is already strong; for a primary Dash, increase cadence (16f), belt speed (~1.75 m/s), swing-foot lift (~12-14 vox), and push-off knee extension."
+  ]
+}
