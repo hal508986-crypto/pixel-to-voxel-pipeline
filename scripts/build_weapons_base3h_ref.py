@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""voxel_base3h_ref 素体に持たせる武器パーツ（剣・槍・斧・弓＋矢・杖・魔導書・短剣）のビルダー。
+"""voxel_base3h_ref 素体に持たせる武器パーツ（剣・槍・斧・弓＋矢・杖・魔導書・短剣、
+追加の剣として日本刀・ショーテル・レイピア・七支刀）のビルダー。
 
 素体と同じ 70 vox/m で、1 vox 単位の武器を作り、1 武器 = 1 GLB で出す。後で素体にモーションを足すとき、
 手のボーンへそのまま載せられるように、原点と軸の向きを素体の手の「握り穴」に合わせてある。
@@ -12,7 +13,7 @@
     貫通しているので、武器の長軸 = glTF +Z（先端・穂先・上の弓腕が +Z）。レスト（A ポーズ）では武器が前を向き、
     腕を前へ上げると +Z が上を向く（剣が立ち、弓が縦になる）。
   - glTF +Y = 上。刃の向き・斧の刃・本は -Y 側、弓の弦は +Y 側（腕を上げたとき弦が自分の側に来る）。
-  - 目印ノード（nodes[0] の子、メッシュなし）: `Tip`（切っ先・穂先）、`Edge`（斧の刃の中央）、
+  - 目印ノード（nodes[0] の子、メッシュなし）: `Tip`（切っ先・穂先）、`Edge`（斧の刃の中央、反った刃の刃先）、`Hook`（ショーテルの内側の刃）、
     `Grip_Sub`（両手持ちのときの左手位置）、`Cast_Point`（魔法の出どころ）、弓は `String_Nock`（弦の中央）・
     `Arrow_Rest`（矢を載せる所）・`Limb_Top` / `Limb_Bottom`（弓の先）。同じ値を extras.markers にも入れる。
   - 静的メッシュ 1 つ（スキンなし）。256x1 パレット（NEAREST + CLAMP_TO_EDGE）。色の番号の並びは
@@ -424,6 +425,124 @@ def build_tome(c: Canvas, p: dict) -> None:
     c.mark("Cast_Point", ht + 2.0, yc0, 0.0)
 
 
+# ---------------------------------------------------------------------------
+# 追加の剣（日本刀・ショーテル・レイピア・七支刀）
+# ---------------------------------------------------------------------------
+def _curved_blade(c: Canvas, z0: int, length: int, width: float, sori: float, kissaki: int) -> Tuple[float, float]:
+    """反りのある片刃（日本刀）。峰（背）は +Y、刃は -Y。中心線は z とともに +Y 側へ反る（y = sori * t^2）。
+    切っ先 kissaki vox で刃側が峰へ寄って尖る。戻り値は刃の中ほどの刃先の (y, z)。"""
+    t = np.clip((c.cz - z0) / length, 0.0, 1.0)
+    spine = sori * t ** 2 + width / 2.0                       # 峰の y
+    z_k0 = z0 + length - kissaki
+    w = np.where(c.cz < z_k0, width, width * np.clip((z0 + length - c.cz) / kissaki, 0.0, 1.0) ** 0.6)
+    edge_y = spine - w                                        # 刃先の y
+    in_x = (c.cx > -1) & (c.cx < 1)
+    body = in_x & (c.cz > z0) & (c.cz < z0 + length) & (c.cy < spine) & (c.cy > edge_y - 0.01)
+    c.where(body, M_STEEL)
+    c.where(body & (c.cy < edge_y + 1.0), M_EDGE)             # 刃文の帯（刃側 1 vox を明るく）
+    zm = z0 + length * 0.5
+    return float(sori * 0.25 + width / 2.0 - width), float(zm)
+
+
+def build_katana(c: Canvas, p: dict) -> None:
+    blade_len, tsuka = int(p["blade_len"]), int(p["tsuka"])
+    sori, width = float(p["sori"]), float(p["blade_w"])
+    z_end = 3 - tsuka                                         # 柄尻
+    # 柄（2x2）。柄巻きは菱目: 段ごとに布と鮫皮（紙色）を入れ替える
+    c.box(-1, -1, z_end, 1, 1, 3, M_CLOTH)
+    for z in range(z_end + 1, 3, 2):
+        c.box(-1, -1, z, 0, 0, z + 1, M_PAPER)
+        c.box(0, 0, z, 1, 1, z + 1, M_PAPER)
+    c.box(-2, -2, z_end - 1, 2, 2, z_end + 1, M_STEEL)        # 柄頭（頭）
+    # 鍔（楕円の板、z 3..4。握り穴より前）と はばき
+    rr = (c.cx / 3.6) ** 2 + (c.cy / 4.6) ** 2
+    c.where((c.cz > 3) & (c.cz < 4) & (rr <= 1.0), M_GOLD)
+    c.where((c.cz > 3) & (c.cz < 4) & (rr <= 1.0) & (rr > 0.55), M_STEEL)
+    c.box(-1, -2, 4, 1, 3, 6, M_GOLD)                         # はばき
+    ey, ez = _curved_blade(c, 6, blade_len, width, sori, kissaki=6)
+    c.mark("Tip", 0.0, sori + width / 2.0 - 0.5, 6 + blade_len)
+    c.mark("Edge", 0.0, ey, ez)
+    c.mark("Grip_Sub", 0.0, 0.0, float(z_end + 3))
+
+
+def build_shotel(c: Canvas, p: dict) -> None:
+    """鎌のように大きく反った両刃。刀身は -Y 側へ弧を描き、切っ先は手前（-Z 向き）へ戻る。"""
+    reach, depth, sweep = float(p["reach"]), float(p["depth"]), math.radians(float(p["sweep_deg"]))
+    width = float(p["blade_w"])
+    _handle(c, -6, 3, M_WOOD)
+    c.box(-2, -2, -8, 2, 2, -6, M_WOOD)                       # 柄頭
+    c.box(-2, -2, 3, 2, 2, 5, M_GOLD)                         # 口金
+    z0 = 5.0
+    n = 64
+    th = np.linspace(0.0, sweep, n)
+    ys = -depth * (1.0 - np.cos(th))
+    zs = z0 + reach * np.sin(th)
+    # 弧に沿って、幅を根元 width → 先 0 へ細らせながら塗る（厚み X は 2）
+    for i in range(n - 1):
+        f = 1.0 - i / (n - 1)
+        r = max(0.9, width / 2.0 * f ** 0.6)
+        c.segment((0.0, ys[i], zs[i]), (0.0, ys[i + 1], zs[i + 1]), r, M_STEEL)
+    c.mat[((c.cx < -1) | (c.cx > 1)) & (c.mat == M_STEEL)] = 0     # 厚みは 2 vox に揃える
+    # 両側の刃（弧の内と外の 1 vox を明るく）
+    steel = c.mat == M_STEEL
+    nb = np.zeros_like(steel)
+    for ax in (1, 2):
+        for s in (1, -1):
+            nb |= steel & ~np.roll(steel, s, axis=ax)
+    c.where(nb, M_EDGE)
+    k = int(np.argmin(np.abs(th - math.pi / 2)))
+    w_apex = max(0.9, width / 2.0 * (1.0 - k / (n - 1)) ** 0.6)
+    c.mark("Tip", 0.0, float(ys[-1]), float(zs[-1]))
+    c.mark("Edge", 0.0, float(ys[k]), float(zs[k] + w_apex))   # 弧の頂（外側の刃）
+    c.mark("Hook", 0.0, float(ys[k]), float(zs[k] - w_apex))   # 弧の内側の刃（盾を引っかける所）
+
+
+def build_rapier(c: Canvas, p: dict) -> None:
+    blade_len = int(p["blade_len"])
+    _handle(c, -6, 3, M_LEATHER)
+    c.box(-2, -2, -9, 2, 2, -6, M_GOLD)                       # 柄頭
+    # 椀型の鍔（z 3..5、半径 5）と十字の鍔
+    rr = np.sqrt(c.cx ** 2 + c.cy ** 2)
+    c.where((c.cz > 3) & (c.cz < 4) & (rr <= 5.2), M_STEEL)
+    c.where((c.cz > 4) & (c.cz < 5) & (rr <= 5.2) & (rr > 3.8), M_STEEL)
+    c.box(-1, -9, 5, 1, 9, 6, M_GOLD)                         # 横棒（キヨン）
+    c.box(-1, -10, 5, 1, -8, 7, M_GOLD)
+    c.box(-1, 8, 5, 1, 10, 7, M_GOLD)
+    # ナックルガード: 鍔の下（-Y）から柄頭へ、手の箱の外（|y| > 4）を通る輪
+    c.polyline([(0.0, -5.0, 4.0), (0.0, -5.5, 0.0), (0.0, -5.5, -5.0), (0.0, -3.5, -8.0), (0.0, -2.0, -8.5)], 0.6, M_GOLD)
+    c.box(-1, -1, 5, 1, 1, 8, M_STEEL)                        # リカッソ
+    # 細い刀身（2x2、最後の 8 vox を 1x1 に）
+    c.box(-1, -1, 8, 1, 1, 8 + blade_len - 8, M_STEEL)
+    c.box(-1, -1, 9, 1, 0, 8 + blade_len - 8, M_EDGE)         # 鎬の明るい面
+    c.box(0, -1, 8 + blade_len - 8, 1, 0, 8 + blade_len, M_EDGE)
+    c.mark("Tip", 0.5, -0.5, 8 + blade_len)
+
+
+def build_shichishito(c: Canvas, p: dict) -> None:
+    """七支刀: まっすぐな両刃の刀身から、左右に互い違いで 3 本ずつ枝が上へ伸びる。刀身中央に金の銘。"""
+    blade_len, width = int(p["blade_len"]), int(p["blade_w"])
+    branch = float(p["branch"])
+    _handle(c, -7, 3, M_LEATHER)
+    c.box(-2, -2, -9, 2, 2, -7, M_GOLD)                       # 柄頭
+    c.box(-2, -3, 3, 2, 3, 5, M_GOLD)                         # 小さな鍔
+    _blade(c, 5, blade_len, width, tip_len=5, fuller=False)
+    hw = width / 2.0
+    zs = [5 + blade_len * f for f in (0.30, 0.42, 0.54, 0.66, 0.76, 0.86)]
+    for i, z in enumerate(zs):
+        s = -1.0 if i % 2 == 0 else 1.0
+        b = branch * (1.0 - 0.12 * i)
+        pts = [(0.0, s * (hw - 0.5), z), (0.0, s * (hw + b * 0.55), z + b * 0.35), (0.0, s * (hw + b * 0.8), z + b * 1.0)]
+        c.polyline(pts, 1.0, M_STEEL)
+        c.segment(pts[-2], pts[-1], 0.75, M_EDGE)
+    blade = (c.mat == M_STEEL) | (c.mat == M_EDGE)
+    c.mat[((c.cx < -1) | (c.cx > 1)) & blade] = 0             # 枝の厚みも 2 vox
+    # 金の銘（刀身の中央、1 段おき）
+    for z in range(5 + 4, 5 + int(blade_len * 0.8), 2):
+        if (z // 2) % 3:
+            c.box(-1, 0, z, 1, 1, z + 1, M_GOLD)
+    c.mark("Tip", 0.0, 0.0, 5 + blade_len)
+
+
 BUILDERS: Dict[str, Callable[[Canvas, dict], None]] = {
     "sword": build_sword,
     "dagger": build_dagger,
@@ -433,6 +552,10 @@ BUILDERS: Dict[str, Callable[[Canvas, dict], None]] = {
     "arrow": build_arrow,
     "staff": build_staff,
     "tome": build_tome,
+    "katana": build_katana,
+    "shotel": build_shotel,
+    "rapier": build_rapier,
+    "shichishito": build_shichishito,
 }
 
 

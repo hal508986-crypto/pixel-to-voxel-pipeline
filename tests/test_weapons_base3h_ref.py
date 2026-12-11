@@ -15,7 +15,8 @@ from scripts import build_voxel_base3h_ref as base
 from scripts import build_weapons_base3h_ref as wb
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_KINDS = {"sword", "spear", "axe", "bow", "arrow", "staff", "tome", "dagger"}
+REQUIRED_KINDS = {"sword", "spear", "axe", "bow", "arrow", "staff", "tome", "dagger",
+                  "katana", "shotel", "rapier", "shichishito"}
 REQUIRED_MARKERS = {
     "sword": {"Tip"},
     "dagger": {"Tip"},
@@ -25,6 +26,10 @@ REQUIRED_MARKERS = {
     "arrow": {"Tip", "Nock"},
     "staff": {"Tip", "Cast_Point", "Grip_Sub"},
     "tome": {"Cast_Point"},
+    "katana": {"Tip", "Edge", "Grip_Sub"},
+    "shotel": {"Tip", "Edge", "Hook"},
+    "rapier": {"Tip"},
+    "shichishito": {"Tip"},
 }
 EXTRAS_KEYS = {"id", "name_ja", "kind", "attach_socket", "attach_bone", "socket_offset_m", "vox_per_meter",
                "grip_axis", "up_axis", "hands", "weapon_style", "length_m", "markers", "palette_slots"}
@@ -128,7 +133,7 @@ class WeaponsBase3hRefTest(unittest.TestCase):
     def test_tip_is_frontmost(self):
         """長軸は glTF +Z。Tip は武器の一番前（+Z 端）にある。"""
         for wid, (e, mat, _, markers) in self.built.items():
-            if "Tip" not in markers:
+            if "Tip" not in markers or e["kind"] == "shotel":  # ショーテルの切っ先は弧の先で手前へ戻る
                 continue
             zmax = voxel_centers(mat)[:, 2].max() + 0.5
             self.assertAlmostEqual(markers["Tip"][2], zmax, delta=1.01, msg=wid)
@@ -192,6 +197,26 @@ class WeaponsBase3hRefTest(unittest.TestCase):
         self.assertEqual(cfg["weapon_arrow"].get("companion_of"), "weapon_bow")
         # 矢の原点は矢筈（右手で持つ位置）
         np.testing.assert_allclose(exs["weapon_arrow"]["markers"]["Nock"][2], 0.0, atol=1e-6)
+
+    def test_curved_blades(self):
+        """反った刃は刃先の目印を持つ。日本刀は刃が -Y（峰が +Y）、ショーテルは -Y へ弧を描き切っ先が手前へ戻る。"""
+        _, mat, _, mk = self.built["weapon_katana"]
+        self.assertLess(mk["Edge"][1], mk["Tip"][1])               # 刃は峰より -Y 側
+        self.assertLess(mk["Grip_Sub"][2], wb.HAND_Z_RANGE[0])     # 左手は右手より柄尻側
+        _, mat, _, mk = self.built["weapon_shotel"]
+        zmax = voxel_centers(mat)[:, 2].max() + 0.5
+        self.assertLess(mk["Tip"][1], -15.0)
+        self.assertLess(mk["Tip"][2], mk["Edge"][2] - 8.0)
+        self.assertAlmostEqual(mk["Edge"][2], zmax, delta=1.5)     # 弧の頂が一番前
+        self.assertLess(mk["Hook"][2], mk["Edge"][2])
+
+    def test_blades_are_two_voxels_thick(self):
+        """追加の剣の刀身は厚み 2 vox（X）。鍔・柄頭より前で X の外へはみ出さない。"""
+        for wid in ("weapon_katana", "weapon_shotel", "weapon_rapier", "weapon_shichishito"):
+            _, mat, _, _ = self.built[wid]
+            p = voxel_centers(mat)
+            ahead = p[:, 2] > 8.0
+            self.assertTrue((np.abs(p[ahead, 0]) < 1).all(), wid)
 
     def test_palette_indices_defined(self):
         for wid, (e, mat, colors, _) in self.built.items():

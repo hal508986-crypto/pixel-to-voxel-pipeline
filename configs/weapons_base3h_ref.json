@@ -76,6 +76,42 @@
       "hands": "one",
       "weapon_style": "sword_slash",
       "params": {"blade_len": 16, "blade_w": 4, "guard_w": 8}
+    },
+    {
+      "id": "weapon_katana",
+      "name_ja": "日本刀",
+      "kind": "katana",
+      "socket": "Weapon_R",
+      "hands": "two",
+      "weapon_style": "sword_slash",
+      "params": {"blade_len": 50, "blade_w": 4, "sori": 4, "tsuka": 17}
+    },
+    {
+      "id": "weapon_shotel",
+      "name_ja": "ショーテル",
+      "kind": "shotel",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"reach": 34, "depth": 13, "sweep_deg": 145, "blade_w": 5}
+    },
+    {
+      "id": "weapon_rapier",
+      "name_ja": "レイピア",
+      "kind": "rapier",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"blade_len": 52}
+    },
+    {
+      "id": "weapon_shichishito",
+      "name_ja": "七支刀",
+      "kind": "shichishito",
+      "socket": "Weapon_R",
+      "hands": "one",
+      "weapon_style": "sword_slash",
+      "params": {"blade_len": 46, "blade_w": 5, "branch": 7}
     }
   ]
 }
