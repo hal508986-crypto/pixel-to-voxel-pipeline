@@ -37,6 +37,7 @@
   - 6面または 4面の平行投影 PNG から Froxel で `.vox` を作成し、`--merge true --color-atlas true` でエクスポートする。
 - **高精細 3 頭身キャラクター（プレイアブル／主要人物・正式標準）**:
   - **正式リファレンス素体は `voxel_base3h_ref`**（無彩色・`70 vox/m`・全高 `1.600 m`・16 ボーン剛体スキン＋拡張ソケット `Ponytail` / `Cape` / `Weapon_R` / `Offhand_L`・改善済み `Idle` / `Walk` / `Dash` / `Jump`）。仕様・再ビルド・キャラクター制作の入口は [docs/voxel-base3h-ref.md](docs/voxel-base3h-ref.md)、ビルダーは `scripts/build_voxel_base3h_ref.py`、唯一のアニメーション定義は `configs/voxel_base3h_ref_animations.json`、正本 GLB は `outputs/voxel_base3h_ref/voxel_base3h_ref.glb`（gitignore 対象。検証生成は必ず `--out-dir` を指定）。新規の 3 頭身キャラクターはこの素体を基準にし、モーション改善は [A/B改善ガイド](docs/research/base3h-animation-refinement/README.md) を参照する。研究結果は全モーションへの有効性を保証しない。
+  - **片手剣士 v1（次の武器種研究の固定基準）**: [研究・再生成ガイド](docs/research/base3h-swordsman-1h/README.md)。正式共通16ボーンと基本4モーションを保持し、Weapon_R＋武装9クリップを追加する。以後の武器種は最新 main と本研究の接続契約・生成/監査コード・A/B改善記録を参照し、既存基準を保持して個別の研究成果を追加する。全武器種の初期研究が揃うまで片手剣士 v1 のさらなる演技調整は保留。GLB はコードと定義JSONから再生成するビルド成果物。
   - **レガシー素体 `humanoid_base3h`（既存キャラクターの土台）**: 既存の 3 頭身キャラクターのビルダー（剣士・弓兵・魔導士など）は引き続きこちらを土台にしており、削除・移行しない。以下は旧素体の仕組み。
   - 2-vox 面取りブロック＋3D 局所 AO＋緩急イージングリグの **汎用 3 頭身素体**（`scripts/humanoid_base3h.py`, `scripts/humanoid_rig3h.py`, `configs/humanoid_base3h_{skeleton,animations}.json`）を土台に、髪・衣装・武装・固有スキルだけを差し替えて横展開する（仕様詳細: [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) §8、検証ビルド: `scripts/build_humanoid_base3h.py`、ジョブ実例: `scripts/build_swordswoman.py`）。
 - **量産キャラクター（2.0頭身 / 2.5頭身 / 3.0頭身・旧 4 面図フロー）**:

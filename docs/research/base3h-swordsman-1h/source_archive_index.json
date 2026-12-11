@@ -1,0 +1,371 @@
+{
+  "source_zip_sha256": "35f78671a4715869983d06a12eeac9416b9754ebe26507476d4198fd244e261b",
+  "base_revision": "82ffd0172ab7419aa3ddf6d3fee243334e81767a",
+  "files": [
+    {
+      "path": "delivery_README.md",
+      "original_path": "README.md",
+      "source_sha256": "9834d3c395af4a67e81ea08ea3b645584d381e4b14216d5841aa15ff388a4743",
+      "stored_sha256": "9834d3c395af4a67e81ea08ea3b645584d381e4b14216d5841aa15ff388a4743",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "baseline/audit.json",
+      "original_path": "baseline/audit.json",
+      "source_sha256": "92eaab4dea3cd94c99699059c1ef72aeceb76fa439d99d738384f28b73a5c605",
+      "stored_sha256": "dc272634c0aba4b1d03dccd1a339f7c437be0c7b637f17484b720cd577eacc0e",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "baseline/evaluation.json",
+      "original_path": "baseline/evaluation.json",
+      "source_sha256": "75e9bf785f1f2cb1582bc9416e888cbf3172851e5fa6352e4212b51b9544313c",
+      "stored_sha256": "66a1284f572da9533b8e246aafe00a59552cc7df51b27816d6620432450bf410",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/blocking_evaluation.json",
+      "original_path": "blocking/blocking_evaluation.json",
+      "source_sha256": "2116874420eb81bc8f01029917b5f629d748d26e3feb4816f6f869210f4f857c",
+      "stored_sha256": "3b71e831031c9a459ac2ef8c8f4e30e13504891bf3d1fe9d1531567ed201761a",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/blocking_summary.json",
+      "original_path": "blocking/blocking_summary.json",
+      "source_sha256": "d2f4bffdd8bc2f89445d912e46b20e0876f52df97194459cc1d4b0ac5d9c1e88",
+      "stored_sha256": "579a173bb2e8bce3cb83990f85f77bcfb0b4e0436c3108964b13e911ad0faec9",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_a/audit.json",
+      "original_path": "blocking/candidate_a/audit.json",
+      "source_sha256": "37311afa58ff903bc72ab2cc219fd6094580fb9c4062dffe66119f44959817e1",
+      "stored_sha256": "bc6b250e31df811b27160b9d2c6ddd241078a9faa4dae43191cff0f0f14f7167",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_a/keyposes.json",
+      "original_path": "blocking/candidate_a/keyposes.json",
+      "source_sha256": "b1fbbb6f206183b426b8d84af48c66427dd8ff60fe828b98c99336e32080592e",
+      "stored_sha256": "e3c58317b415d4415ab1ac7caad2b42e30a46ca12c1fa71d1548d99bb1aa6b28",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_b/audit.json",
+      "original_path": "blocking/candidate_b/audit.json",
+      "source_sha256": "b497380451f9e5279daa506ae7b3d662104ab7fe9f243589664403607f815369",
+      "stored_sha256": "c68c38909acd07a41bdeb6157cd7f5a4aed5a54edf9b44e454f16bcc2c8f0d9c",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_b/keyposes.json",
+      "original_path": "blocking/candidate_b/keyposes.json",
+      "source_sha256": "226b67253cff30ba84b003cdb72f6da497901a3fd2786775665c9f6de7214e8d",
+      "stored_sha256": "27869fef0737115578cc898bd4bfebe4d3843264f21461035a97a880d998cd8d",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_c/audit.json",
+      "original_path": "blocking/candidate_c/audit.json",
+      "source_sha256": "3a6566382855c1e7876994d2b813d411fa3759ab6cedb8d17ab562ea8eb5b904",
+      "stored_sha256": "39ec8810bf16f6169dccf516bce0ec5987ce57c796fd264635384cca67e3990c",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "blocking/candidate_c/keyposes.json",
+      "original_path": "blocking/candidate_c/keyposes.json",
+      "source_sha256": "8f3148d9a51fc93346e0697818c849e11892448921130aafebccd4720f8c7a34",
+      "stored_sha256": "c7ece79e95baf04d50570f3923c2f995c3e37bd75954411a444d4c65f95367aa",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/animations.json",
+      "original_path": "final_best/animations.json",
+      "source_sha256": "0a1e303d251e3d610f37f67d5bc4f3e1d0d1f3ae4a9785fea6662ae4b5b86859",
+      "stored_sha256": "6cdc9614c76f4addf4d33e32b1287841a476118f9eac3ec064dc4265ca1802ad",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/audit.json",
+      "original_path": "final_best/audit.json",
+      "source_sha256": "d092e958b5121611a000c4a25074364adb2d4bb8e272087bbde8f10df00dc87c",
+      "stored_sha256": "0efb2ee2a6052a8fdcd24ee3e3ce724d23ebb217b069eb30789f16cc29094c72",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/evaluation.json",
+      "original_path": "final_best/evaluation.json",
+      "source_sha256": "67c93bfac68830c94e31c73341e56a6bdfcd58e0c3f3424d8c92c8655c7c175b",
+      "stored_sha256": "6f6f5e24d71c0bb637c51429183f227e08676852c21cc79fa058fd3e1d68b0ee",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/selection_manifest.json",
+      "original_path": "final_best/selection_manifest.json",
+      "source_sha256": "0425b159c5bfe8b6d109c481792c27d4a5d189da35b4ed44cddf95c6f11c55d1",
+      "stored_sha256": "b4e09c04308ee4c31d8ad84d919e3693aba1176481d8e19ec4e0b1a1e40a2ba8",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/skeleton.json",
+      "original_path": "final_best/skeleton.json",
+      "source_sha256": "7a002125c840bb115c0d87b13e088a2eabc4c4a8ae6b202d94f8943f749d0cf4",
+      "stored_sha256": "ff591b1810c971cb99ce783cbcd632093cbb79eb46c0e0e822322bbcbc3a6af5",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/weapon_definition.json",
+      "original_path": "final_best/weapon_definition.json",
+      "source_sha256": "f2204afd5f45dc3dca10dac04237d13f4e40913fdfdd762aca21d0e3b6aaf60a",
+      "stored_sha256": "0925b870fd11608c1a6d10729326a89f07459734587508b6142297c477cb9b96",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/weapon_swap_test/audit_long_80vox.json",
+      "original_path": "final_best/weapon_swap_test/audit_long_80vox.json",
+      "source_sha256": "202106ecea0415cc534badbeb4b66519c378037f43cfea8bb8c6e429dd344576",
+      "stored_sha256": "fac83c7e46b19424b53fefcc323d990fa7d6fd8688dcc0d31efc0473ff735cc9",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/weapon_swap_test/audit_short_46vox.json",
+      "original_path": "final_best/weapon_swap_test/audit_short_46vox.json",
+      "source_sha256": "dd2d386b9d479fd515e7cfe52303518a31f500f8c638aded601588dd20053c03",
+      "stored_sha256": "e2fed99919c90f2e4091dba2cb8f4b760c1a2d19138a99f03b5ac704447f6488",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "final_best/weapon_swap_test.json",
+      "original_path": "final_best/weapon_swap_test.json",
+      "source_sha256": "a53ce428f411bdd323bbcbffb1e90acdcba4543b39930705e2f0a8111c33ce18",
+      "stored_sha256": "a84b7d5a2c75d7e933b50b6e16254bb061c20f5acdfafb908081455887c3642b",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "manifest.json",
+      "original_path": "manifest.json",
+      "source_sha256": "6a7cdd438804a7a4f5082dc4eae660b7fa2e92490930732da41905007c174c19",
+      "stored_sha256": "d4f219d75e176670edb51626530bca78ad60ba7ce9dcc71622738071ae288ec2",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "reference_analysis/reference_analysis.md",
+      "original_path": "reference_analysis/reference_analysis.md",
+      "source_sha256": "9979ba4d0cc16a30db249c13a1c64140da0fba2346b3ac863d10b27a197c40b6",
+      "stored_sha256": "9979ba4d0cc16a30db249c13a1c64140da0fba2346b3ac863d10b27a197c40b6",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "reference_analysis/references_summary.json",
+      "original_path": "reference_analysis/references_summary.json",
+      "source_sha256": "0ea1d6f8be31c3f87a0a9c086bca8bbaf16a8075733425bcff1a1faacf54f58c",
+      "stored_sha256": "fcdb77a722ff7b41aecabbd199f7b8677e9da0a5ef1e4c8ee15786bd08594775",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "research_report.md",
+      "original_path": "research_report.md",
+      "source_sha256": "3f154d0d9d0956debcaf2ef572335711d8b7405a80e3ca45be486b2449718ed1",
+      "stored_sha256": "3f154d0d9d0956debcaf2ef572335711d8b7405a80e3ca45be486b2449718ed1",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_01/audit.json",
+      "original_path": "round_01/audit.json",
+      "source_sha256": "e29661944e8fe06612f4629cce65ef6c7cee7b3ced8cad5d5badca083105de74",
+      "stored_sha256": "168d3ec2be618871f1a6f9007cee495701bf02d52648d95e001db7308f233ded",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_01/evaluation.json",
+      "original_path": "round_01/evaluation.json",
+      "source_sha256": "f237e2fdfa7e517b3377871798159625124def1792f9b968f906c0c37b3d21e9",
+      "stored_sha256": "6353070ae077b5a1dadec6642f64aee529e890f6d62a6b64824c3cb96d4bbd37",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_02/audit.json",
+      "original_path": "round_02/audit.json",
+      "source_sha256": "18796172f0c76d083ae3edaf41c5c8e74f73b357690b3979283f20f834866d83",
+      "stored_sha256": "a5104d2fd81d3ddf259aea0561e2cfaf292cf7e21892e63ad7edf7a7f65eff01",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_02/evaluation.json",
+      "original_path": "round_02/evaluation.json",
+      "source_sha256": "25e3f608c4e2f57b3e65630aa0d51836b4b6091d18f21e040c8ca5f5f8d60d25",
+      "stored_sha256": "06066f138f7ea5a9d093790169df96f70c621d8d0b0bab76ab36ef1d4c3fdb87",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_03/audit.json",
+      "original_path": "round_03/audit.json",
+      "source_sha256": "b387fcce0ac5b35da42158f34e71e4f1389b98bccf816419a4f174b908436ffd",
+      "stored_sha256": "db1bef5227b2cb8589b31f1124943d726bb3776867da5649573a1338dfc65013",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "round_03/evaluation.json",
+      "original_path": "round_03/evaluation.json",
+      "source_sha256": "c30c724258d4e5d8e67fa883afed74a68662a8f49022cfc86d663352dcd9342f",
+      "stored_sha256": "18153b913432a12a74897eddaf0831f2a527d4d4c9ddfe804bbd6ec497fc75ff",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "rubric/swordsman_rubric_v1.json",
+      "original_path": "rubric/swordsman_rubric_v1.json",
+      "source_sha256": "13d3875e0378bbb907c6adf9f0502fc6ecb9ef7fbefaba89c2d9c112cb373a7b",
+      "stored_sha256": "1a546844e5045524a5150d3d2be0d75946ba89a042d1f961ad11a83824897438",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "rubric/swordsman_rubric_v1.md",
+      "original_path": "rubric/swordsman_rubric_v1.md",
+      "source_sha256": "9c756f3a9ca66cdd31a3b06025f0e04da04487481977e217e72837c79ed78209",
+      "stored_sha256": "9c756f3a9ca66cdd31a3b06025f0e04da04487481977e217e72837c79ed78209",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/build_swordsman_viewer.py",
+      "original_path": "sources/generators/build_swordsman_viewer.py",
+      "source_sha256": "a925012347b95c8dd5e6875b54814b9efebdf714679d372f5e415838805bd260",
+      "stored_sha256": "d20efa8727d3aa27b9051d98953f61b5f099bf16bde7dda6ba60e4cfa8a2ba69",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_baseline.py",
+      "original_path": "sources/generators/gen_baseline.py",
+      "source_sha256": "51064f593131c293777ac2eb9cf97c989ce1fe91e67c1b598e47d984358f29b0",
+      "stored_sha256": "51064f593131c293777ac2eb9cf97c989ce1fe91e67c1b598e47d984358f29b0",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_blocking_candidates.py",
+      "original_path": "sources/generators/gen_blocking_candidates.py",
+      "source_sha256": "999a1138fc9bb0f4dae0783cf0716422e378586fdb5abe8ecc75839e878fb0f1",
+      "stored_sha256": "999a1138fc9bb0f4dae0783cf0716422e378586fdb5abe8ecc75839e878fb0f1",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_final_best.py",
+      "original_path": "sources/generators/gen_final_best.py",
+      "source_sha256": "d3ec5c059813aa4b8a508ea7e2a117dac5cef9136f2b7835cbfc81b2535c28e3",
+      "stored_sha256": "c91a10f2a81e89991d66c38e5cf05ecf00b9585775738e2aff06386a0d8c5383",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_round1.py",
+      "original_path": "sources/generators/gen_round1.py",
+      "source_sha256": "c6f0d8f8f5f37421664b0843620ebf77112624f80fe06f6419e404411c511339",
+      "stored_sha256": "7a749990e6b4d3c4f75e99426812e798f958407e9a09bd28c3f1b262351b7915",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_round2.py",
+      "original_path": "sources/generators/gen_round2.py",
+      "source_sha256": "ba82fef864862d0b85ca228a9057f13f7425b5d1842089a9493dcdf5eb749cf5",
+      "stored_sha256": "779fd23ffb65770b0e18dfa407787aca5b5ac836ff9524f35e2864cedd06c493",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/gen_round3.py",
+      "original_path": "sources/generators/gen_round3.py",
+      "source_sha256": "9aa437fe5e86118488d5f184f2f182626d8112e830977978c9b9edc203c595ab",
+      "stored_sha256": "9e9fb5665d7f47e1ab01d44a19c50d8801adbe80e286b552538bce70c933ad4a",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/motion_ik_core.py",
+      "original_path": "sources/generators/motion_ik_core.py",
+      "source_sha256": "290193d69710ace566dc75611fe4c54b3c2a7673eb61a8f60edd53b7feaa68bc",
+      "stored_sha256": "290193d69710ace566dc75611fe4c54b3c2a7673eb61a8f60edd53b7feaa68bc",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/swordsman_audit.py",
+      "original_path": "sources/generators/swordsman_audit.py",
+      "source_sha256": "1e2d915a5d2ab7b1721f6c7c4ffd3ea8a08e859ba6eef98c59bcbb6186e09f4e",
+      "stored_sha256": "1e2d915a5d2ab7b1721f6c7c4ffd3ea8a08e859ba6eef98c59bcbb6186e09f4e",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/swordsman_render.py",
+      "original_path": "sources/generators/swordsman_render.py",
+      "source_sha256": "0877fda2fa94f57fcf5075f5aa60f47e94f65877fb79b4b124334e3bcb12044a",
+      "stored_sha256": "0877fda2fa94f57fcf5075f5aa60f47e94f65877fb79b4b124334e3bcb12044a",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/swordsman_rig.py",
+      "original_path": "sources/generators/swordsman_rig.py",
+      "source_sha256": "955cbca2db37ec2d68b0216872c6e86ac0b89407be73fb9cf4fce70985b653bc",
+      "stored_sha256": "955cbca2db37ec2d68b0216872c6e86ac0b89407be73fb9cf4fce70985b653bc",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/generators/weapon_sword_1h.py",
+      "original_path": "sources/generators/weapon_sword_1h.py",
+      "source_sha256": "c3cdfdf2389946ad0d3126d054fdf9de597e6b14c537e507ac67e74b76cd4f12",
+      "stored_sha256": "c3cdfdf2389946ad0d3126d054fdf9de597e6b14c537e507ac67e74b76cd4f12",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/rebuild_original.py",
+      "original_path": "sources/rebuild.py",
+      "source_sha256": "bf1f389715fb4519979d9d1d183e35e1046f18ab8e6689fd1cc39884ed9b53cb",
+      "stored_sha256": "bf1f389715fb4519979d9d1d183e35e1046f18ab8e6689fd1cc39884ed9b53cb",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "sources/requirements.txt",
+      "original_path": "sources/requirements.txt",
+      "source_sha256": "8c812093888bcfa9ab543b4d50376a5c50847fed183caaf4439975016d34e4ea",
+      "stored_sha256": "8c812093888bcfa9ab543b4d50376a5c50847fed183caaf4439975016d34e4ea",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    },
+    {
+      "path": "viewer/README.md",
+      "original_path": "viewer/README.md",
+      "source_sha256": "c1fb7e75fe3166245391b24b4fbb26a19af7099f4b695ef68aa9274cebe0d600",
+      "stored_sha256": "c1fb7e75fe3166245391b24b4fbb26a19af7099f4b695ef68aa9274cebe0d600",
+      "normalization": "relative paths and compact JSON where applicable; original rebuild retained under rebuild_original.py"
+    }
+  ],
+  "missing_original_inputs": [
+    "baseline/animations.json",
+    "round_01/animations.json",
+    "round_02/animations.json",
+    "round_03/animations.json",
+    "full telemetry.json files (viewer has rounded series; regenerate via audit)",
+    "binary GLBs/PNGs and embedded viewer (retained externally; generator included)"
+  ],
+  "historical_manifest": "manifest.json lists original delivery, not normalized repo files; hashes identify source snapshots only",
+  "additional_derived_files": [
+    {
+      "path": "baseline/viewer_trajectory_recorded.json",
+      "source": "original comparison viewer (rounded trajectory only)",
+      "sha256": "c022a1e958e29b969080d4d3a4bf3bc5df1f284dad516db51b9279b328af3c35"
+    },
+    {
+      "path": "final_best/viewer_trajectory_recorded.json",
+      "source": "original comparison viewer (rounded trajectory only)",
+      "sha256": "af5ff2e2eb3e97318175c0e0892fb9c92e425087de013c61459de4fc2f217da4"
+    },
+    {
+      "path": "round_01/viewer_trajectory_recorded.json",
+      "source": "original comparison viewer (rounded trajectory only)",
+      "sha256": "ca911c4e7babc616c424654aeb4dcc6f7a4460d3c2ede2d4d9172095cde41890"
+    },
+    {
+      "path": "round_02/viewer_trajectory_recorded.json",
+      "source": "original comparison viewer (rounded trajectory only)",
+      "sha256": "c67492e9b7447beccc335a369b2d3785ca7719f31f73248127e5f3d4dc51a0f4"
+    },
+    {
+      "path": "round_03/viewer_trajectory_recorded.json",
+      "source": "original comparison viewer (rounded trajectory only)",
+      "sha256": "0b720d5823cac51ed91f16056dbae6ed69403fddc3b660f1bb0e670d7f04b795"
+    }
+  ]
+}
