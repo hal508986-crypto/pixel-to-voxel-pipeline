@@ -5,7 +5,8 @@ import unittest
 import numpy as np
 
 from scripts.grass_wind_preview import (
-    WIND_THRESHOLD, apply_wind, grass_order, grass_wind_shift, wind_motion, wind_stats,
+    VIEWER_DEFAULT_YAW, WIND_DIRECTIONS_8, WIND_THRESHOLD, apply_wind, grass_order, grass_wind_shift, wind_motion,
+    wind_stats,
 )
 from scripts.procedural_grass_tiles import ENVFX_GRASS_SHADES, TILE_BUILDERS, envfx_grass_palette, make_palette
 from scripts import capture_grass_v2_wind
@@ -45,6 +46,32 @@ class WindReference(unittest.TestCase):
         self.assertEqual(int(order[down[1]]), len(grass) - 2)
 
 
+class WindDirections(unittest.TestCase):
+    def test_eight_directions_45_degrees_apart(self):
+        yaws = sorted(WIND_DIRECTIONS_8.values())
+        self.assertEqual(yaws, [45.0 * i for i in range(8)])
+        # +X = 東、+Z = 南（build_srpg_field_30x30.py の規約）
+        for name, (x, z) in {"E": (1, 0), "S": (0, 1), "W": (-1, 0), "N": (0, -1)}.items():
+            m = wind_motion(0.0, yaw_deg=WIND_DIRECTIONS_8[name])
+            self.assertAlmostEqual(m[0], x, places=6)
+            self.assertAlmostEqual(m[1], z, places=6)
+        self.assertEqual(VIEWER_DEFAULT_YAW, 25.0)
+
+    def test_bands_travel_toward_the_direction(self):
+        rng = np.random.default_rng(3)
+        p = rng.uniform(-3, 3, (200, 2))
+        for name, yaw in WIND_DIRECTIONS_8.items():
+            m0, m1 = wind_motion(0.5, yaw_deg=yaw), wind_motion(0.9, yaw_deg=yaw)
+            d = np.array([m0[0], m0[1]]) * (m1[3] - m0[3]) / 2.4   # 位相の進み / 2.4 = 帯が進む距離
+            with self.subTest(name):
+                np.testing.assert_array_equal(grass_wind_shift(p[:, 0], p[:, 1], m0),
+                                              grass_wind_shift(p[:, 0] + d[0], p[:, 1] + d[1], m1))
+                # 向きと直角にずらしても帯は同じ（帯は向きに直交する縞）
+                q = p + np.array([-m0[1], m0[0]]) * 0.7
+                np.testing.assert_array_equal(grass_wind_shift(p[:, 0], p[:, 1], m0),
+                                              grass_wind_shift(q[:, 0], q[:, 1], m0))
+
+
 class V2TilesUnderWind(unittest.TestCase):
     def test_wind_moves_grass_and_is_visible(self):
         for aid, build in TILE_BUILDERS.items():
@@ -68,6 +95,9 @@ class CaptureScene(unittest.TestCase):
         folder, names = capture_grass_v2_wind.SETS["v2"]
         self.assertEqual(set(names), set(TILE_BUILDERS))
         self.assertEqual(folder, "outputs/srpg_grass_v2/glb")
+
+    def test_capture_directions_match_preview(self):
+        self.assertEqual(capture_grass_v2_wind.WIND_DIRECTIONS_8, WIND_DIRECTIONS_8)
 
 
 if __name__ == "__main__":
