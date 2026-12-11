@@ -48,6 +48,15 @@ class VoxelBase3hRefTest(unittest.TestCase):
         formal = json.loads((CONFIG / "voxel_base3h_ref_animations.json").read_text(encoding="utf-8"))
         candidate = json.loads(FINAL_ANIM.read_text(encoding="utf-8"))
         self.assertEqual(formal, candidate)
+        self.assertEqual(ref.build_animation_config(), formal)
+
+    def test_dense_track_sampling_preserves_baked_values(self):
+        config = ref.build_animation_config()
+        track = config["clips"]["Dash"]["bones"]["Pelvis"]
+        sampled = ref.sample_track(track, 16, 24)
+        for i, key in enumerate(track):
+            self.assertEqual(sampled[i]["euler"], key["euler"])
+            self.assertEqual(sampled[i]["offset"], key.get("offset", [0.0, 0.0, 0.0]))
 
     def test_default_out_dir_matches_repo_convention(self):
         self.assertEqual(ref.DEFAULT_OUT_DIR, ROOT / "outputs" / "voxel_base3h_ref")
@@ -143,7 +152,7 @@ class VoxelBase3hRefTest(unittest.TestCase):
             self.assertGreater(tmax, (frames - 2) / 24.0, a.name)
 
     def test_idle_walk_feet_stay_grounded_in_configs(self):
-        """Idle/Walk は ground_clamp 有効（常時接地）、Dash/Jump は滞空を許可。"""
+        """全クリップはベイク済み接地を保持し、ビルダーの二重接地補正をスキップする。"""
         clips = self.anim_cfg["clips"]
         self.assertTrue(all(clips[name]["skip_ground_compensate"] for name in EXPECTED_CLIPS))
         self.assertFalse(any(clips[name]["ground_clamp"] for name in EXPECTED_CLIPS))

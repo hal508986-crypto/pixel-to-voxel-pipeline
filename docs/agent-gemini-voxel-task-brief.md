@@ -15,6 +15,8 @@
 >
 > **注意（リファレンス素体の更新）**: 正式な 3 頭身リファレンスは `voxel_base3h_ref`（全高 `112 vox ≒ 1.600 m`・頭 `74..111`・16 ボーン＋ソケット `Ponytail` / `Cape` / `Weapon_R` / `Offhand_L`・クリップ `Idle` / `Walk` / `Dash` / `Jump`。[docs/voxel-base3h-ref.md](voxel-base3h-ref.md)）になった。下のテンプレート本文の高さ表記（`頭頂 99 vox`・`92〜110 vox` など）は既存キャラクター（レガシー素体 `humanoid_base3h`）向けの値のまま。新素体を土台にする依頼では、依頼文にこの注意と `voxel-base3h-ref.md` の参照を足すこと。新素体の身長帯（小柄〜大柄）は未定義。
 
+> **正式採用済み基本モーション**: 新規キャラクターは正式configsのIdle/Walk/Dash/Jumpをそのまま基礎として使い、基本動作を無断で再設計しない。剣士・魔導士等の職種固有動作は別クリップとして追加する。骨格・ピボット・ソケットを維持し、骨格定義JSONとモーション定義JSONを各正本とする。GLBは再生成可能な成果物。モーション制作・改善は[A/B品質改善ガイド](research/base3h-animation-refinement/README.md)に従い、再生成コードと構造化データも納品する。
+
 ```text
 リポジトリ `pixel-to-voxel-pipeline`（https://github.com/hal508986-crypto/pixel-to-voxel-pipeline）の規約
 （`README.md` / `AGENTS.md` / `docs/voxel-asset-guideline.md` / `docs/procedural-glb-and-vfx-playbook.md`）を必ず確認し完全準拠したうえで、

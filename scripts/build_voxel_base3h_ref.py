@@ -569,7 +569,7 @@ def vox_quat_to_gltf_quat(q_vox: np.ndarray) -> np.ndarray:
     return np.array([q_vox[0], q_vox[2], -q_vox[1], q_vox[3]], dtype=np.float64)
 
 
-def build_animation_config() -> dict:
+def _legacy_animation_config() -> dict:
     return {
         "schema_version": "1.0",
         "fps": 24,
@@ -938,6 +938,14 @@ def build_animation_config() -> dict:
             },
         },
     }
+
+
+def build_animation_config() -> dict:
+    """正式アニメーション定義を唯一の設定ファイルから読み込む。"""
+    config = json.loads(ANIMATION_CONFIG.read_text(encoding="utf-8"))
+    if config.get("fps") != 24 or set(config.get("clips", {})) != {"Idle", "Walk", "Dash", "Jump"}:
+        raise ValueError(f"正式アニメーション定義が不正です: {ANIMATION_CONFIG}")
+    return config
 
 
 def sample_track(keys: list[dict], frames: int, fps: int) -> list[dict]:
@@ -1322,7 +1330,7 @@ def build_all(out_dir: Path) -> dict:
             nrm_rot = rotate_y_vox(nrm.astype(np.float64), ang)
             part_meshes_vox[name] = (pos_rot.astype(np.float32), nrm_rot.astype(np.float32), uv, idx)
 
-    anim_cfg = json.loads(ANIMATION_CONFIG.read_text(encoding="utf-8"))
+    anim_cfg = build_animation_config()
     fps = anim_cfg["fps"]
     clips = {
         cname: {

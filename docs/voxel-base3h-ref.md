@@ -1,12 +1,21 @@
 # 3 頭身リファレンス素体 `voxel_base3h_ref`（正式リファレンス）
 
-今後の 3 頭身キャラクター制作の**正式リファレンス（正本）**。4 面図リファレンスシート（正面・左側面・背面・右側面）を再現した、無彩色（ニュートラルクレイ）の素体で、VFX や衣装は含まない。旧リファレンス `humanoid_base3h` は削除せず「レガシー（既存キャラクターの土台）」として残す（後述）。
+今後の 3 頭身キャラクター制作の正式リファレンス。4 面図リファレンスシート（正面・左側面・背面・右側面）を再現した、無彩色（ニュートラルクレイ）の素体で、VFX や衣装は含まない。正本は生成コードと骨格・アニメーション定義JSONであり、GLBは再生成可能なビルド成果物。旧リファレンス `humanoid_base3h` は削除せず「レガシー（既存キャラクターの土台）」として残す（後述）。
 
 - ビルダー: `scripts/build_voxel_base3h_ref.py`（numpy / PIL / pygltflib のみの**単体スクリプト**。外部通信・subprocess なし）
 - 骨格定義: `configs/voxel_base3h_ref_skeleton.json` / アニメーション定義: `configs/voxel_base3h_ref_animations.json`
 - 正本 GLB: `outputs/voxel_base3h_ref/voxel_base3h_ref.glb`（`outputs/` と `*.glb` は gitignore。リポジトリには入れない）
 - プレビュー画像: `outputs/voxel_base3h_ref/renders/`（`four_view_sheet.png` 4 面図 / `motion_strip.png` 4 モーション / `lineup_clip{0..3}.png` 旧素体との並び）
 - テスト: `tests/test_voxel_base3h_ref.py`
+
+### 現行正本の管理
+
+- 生成コードは造形・生成処理の正本、骨格定義JSONは骨格・ピボット・ソケットの正本、アニメーション定義JSONはモーションの正本。
+- GLBは上記ソースから再生成するビルド成果物。過去版GLBは比較検証用の歴史的資産として扱う。
+- 基本4モーションは研究PR #6から正式採用した版。新規キャラクターはこの4クリップを利用し、職種固有モーションを別クリップとして追加する。改善作業では[A/B改善ガイド](research/base3h-animation-refinement/README.md)を参照する。
+- 4クリップは24fps、Idle 48f loop、Walk 24f loop、Dash 16f loop、Jump 28f one-shot。キーはフレーム0から終端まで密に定義し、生成時に再イージングしない。`skip_ground_compensate: true` のクリップに接地補正を重ねない。
+- 現行生成: `python scripts/build_voxel_base3h_ref.py --out-dir outputs/voxel_base3h_ref`。検証生成では別の`--out-dir`を指定する。
+- 旧ハッシュ・監査値は当時の記録であり現行GLBの検証値ではない。ランタイム速度追従、Stride Warping、装備付きの全組み合わせは未検証。
 
 ## 1. 仕様サマリ
 
@@ -108,7 +117,7 @@ Root
 
 ## 6. 再ビルドと正本の扱い
 
-**同梱 GLB（`outputs/voxel_base3h_ref/voxel_base3h_ref.glb`）が正本**。ビルダーは正本の再現手段であり、**`--out-dir` の既定値は正本の置き場所と同じ `outputs/voxel_base3h_ref`**。検証目的の再生成は必ず別ディレクトリを指定する（既定のまま実行すると正本を置き換える）。
+生成コードは造形・生成処理の正本、骨格定義JSONは骨格・ピボット・ソケットの正本、アニメーション定義JSONはモーションの正本とする。過去のGLBは比較検証用の歴史的資産であり、現行仕様の正本ではない。検証目的の再生成は必ず別ディレクトリを指定する。
 
 ```powershell
 # 検証用の再生成（正本を上書きしない）
@@ -121,7 +130,7 @@ Root
 .\.venv\Scripts\python.exe -m pytest tests\test_voxel_base3h_ref.py
 ```
 
-再生成した GLB と正本の関係（受け入れ時の実測）:
+旧版の再生成と当時の正本の関係（歴史的な受け入れ実測。現行版の監査値ではない）:
 - PNG（パレットテクスチャ）の圧縮バイト以外の全 `bufferView` が**バイト一致**。パレット PNG は**デコード後のピクセルが一致**する。
 - そのためファイル全体の `sha256` は一致しない。正本は `22ee8a808a6d466b2016df74df0a7a088ee2bb2ec74c1f9b928339a3893b4d42`、Pillow 13.0.0 / zlib 1.3.1 での再生成は `d976b12a67ceb35a404322464ddd3d0fc480c7a48ba17a9c78689af7f2570fb7`（PNG の zlib 出力が環境で変わるだけ）。`sha256` 一致を合否に使わない。
 - `tests/test_voxel_base3h_ref.py::test_regenerated_glb_matches_canonical` が上記の判定（PNG 以外の全バイト＋PNG ピクセル）を行う。正本が無い環境では skip する。
