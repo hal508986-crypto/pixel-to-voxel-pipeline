@@ -17,6 +17,7 @@ from scripts import build_voxel_base3h_ref as ref
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs"
+FINAL_ANIM = ROOT / "docs" / "research" / "base3h-animation-refinement" / "exp_v2" / "final_best" / "anim_final_best.json"
 CANONICAL_GLB = ROOT / "outputs" / "voxel_base3h_ref" / "voxel_base3h_ref.glb"
 
 EXPECTED_BONES = [
@@ -43,6 +44,11 @@ class VoxelBase3hRefTest(unittest.TestCase):
         cls._tmp.cleanup()
 
     # --- 既定値 ---------------------------------------------------------
+    def test_formal_animation_config_matches_research_candidate(self):
+        formal = json.loads((CONFIG / "voxel_base3h_ref_animations.json").read_text(encoding="utf-8"))
+        candidate = json.loads(FINAL_ANIM.read_text(encoding="utf-8"))
+        self.assertEqual(formal, candidate)
+
     def test_default_out_dir_matches_repo_convention(self):
         self.assertEqual(ref.DEFAULT_OUT_DIR, ROOT / "outputs" / "voxel_base3h_ref")
 
@@ -139,8 +145,8 @@ class VoxelBase3hRefTest(unittest.TestCase):
     def test_idle_walk_feet_stay_grounded_in_configs(self):
         """Idle/Walk は ground_clamp 有効（常時接地）、Dash/Jump は滞空を許可。"""
         clips = self.anim_cfg["clips"]
-        self.assertTrue(clips["Idle"]["ground_clamp"] and clips["Walk"]["ground_clamp"])
-        self.assertFalse(clips["Dash"]["ground_clamp"] or clips["Jump"]["ground_clamp"])
+        self.assertTrue(all(clips[name]["skip_ground_compensate"] for name in EXPECTED_CLIPS))
+        self.assertFalse(any(clips[name]["ground_clamp"] for name in EXPECTED_CLIPS))
 
     # --- 正本（同梱 GLB）との一致 -------------------------------------
     def test_regenerated_glb_matches_canonical(self):

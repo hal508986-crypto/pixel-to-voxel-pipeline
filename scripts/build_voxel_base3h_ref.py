@@ -51,6 +51,7 @@ from pygltflib import (
 # 既定の出力先（リポジトリ流儀の outputs/ 配下）。注意: 既定値のまま実行すると正本 GLB を再生成版で置き換える。
 # 検証・テスト目的の再生成は必ず --out-dir で別ディレクトリを指定すること。
 DEFAULT_OUT_DIR = Path(__file__).resolve().parents[1] / "outputs" / "voxel_base3h_ref"
+ANIMATION_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "voxel_base3h_ref_animations.json"
 VOX_PER_METER = 70.0
 SHAPE = (96, 96, 114)  # (X, Y, Z) ボクセル空間 Z-up; X中心=48, Y中心=48, Z=0接地
 CX, CY = 48, 48
@@ -940,6 +941,10 @@ def build_animation_config() -> dict:
 
 
 def sample_track(keys: list[dict], frames: int, fps: int) -> list[dict]:
+    # フレーム0..Nの密キーは研究版でベイク済み。再イージングせず時刻だけ付与する。
+    if len(keys) == frames + 1 and all(int(k["frame"]) == i for i, k in enumerate(keys)):
+        return [{"time": i / float(fps), "euler": [float(v) for v in k.get("euler", (0, 0, 0))],
+                 "offset": [float(v) for v in k.get("offset", (0, 0, 0))]} for i, k in enumerate(keys)]
     track = [{"time": frame / float(fps)} for frame in range(frames + 1)]
     for channel, default in (("euler", (0.0, 0.0, 0.0)), ("offset", (0.0, 0.0, 0.0))):
         sampled = np.zeros((frames + 1, 3), dtype=np.float64)
@@ -1317,7 +1322,7 @@ def build_all(out_dir: Path) -> dict:
             nrm_rot = rotate_y_vox(nrm.astype(np.float64), ang)
             part_meshes_vox[name] = (pos_rot.astype(np.float32), nrm_rot.astype(np.float32), uv, idx)
 
-    anim_cfg = build_animation_config()
+    anim_cfg = json.loads(ANIMATION_CONFIG.read_text(encoding="utf-8"))
     fps = anim_cfg["fps"]
     clips = {
         cname: {
@@ -1326,6 +1331,7 @@ def build_all(out_dir: Path) -> dict:
             "loop": cdata["loop"],
             "peak": cdata["peak"],
             "ground_clamp": cdata["ground_clamp"],
+            "skip_ground_compensate": cdata.get("skip_ground_compensate", False),
             "bones": {bn: sample_track(keys, cdata["frames"], fps) for bn, keys in cdata["bones"].items()},
         }
         for cname, cdata in anim_cfg["clips"].items()
@@ -1339,7 +1345,9 @@ def build_all(out_dir: Path) -> dict:
             [[x, y, z] for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])],
             dtype=np.float64,
         )
-    clips = ground_compensate_clips(clips, BONES, foot_corners)
+    compensate = {name: clip for name, clip in clips.items() if not clip["skip_ground_compensate"]}
+    if compensate:
+        ground_compensate_clips(compensate, BONES, foot_corners)
 
     glb_path = out_dir / "voxel_base3h_ref.glb"
     metrics = export_glb(glb_path, part_meshes_vox, BONES, clips, vox_per_meter=VOX_PER_METER)
