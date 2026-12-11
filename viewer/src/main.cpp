@@ -14,7 +14,7 @@
 #include "envfx_foliage.h"
 #include "envfx_chest.h"
 #include "envfx_magma_noise.h"
-#include "envfx_weather_loader.h"
+#include "envfx_preset.h"
 #include "envfx_precipitation_draw.h"
 
 #include <algorithm>
@@ -1836,6 +1836,7 @@ int main(int argc, char** argv)
     std::string customModelPath;
     std::string lineupPathsArg;
     std::string sceneFileArg;
+    fs::path cliEnvironmentPreset;
     std::string outPngArg;
     std::string titleArg = "Voxel Lineup Verification";
     std::string subtitleArg;
@@ -1909,6 +1910,7 @@ int main(int argc, char** argv)
         else if (arg == "--model" && i + 1 < argc) customModelPath = argv[++i];
         else if (arg == "--lineup" && i + 1 < argc) lineupPathsArg = argv[++i];
         else if (arg == "--scene" && i + 1 < argc) sceneFileArg = argv[++i];
+        else if (arg == "--env-preset" && i + 1 < argc) cliEnvironmentPreset = argv[++i];
         else if (arg == "--out" && i + 1 < argc) outPngArg = argv[++i];
         else if (arg == "--title" && i + 1 < argc) titleArg = argv[++i];
         else if (arg == "--subtitle" && i + 1 < argc) subtitleArg = argv[++i];
@@ -3582,7 +3584,8 @@ int main(int argc, char** argv)
         const float envQuality = envOptions.quality == "low" ? 0.0f : (envOptions.quality == "high" ? 2.0f : 1.0f);
         float windSpeed = envOptions.windSpeed;
         envfx::WeatherConfig weather;
-        const bool weatherEnabled = envOptions.enabled && envfx::LoadWeather(sceneFileArg, envOptions.windSpeed, envOptions.windYaw, weather);
+        const bool weatherEnabled = envfx::LoadSceneWeather(sceneFileArg, cliEnvironmentPreset,
+            envOptions.enabled, envOptions.windSpeed, envOptions.windYaw, weather);
         bool windInteractive = false;
         double windAnchorTime = 0, windAnchorPhase = 0;
         envfx::WeatherState weatherState{};

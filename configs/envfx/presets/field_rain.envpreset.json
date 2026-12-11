@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "weather": {
+    "schema_version": 1,
+    "file": "field_rain.weather.json"
+  },
+  "envfx_asset_schema_version": 1
+}

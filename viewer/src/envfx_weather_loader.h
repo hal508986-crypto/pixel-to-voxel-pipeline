@@ -208,8 +208,7 @@ inline bool ParseWeatherJson(const std::string& text, double speed, double yaw, 
     return true;
 }
 
-inline bool LoadWeather(const Path& scene, double speed, double yaw, WeatherConfig& out) {
-    Path path = scene; path += ".weather.json";
+inline bool LoadWeatherFile(const Path& path, double speed, double yaw, WeatherConfig& out) {
     std::error_code ec;
     if (!std::filesystem::exists(path, ec) && !ec) return false;
     std::ifstream file(path, std::ios::binary | std::ios::ate);
@@ -220,5 +219,10 @@ inline bool LoadWeather(const Path& scene, double speed, double yaw, WeatherConf
     }
     std::cerr << "[ENVFX WARNING] " << path.string() << ": invalid weather; using existing wind\n";
     return false;
+}
+
+inline bool LoadWeather(const Path& scene, double speed, double yaw, WeatherConfig& out) {
+    Path path = scene; path += ".weather.json";
+    return LoadWeatherFile(path, speed, yaw, out);
 }
 } // namespace envfx

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111820">
+  <title>ボクセル環境・ライブビュー</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/build/three.module.js"}}
+  </script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">PIXEL TO VOXEL PIPELINE</p><h1>環境FX ライブビュー</h1></div>
+    <div class="live-state"><span class="live-dot"></span><span id="status">初期化中</span><span class="separator">·</span><span id="fps">-- FPS</span></div>
+  </header>
+  <main class="layout">
+    <section class="stage-panel" aria-label="3Dシーン">
+      <div class="stage-head"><div><span class="eyebrow">LIVE SCENE</span><h2 id="scene-title">読み込み中</h2></div><button class="icon-button" id="reset-camera" title="カメラをリセット">視点を戻す</button></div>
+      <div id="stage" tabindex="0" aria-label="3Dシーン。ドラッグで回転、右ドラッグで移動、ホイールで拡大縮小"></div>
+      <div class="stage-foot"><span>ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム</span><span id="asset-status">GLB待機中</span></div>
+      <div id="error-banner" class="error-banner" hidden role="alert"></div>
+    </section>
+    <aside class="controls-panel" aria-label="シーンと効果の操作">
+      <section class="control-section">
+        <label class="section-label" for="scene-select">場面</label>
+        <select id="scene-select"><option>読み込み中…</option></select>
+        <p class="hint" id="scene-summary">元の.sceneとGLBを読み込みます。</p>
+      </section>
+      <section class="control-section">
+        <label class="section-label" for="quality-select">表示品質</label>
+        <select id="quality-select">
+          <option value="remote" selected>軽量（遠隔向け）</option>
+          <option value="full">画質優先</option>
+        </select>
+        <p class="hint">軽量では描画解像度と天候粒子数を抑えます。</p>
+      </section>
+      <section class="control-section">
+        <div class="section-row"><h3>この場面の効果</h3><button class="text-button" id="effects-off">一括OFF</button></div>
+        <div id="effects-list" class="effects-list"></div>
+        <p class="hint">雨の湖面波紋・地表積雪はThree.js近似です。波紋は水面・屋根遮蔽マスク内に限定し、積雪はシーン時刻から再計算します。</p>
+      </section>
+      <section class="control-section timeline-section">
+        <div class="section-row"><h3>時間</h3><button class="play-button" id="play-toggle" aria-pressed="true">Ⅱ 停止</button></div>
+        <div class="time-readout"><span id="time-label">0.0秒</span><span id="weather-label">天候: 初期状態</span></div>
+        <input id="time-range" type="range" min="0" max="10" step="0.1" value="0" aria-label="シーン時間">
+        <div class="time-actions"><button class="icon-button" data-seek="-1">−1秒</button><button class="icon-button" data-seek="1">+1秒</button><label for="speed-select">再生速度</label><select id="speed-select"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+      </section>
+      <section class="control-section camera-section">
+        <h3>カメラ</h3>
+        <div class="camera-actions"><button class="icon-button" id="rotate-left">↶ 45°</button><button class="icon-button" id="rotate-right">↷ 45°</button><button class="icon-button" id="zoom-in">＋</button><button class="icon-button" id="zoom-out">−</button></div>
+      </section>
+      <footer class="fine-print">元データ: .scene / .weather.json / .envfx.json と GLB<br>配信はGET/HEADのみ・許可済み素材に限定</footer>
+    </aside>
+  </main>
+  <script nomodule>document.getElementById('status').textContent='このブラウザーはES Modulesに対応していません';</script>
+</body>
+</html>

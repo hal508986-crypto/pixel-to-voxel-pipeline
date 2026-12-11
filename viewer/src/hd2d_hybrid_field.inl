@@ -13,10 +13,35 @@ const char *fallbackName(Fallback reason) {
 
 struct FieldOptions {
     FieldMode mode = FieldMode::Hybrid;
-    fs::path bench, verify, screenshot, roster;
+    fs::path bench, verify, screenshot, roster, envPreset;
     int units = 10, warmup = 24, frames = 180;
+    bool envfx = true;
+    double envfxTime = 0.0;
     std::uint64_t budget = 512 * static_cast<std::uint64_t>(mib);
     LodPolicy policy;
+};
+
+struct FieldSceneTarget {
+    RenderTexture2D texture{};
+    FieldSceneTarget(int w, int h) {
+        texture.id = rlLoadFramebuffer();
+        texture.texture = {rlLoadTexture(nullptr, w, h, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1),
+                           w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+        texture.depth = {rlLoadTextureDepth(w, h, false), w, h, 1, 0};
+        rlFramebufferAttach(texture.id, texture.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0,
+                            RL_ATTACHMENT_TEXTURE2D, 0);
+        rlFramebufferAttach(texture.id, texture.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
+        require(rlFramebufferComplete(texture.id), "Field scene framebuffer is incomplete");
+        rlDisableFramebuffer();
+        SetTextureFilter(texture.texture, TEXTURE_FILTER_POINT);
+    }
+    ~FieldSceneTarget() {
+        rlUnloadFramebuffer(texture.id);
+        UnloadTexture(texture.texture);
+        UnloadTexture(texture.depth);
+    }
+    FieldSceneTarget(const FieldSceneTarget&) = delete;
+    FieldSceneTarget& operator=(const FieldSceneTarget&) = delete;
 };
 
 struct FieldUnit {
@@ -125,9 +150,12 @@ class FieldRenderer {
         expandLighting(readText(shaders / "voxel_relight_ref.fs"), shaders).c_str()), "albedo"};
     const AssetList &assets;
     int scale;
-    Target scene;
+    FieldSceneTarget scene;
     ActorTarget actor;
     std::unique_ptr<Target> upscale;
+    std::unique_ptr<Target> fogOutput;
+    std::unique_ptr<Program> fogShader;
+    envfx::HybridFogState fogState;
     std::vector<std::unique_ptr<GlbRenderer>> glbs;
     Field field;
     SlashEffect effect;
@@ -141,9 +169,26 @@ public:
           resident(list, options.budget) {
         for (const auto *asset : assets) glbs.push_back(std::make_unique<GlbRenderer>(*asset, model));
         SetTextureFilter(scene.texture.texture, TEXTURE_FILTER_POINT);
+        if (options.envfx && !options.envPreset.empty()) {
+            const bool loaded = envfx::LoadHybridFogPreset(options.envPreset, options.envfxTime, fogState);
+            if (!loaded) {
+                std::cerr << "[ENVFX WARNING] " << options.envPreset.string()
+                          << ": invalid environment preset; Hybrid field effects are no-op\n";
+            } else if (fogState.enabled) {
+                fogOutput = std::make_unique<Target>(width * scale, height * scale);
+                SetTextureFilter(fogOutput->texture.texture, TEXTURE_FILTER_POINT);
+                fogShader = std::make_unique<Program>(LoadShaderFromMemory(nullptr,
+                    readText(shaders / "hd2d_envfx_fog.fs").c_str()));
+            } else {
+                std::cerr << "[ENVFX] Hybrid field has no active fog at --envfx-time; other weather effects are no-op\n";
+            }
+        }
     }
 
-    Texture2D output() const { return upscale ? upscale->texture.texture : scene.texture.texture; }
+    Texture2D output() const {
+        if (upscale) return upscale->texture.texture;
+        return fogOutput ? fogOutput->texture.texture : scene.texture.texture;
+    }
     Texture2D mask() const { return actor.value.texture; }
     int renderScale() const { return scale; }
 
@@ -151,6 +196,7 @@ public:
         // RGBA8 と深度各 4 byte として見積もる。ドライバ内部割当やウィンドウのバッファは除く。
         double bytes = 16.0 * width * height * scale * scale +
                        (upscale ? 8.0 * outputWidth * outputHeight : 0);
+        if (fogOutput) bytes += 4.0 * width * height * scale * scale;
         std::unordered_set<unsigned int> textures;
         const auto textureBytes = [&](Texture2D tex) {
             return tex.id && textures.insert(tex.id).second
@@ -263,12 +309,39 @@ public:
         }
         EndTextureMode();
         stats.calls += stats.shadows + 1;
+        if (fogOutput) {
+            BeginTextureMode(fogOutput->texture);
+            glDisable(GL_DEPTH_TEST);
+            glDisable(GL_BLEND);
+            BeginShaderMode(fogShader->value);
+            sampler(fogShader->value, "fogDepth", scene.texture.depth);
+            set(fogShader->value, "fogDensity", static_cast<float>(fogState.density));
+            set(fogShader->value, "fogReferenceVisibility", static_cast<float>(fogState.settings.referenceVisibilityM));
+            set(fogShader->value, "fogHeightMin", static_cast<float>(fogState.settings.heightMinM));
+            set(fogShader->value, "fogHeightMax", static_cast<float>(fogState.settings.heightMaxM));
+            set(fogShader->value, "fogBaseHeight", static_cast<float>(fogState.settings.baseHeightM));
+            set(fogShader->value, "fogColor", Vector3{static_cast<float>(fogState.settings.color[0]),
+                static_cast<float>(fogState.settings.color[1]), static_cast<float>(fogState.settings.color[2])});
+            set(fogShader->value, "cameraPosition", view.camera.position);
+            const Matrix inverseViewProjection = MatrixInvert(view.vp);
+            SetShaderValueMatrix(fogShader->value, GetShaderLocation(fogShader->value, "inverseViewProjection"),
+                                 inverseViewProjection);
+            set(fogShader->value, "renderSize", Vector2{static_cast<float>(width * scale),
+                                                         static_cast<float>(height * scale)});
+            DrawTexturePro(scene.texture.texture, {0, 0, static_cast<float>(width * scale),
+                -static_cast<float>(height * scale)}, {0, 0, static_cast<float>(width * scale),
+                static_cast<float>(height * scale)}, {}, 0, WHITE);
+            EndShaderMode();
+            EndTextureMode();
+            ++stats.calls;
+        }
         if (upscale) {
             BeginTextureMode(upscale->texture);
             glDisable(GL_DEPTH_TEST);
             glDisable(GL_BLEND);
-            DrawTexturePro(scene.texture.texture, {0, 0, width, -height}, {0, 0, outputWidth, outputHeight},
-                           {}, 0, WHITE);
+            const auto source = fogOutput ? fogOutput->texture.texture : scene.texture.texture;
+            DrawTexturePro(source, {0, 0, static_cast<float>(width * scale),
+                -static_cast<float>(height * scale)}, {0, 0, outputWidth, outputHeight}, {}, 0, WHITE);
             EndTextureMode();
             ++stats.calls;
         }
@@ -653,6 +726,9 @@ int runField(int argc, wchar_t **argv) {
         else if (key == L"--verify-lod") opt.verify = fs::absolute(value);
         else if (key == L"--out") opt.screenshot = fs::absolute(value);
         else if (key == L"--roster") opt.roster = fs::absolute(value);
+        else if (key == L"--env-preset") opt.envPreset = fs::absolute(value);
+        else if (key == L"--envfx") { const auto enabled = integer(); require(enabled <= 1, "--envfx expects 0 or 1"); opt.envfx = enabled != 0; }
+        else if (key == L"--envfx-time") opt.envfxTime = number();
         else if (key == L"--units") opt.units = integer();
         else if (key == L"--warmup") opt.warmup = integer();
         else if (key == L"--frames") opt.frames = integer();

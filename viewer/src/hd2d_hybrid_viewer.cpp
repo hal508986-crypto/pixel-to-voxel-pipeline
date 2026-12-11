@@ -2,6 +2,11 @@
 #define SPRITE_BAKER_LIBRARY
 #include "sprite_baker.cpp"
 #include "hd2d_hybrid_state.h"
+// E8.1共有ヘッダー内の既存警告だけを、このinclude範囲に限って抑制する。
+#pragma warning(push)
+#pragma warning(disable: 4100 4457 4459)
+#include "envfx_hybrid_fog.h"
+#pragma warning(pop)
 
 #include <memory>
 #include <numeric>

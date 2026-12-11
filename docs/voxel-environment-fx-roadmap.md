@@ -1,6 +1,6 @@
 # 大量配置向け Voxel Environment FX — 検証ロードマップ
 
-関連: [先行調査](voxel-environment-fx-research.md) / [ライセンス調査](voxel-environment-fx-license-review.md)。E0〜E8 は既存HD-2D PhaseやPR #3と混同しないための仮番号。すべて未実装。実装PRは小さく分け、各段階で停止・撤回できること。
+関連は [先行調査](voxel-environment-fx-research.md) と [ライセンス調査](voxel-environment-fx-license-review.md)。E0〜E8 は環境FXの段階番号。2026-12-11 に E8.0〜E8.3 の成果で今回の開発を終了した。実績と持ち越しは [E8の終了記録](voxel-environment-fx-e8-plan.md#9-e8-の終了記録) にまとめた。
 
 ## 0. 非交渉の設計原則
 

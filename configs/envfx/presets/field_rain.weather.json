@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "environment": "outdoor",
+  "initial": {
+    "rain": 0.55,
+    "fog": 0.25,
+    "wind_speed": 4,
+    "wind_yaw": 25
+  }
+}
