@@ -25,6 +25,17 @@ python -m unittest tests.test_weapons_base3h_ref
 | `weapon_tome` | 魔導書 | 左手 `Offhand_L` | 片手 | `staff_cast` | 0.26 m |
 | `weapon_dagger` | 短剣 | 右手 `Weapon_R` | 片手 | `sword_slash` | 0.40 m |
 
+**弓矢は弓を左手、矢を右手に持つ**。弓は `Offhand_L`（`Hand_L`）、矢は `Weapon_R`（`Hand_R`）の別 GLB で、矢の原点は矢筈（`Nock`）。
+矢を弓に番えた 1 つの部品にはしない。射るときは右手を動かして、矢の原点を弓の `String_Nock` に合わせる。
+確認用の構え（素体のボーンのローカル回転 XYZ、ラジアン。体幹は回さない）を参考に置く。骨格から数値で合わせたもので、矢筈と弦の差は約 2 cm、矢は弓の正面へほぼ水平。
+
+| ボーン | X | Y | Z |
+| :--- | ---: | ---: | ---: |
+| `UpperArm_L` | -0.981 | 0.107 | -1.513 |
+| `Forearm_L` | 0.064 | -0.599 | 1.435 |
+| `UpperArm_R` | -0.773 | -0.804 | 1.347 |
+| `Forearm_R` | 0.810 | -0.610 | 0.672 |
+
 斧・短剣・魔導書に専用の `weapon_style` はまだ無いので、近いものを仮に当てている（`configs/weapon_animations.json` は変更していない）。
 
 ## 2. 取り付けの契約
@@ -46,11 +57,11 @@ python -m unittest tests.test_weapons_base3h_ref
 
 ## 3. テスト（`tests/test_weapons_base3h_ref.py`）
 
-10 件。全種そろっているか、GLB の構造と extras、`socket_offset_m` が骨格 JSON と一致するか、目印がジオメトリの上にあるか、
-持ち手が手の握り穴（2×2）に収まり手の箱を突き抜けないか、レストポーズで体と床にめり込まないか、左右対称、弓の弦が `+Y` 側か、パレット番号が定義済みか、を見る。
+11 件。全種そろっているか、GLB の構造と extras、`socket_offset_m` が骨格 JSON と一致するか、目印がジオメトリの上にあるか、
+持ち手が手の握り穴（2×2）に収まり手の箱を突き抜けないか、レストポーズで体と床にめり込まないか、左右対称、弓の弦が `+Y` 側か、弓が左手で矢が右手か、パレット番号が定義済みか、を見る。
 
 ## 4. 未確認・これから
 
 - Khronos glTF Validator と `quarter_viewer.exe` での目視は未実施（AGENTS.md Step 5〜6 は持ち越し）。
-- 攻撃・構えのクリップは無い。弦を引く変形（弓のボーン化）や、矢を番える手順も未定。
+- 攻撃・構えのクリップは無い。弦を引く変形（弓のボーン化）も未定。
 - 斧・短剣・魔導書用の `weapon_style` を足すかは、モーション設計のときに決める。

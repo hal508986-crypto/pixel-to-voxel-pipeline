@@ -179,6 +179,20 @@ class WeaponsBase3hRefTest(unittest.TestCase):
         self.assertGreater(mk["Limb_Top"][2], 25.0)
         self.assertLess(mk["Limb_Bottom"][2], -25.0)
 
+    def test_bow_left_arrow_right(self):
+        """弓矢は弓を左手（Offhand_L / Hand_L）、矢を右手（Weapon_R / Hand_R）に持つ。"""
+        cfg = {e["id"]: e for e in self.cfg["weapons"]}
+        exs = {}
+        for wid in ("weapon_bow", "weapon_arrow"):
+            gltf, _ = read_glb(self.out / "glb" / f"{wid}.glb")
+            exs[wid] = gltf["nodes"][0]["extras"]
+        self.assertEqual((exs["weapon_bow"]["attach_socket"], exs["weapon_bow"]["attach_bone"]), ("Offhand_L", "Hand_L"))
+        self.assertEqual((exs["weapon_arrow"]["attach_socket"], exs["weapon_arrow"]["attach_bone"]), ("Weapon_R", "Hand_R"))
+        self.assertEqual(cfg["weapon_bow"].get("companion"), "weapon_arrow")
+        self.assertEqual(cfg["weapon_arrow"].get("companion_of"), "weapon_bow")
+        # 矢の原点は矢筈（右手で持つ位置）
+        np.testing.assert_allclose(exs["weapon_arrow"]["markers"]["Nock"][2], 0.0, atol=1e-6)
+
     def test_palette_indices_defined(self):
         for wid, (e, mat, colors, _) in self.built.items():
             used = set(np.unique(colors[colors > 0]).tolist())
