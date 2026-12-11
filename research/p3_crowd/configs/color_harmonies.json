@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0.0",
+  "rules_version": "p2.1.0",
+  "description": "NPCランダム生成用の調和配色定義（肌・髪・瞳の自然重み＋衣装ハーモニー12種）",
+  "skin_tones": [
+    { "id": "fair_peach", "hex": "#F4CDB2", "weight": 30 },
+    { "id": "warm_ivory", "hex": "#FAE0CC", "weight": 22 },
+    { "id": "honey_tan", "hex": "#DCA47C", "weight": 26 },
+    { "id": "warm_bronze", "hex": "#B47A56", "weight": 14 },
+    { "id": "deep_umber", "hex": "#7E5038", "weight": 8 }
+  ],
+  "hair_colors": [
+    { "id": "chestnut", "hex": "#5C4033", "weight": 28 },
+    { "id": "dark_brown", "hex": "#3E2C24", "weight": 22 },
+    { "id": "midnight", "hex": "#282D3C", "weight": 14 },
+    { "id": "golden_blonde", "hex": "#E2B858", "weight": 12 },
+    { "id": "auburn", "hex": "#8E4432", "weight": 10 },
+    { "id": "silver_ash", "hex": "#C8D0DC", "weight": 7 },
+    { "id": "crimson", "hex": "#A8363E", "weight": 4 },
+    { "id": "forest_emerald", "hex": "#346B54", "weight": 3 }
+  ],
+  "eye_colors": [
+    { "id": "warm_brown", "hex": "#6E4A32", "weight": 28 },
+    { "id": "azure", "hex": "#2E78C8", "weight": 24 },
+    { "id": "emerald", "hex": "#2E9A68", "weight": 18 },
+    { "id": "amber", "hex": "#C88228", "weight": 16 },
+    { "id": "slate_gray", "hex": "#5E6E82", "weight": 8 },
+    { "id": "ruby", "hex": "#C43448", "weight": 4 },
+    { "id": "amethyst", "hex": "#7A4EC4", "weight": 2 }
+  ],
+  "outfit_harmonies": {
+    "linen_earth": {
+      "display_name": "亜麻と土 / Linen & Earth",
+      "PrimaryCloth": "#D6CEBC",
+      "SecondaryCloth": "#6E5D4B",
+      "Accent": "#B88A44",
+      "Leather": "#6E4730",
+      "Metal": "#8B939E"
+    },
+    "meadow_sage": {
+      "display_name": "牧草セージ / Meadow Sage",
+      "PrimaryCloth": "#5C7C54",
+      "SecondaryCloth": "#7A6A52",
+      "Accent": "#D8B458",
+      "Leather": "#68442C",
+      "Metal": "#8C949C"
+    },
+    "rustic_ochre": {
+      "display_name": "素朴な黄土 / Rustic Ochre",
+      "PrimaryCloth": "#B47E44",
+      "SecondaryCloth": "#4E463C",
+      "Accent": "#D8C28A",
+      "Leather": "#583824",
+      "Metal": "#7E848C"
+    },
+    "harbor_indigo": {
+      "display_name": "港町の藍 / Harbor Indigo",
+      "PrimaryCloth": "#3C5C84",
+      "SecondaryCloth": "#CFC6B4",
+      "Accent": "#D4A448",
+      "Leather": "#5C3C28",
+      "Metal": "#9BA6B8"
+    },
+    "merchant_burgundy": {
+      "display_name": "商会の臙脂 / Guild Burgundy",
+      "PrimaryCloth": "#7E2E3C",
+      "SecondaryCloth": "#E2DAC8",
+      "Accent": "#E0B446",
+      "Leather": "#462A20",
+      "Metal": "#C89B54"
+    },
+    "merchant_emerald": {
+      "display_name": "商会の深緑 / Guild Emerald",
+      "PrimaryCloth": "#2C6252",
+      "SecondaryCloth": "#E0D8C8",
+      "Accent": "#DFB84C",
+      "Leather": "#563826",
+      "Metal": "#C8A054"
+    },
+    "forge_soot": {
+      "display_name": "鍛冶場の煤 / Forge Soot",
+      "PrimaryCloth": "#5A626E",
+      "SecondaryCloth": "#3A3E46",
+      "Accent": "#C88A3C",
+      "Leather": "#4C3020",
+      "Metal": "#929CA8"
+    },
+    "workshop_tan": {
+      "display_name": "工房の鞣革 / Workshop Tan",
+      "PrimaryCloth": "#B8A88C",
+      "SecondaryCloth": "#4C525C",
+      "Accent": "#C47C34",
+      "Leather": "#7A4C2E",
+      "Metal": "#9AA4B2"
+    },
+    "ranger_forest": {
+      "display_name": "森の斥候 / Forest Ranger",
+      "PrimaryCloth": "#3B6E4C",
+      "SecondaryCloth": "#8B7D65",
+      "Accent": "#E0B848",
+      "Leather": "#6E4730",
+      "Metal": "#A89868"
+    },
+    "royal_cobalt": {
+      "display_name": "冒険者コバルト / Royal Cobalt",
+      "PrimaryCloth": "#3A6EA5",
+      "SecondaryCloth": "#4A5262",
+      "Accent": "#D8A638",
+      "Leather": "#6E4730",
+      "Metal": "#9BA6B8"
+    },
+    "guard_crimson": {
+      "display_name": "衛兵クリムゾン / Guard Crimson",
+      "PrimaryCloth": "#A6343C",
+      "SecondaryCloth": "#30343C",
+      "Accent": "#D8A638",
+      "Leather": "#3E2A20",
+      "Metal": "#B4C2D6"
+    },
+    "guard_navy": {
+      "display_name": "王都衛兵ネイビー / Capital Guard Navy",
+      "PrimaryCloth": "#2E4674",
+      "SecondaryCloth": "#343A46",
+      "Accent": "#D8B44C",
+      "Leather": "#3A2820",
+      "Metal": "#BCC8DA"
+    }
+  }
+}

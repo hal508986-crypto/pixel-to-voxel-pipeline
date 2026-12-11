@@ -1,0 +1,45 @@
+{
+  "asset_id": "headwear_cloth_cap",
+  "display_name": "布製の作業帽 / Cloth Work Cap",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "headwear",
+  "compose_mode": "attachment",
+  "bones": [
+    "Head"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    74.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "headwear_cloth_cap.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "PrimaryCloth",
+    "SecondaryCloth",
+    "Accent"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [
+      "hair_wavy_short"
+    ],
+    "clipping_notes": "頭頂を覆う密着布帽のため、高ボリュームの癖毛 (hair_wavy_short) とは非互換。"
+  },
+  "priority": 60,
+  "tags": [
+    "headwear",
+    "attachment",
+    "headwear_cloth_cap",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 4734,
+    "hide_mask_voxels": 0
+  }
+}

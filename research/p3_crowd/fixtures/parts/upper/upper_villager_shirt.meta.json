@@ -1,0 +1,45 @@
+{
+  "asset_id": "upper_villager_shirt",
+  "display_name": "村人のシャツ / Villager Shirt",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "upper",
+  "compose_mode": "overlay",
+  "bones": [
+    "Spine",
+    "Pelvis",
+    "UpperArm_L",
+    "UpperArm_R"
+  ],
+  "socket": null,
+  "coordinate_space": "hybrid_body_arm",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "upper_villager_shirt.npz",
+  "hide_mask_ref": "upper_villager_shirt.npz#hide_mask",
+  "color_categories": [
+    "PrimaryCloth",
+    "SecondaryCloth",
+    "Leather"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "腕ローカル空間で袖・肩甲を造形しているため A-pose 30.5° 変換後も胴体と干渉なし。"
+  },
+  "priority": 40,
+  "tags": [
+    "upper",
+    "upper_villager_shirt",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 21406,
+    "hide_mask_voxels": 17048
+  }
+}

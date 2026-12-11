@@ -1,0 +1,13 @@
+count,strategy,gpu_bytes,breaks_instancing,row_bleed_risk
+10,A_IndividualTexture,51200,yes,none
+10,B_Atlas2D_texelFetch,14336,no,none_with_texelFetch
+10,C_TextureArray,14336,no,none
+10,D_BufferTable_SSBO,10240,no,none
+100,A_IndividualTexture,512000,yes,none
+100,B_Atlas2D_texelFetch,106496,no,none_with_texelFetch
+100,C_TextureArray,106496,no,none
+100,D_BufferTable_SSBO,102400,no,none
+1000,A_IndividualTexture,5120000,yes,none
+1000,B_Atlas2D_texelFetch,1028096,no,none_with_texelFetch
+1000,C_TextureArray,1028096,no,none
+1000,D_BufferTable_SSBO,1024000,no,none

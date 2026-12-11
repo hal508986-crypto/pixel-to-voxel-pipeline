@@ -1,0 +1,40 @@
+{
+  "asset_id": "hair_bob",
+  "display_name": "ボブヘア / Bob Hair",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "hair",
+  "compose_mode": "overlay",
+  "bones": [
+    "Head"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "hair_bob.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "Hair"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "全頭装備・背中装備とクリアランス確保済み。"
+  },
+  "priority": 50,
+  "tags": [
+    "hair",
+    "hair_bob",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 13419,
+    "hide_mask_voxels": 0
+  }
+}

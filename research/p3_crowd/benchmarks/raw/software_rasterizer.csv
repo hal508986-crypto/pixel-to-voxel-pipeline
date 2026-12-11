@@ -1,0 +1,4 @@
+count,resolution,sw_raster_ms,sw_fps_equiv,note
+10,640x360,13.43,74.45,CPU_software_rasterizer_NOT_GPU
+50,640x360,52.38,19.09,CPU_software_rasterizer_NOT_GPU
+100,640x360,98.15,10.19,CPU_software_rasterizer_NOT_GPU

@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0.0",
+  "description": "voxel_base3h_ref 向け 256x1 共通モジュラーパレット規格（1..8 は既存クレイ互換、16..59 がキャラクリ10カテゴリ）",
+  "texture_width": 256,
+  "texture_height": 1,
+  "clay_compat": {
+    "1": [136, 138, 142],
+    "2": [158, 160, 164],
+    "3": [176, 178, 182],
+    "4": [194, 196, 199],
+    "5": [208, 210, 213],
+    "6": [221, 223, 226],
+    "7": [234, 236, 238],
+    "8": [118, 120, 125]
+  },
+  "categories": {
+    "Skin": {
+      "material_id": 1,
+      "indices": [16, 17, 18, 19],
+      "names": ["skin_s", "skin_d", "skin_m", "skin_l"],
+      "ramp_thresholds": [-0.36, -0.10, 0.28],
+      "swappable": true,
+      "ramp_profile": "skin"
+    },
+    "Hair": {
+      "material_id": 2,
+      "indices": [20, 21, 22, 23],
+      "names": ["hair_s", "hair_d", "hair_m", "hair_l"],
+      "ramp_thresholds": [-0.34, -0.06, 0.30],
+      "swappable": true,
+      "ramp_profile": "hair"
+    },
+    "Eye": {
+      "material_id": 3,
+      "indices": [24, 25, 26, 27],
+      "names": ["eye_dark", "eye_iris_d", "eye_iris", "eye_bright"],
+      "ramp_thresholds": [-0.30, 0.0, 0.30],
+      "swappable": true,
+      "ramp_profile": "eye"
+    },
+    "EyeWhite": {
+      "material_id": 4,
+      "indices": [28, 29, 30, 31],
+      "names": ["eye_white_s", "eye_white", "eye_white_hi", "eye_white_res"],
+      "ramp_thresholds": [-0.30, 0.15, 0.50],
+      "swappable": false,
+      "ramp_profile": "neutral"
+    },
+    "PrimaryCloth": {
+      "material_id": 5,
+      "indices": [32, 33, 34, 35],
+      "names": ["pri_s", "pri_d", "pri_m", "pri_l"],
+      "ramp_thresholds": [-0.34, -0.06, 0.30],
+      "swappable": true,
+      "ramp_profile": "cloth"
+    },
+    "SecondaryCloth": {
+      "material_id": 6,
+      "indices": [36, 37, 38, 39],
+      "names": ["sec_s", "sec_d", "sec_m", "sec_l"],
+      "ramp_thresholds": [-0.32, -0.04, 0.30],
+      "swappable": true,
+      "ramp_profile": "cloth"
+    },
+    "Accent": {
+      "material_id": 7,
+      "indices": [40, 41, 42, 43],
+      "names": ["acc_s", "acc_d", "acc_m", "acc_l"],
+      "ramp_thresholds": [-0.30, -0.02, 0.28],
+      "swappable": true,
+      "ramp_profile": "accent"
+    },
+    "Leather": {
+      "material_id": 8,
+      "indices": [44, 45, 46, 47],
+      "names": ["lth_s", "lth_d", "lth_m", "lth_l"],
+      "ramp_thresholds": [-0.32, -0.04, 0.28],
+      "swappable": true,
+      "ramp_profile": "leather"
+    },
+    "Metal": {
+      "material_id": 9,
+      "indices": [48, 49, 50, 51],
+      "names": ["met_s", "met_d", "met_m", "met_l"],
+      "ramp_thresholds": [-0.28, 0.0, 0.26],
+      "swappable": true,
+      "ramp_profile": "metal"
+    },
+    "FixedColor": {
+      "material_id": 10,
+      "indices": [52, 53, 54, 55, 56, 57, 58, 59],
+      "names": ["mouth_d", "mouth_m", "brow_d", "blush", "seam_dark", "gem_red", "gem_cyan", "gem_gold"],
+      "ramp_thresholds": [],
+      "swappable": false,
+      "ramp_profile": "fixed"
+    }
+  },
+  "default_colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#5C4033",
+    "Eye": "#2E78C8",
+    "EyeWhite": "#F8F9FC",
+    "PrimaryCloth": "#3A6EA5",
+    "SecondaryCloth": "#4A5262",
+    "Accent": "#D8A638",
+    "Leather": "#6E4730",
+    "Metal": "#9BA6B8"
+  },
+  "fixed_colors": {
+    "mouth_d": "#A8665E",
+    "mouth_m": "#CC847A",
+    "brow_d": "#3B2820",
+    "blush": "#EE9E96",
+    "seam_dark": "#76787D",
+    "gem_red": "#D93848",
+    "gem_cyan": "#44C8E8",
+    "gem_gold": "#F5CA5C"
+  },
+  "swatches": {
+    "Skin": [
+      { "name": "Fair Peach", "hex": "#F4CDB2" },
+      { "name": "Warm Ivory", "hex": "#FAE0CC" },
+      { "name": "Honey Tan", "hex": "#DCA47C" },
+      { "name": "Warm Bronze", "hex": "#B47A56" },
+      { "name": "Deep Umber", "hex": "#7E5038" }
+    ],
+    "Hair": [
+      { "name": "Chestnut", "hex": "#5C4033" },
+      { "name": "Midnight", "hex": "#282D3C" },
+      { "name": "Golden Blonde", "hex": "#E2B858" },
+      { "name": "Crimson", "hex": "#A8363E" },
+      { "name": "Silver Ash", "hex": "#C8D0DC" },
+      { "name": "Forest Emerald", "hex": "#346B54" }
+    ],
+    "Eye": [
+      { "name": "Azure", "hex": "#2E78C8" },
+      { "name": "Amber", "hex": "#C88228" },
+      { "name": "Emerald", "hex": "#2E9A68" },
+      { "name": "Ruby", "hex": "#C43448" },
+      { "name": "Amethyst", "hex": "#7A4EC4" }
+    ],
+    "PrimaryCloth": [
+      { "name": "Royal Cobalt", "hex": "#3A6EA5" },
+      { "name": "Crimson Guard", "hex": "#A6343C" },
+      { "name": "Forest Ranger", "hex": "#3B6E4C" },
+      { "name": "Ivory Cleric", "hex": "#DCD8CE" },
+      { "name": "Shadow Indigo", "hex": "#343A56" }
+    ],
+    "SecondaryCloth": [
+      { "name": "Cool Slate", "hex": "#4A5262" },
+      { "name": "Charcoal", "hex": "#30343C" },
+      { "name": "Warm Khaki", "hex": "#8B7D65" },
+      { "name": "Navy", "hex": "#2C3B54" },
+      { "name": "Cream Linen", "hex": "#CFC6B4" }
+    ],
+    "Accent": [
+      { "name": "Hero Gold", "hex": "#D8A638" },
+      { "name": "Silver Trim", "hex": "#C8D2DE" },
+      { "name": "Scarlet", "hex": "#C93B44" },
+      { "name": "Turquoise", "hex": "#34A8B8" }
+    ],
+    "Leather": [
+      { "name": "Saddle Brown", "hex": "#6E4730" },
+      { "name": "Dark Espresso", "hex": "#3E2A20" },
+      { "name": "Tan Suede", "hex": "#9E7048" },
+      { "name": "Blackened Hide", "hex": "#2E2E34" }
+    ],
+    "Metal": [
+      { "name": "Steel", "hex": "#9BA6B8" },
+      { "name": "Dark Iron", "hex": "#58606E" },
+      { "name": "Gilded Bronze", "hex": "#C89B54" },
+      { "name": "Mithril", "hex": "#C8D8EC" }
+    ]
+  }
+}

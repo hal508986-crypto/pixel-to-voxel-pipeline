@@ -1,0 +1,48 @@
+{
+  "asset_id": "upper_tunic",
+  "display_name": "長袖チュニック / Long-Sleeve Tunic (P2)",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "upper",
+  "compose_mode": "overlay",
+  "bones": [
+    "Spine",
+    "Pelvis",
+    "UpperArm_L",
+    "Forearm_L",
+    "UpperArm_R",
+    "Forearm_R"
+  ],
+  "socket": null,
+  "coordinate_space": "hybrid_body_arm",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "upper_tunic.npz",
+  "hide_mask_ref": "upper_tunic.npz#hide_mask",
+  "color_categories": [
+    "PrimaryCloth",
+    "SecondaryCloth",
+    "Accent",
+    "Leather"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "腕ローカル空間で袖・肩甲を造形しているため A-pose 30.5° 変換後も胴体と干渉なし。"
+  },
+  "priority": 40,
+  "tags": [
+    "upper",
+    "upper_tunic",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 25590,
+    "hide_mask_voxels": 20112
+  }
+}

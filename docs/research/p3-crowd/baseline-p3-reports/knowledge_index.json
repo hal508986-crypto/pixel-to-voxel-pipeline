@@ -1,0 +1,230 @@
+{
+  "schema_version": "1.0",
+  "project": "character_creator_p3",
+  "revisions": {
+    "base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+    "skeleton_revision": "e03aac451126acf0",
+    "animation_revision": "65ac6820a32c203a",
+    "catalog_revision": "7141710130df4db3",
+    "palette_revision": "b789983ee3767a32",
+    "npc_rules_revision": "ba9078b0e00b098d",
+    "generator_version": "npc_gen_p2.1.0_pcg32",
+    "binary_format_version": "vxbin_v1.0"
+  },
+  "reports": [
+    {
+      "file": "research_report_p2_1.md",
+      "title": "P2.1 追補修正研究レポート"
+    },
+    {
+      "file": "research_report_p3.md",
+      "title": "P3 C++17 ランタイム統合・群衆描画・最適化研究レポート"
+    }
+  ],
+  "documents": [
+    {
+      "file": "docs/architecture.md",
+      "title": "システム全体アーキテクチャ",
+      "summary": "オフライン生成（Python）から独自バイナリ（vxbin_v1.0）、C++17 ランタイム（12責務分離）、OpenGL 3.3 / raylib 5.5 群衆描画までの全体設計。",
+      "tags": [
+        "architecture",
+        "runtime",
+        "pipeline",
+        "cpp17"
+      ]
+    },
+    {
+      "file": "docs/modular_asset_spec.md",
+      "title": "モジュラーアセット仕様",
+      "summary": "正式素体 voxel_base3h_ref に適合するスロット定義、PartVoxelData 9 フィールド、座標空間、パレット帯域の仕様。",
+      "tags": [
+        "assets",
+        "slots",
+        "voxel",
+        "schema"
+      ]
+    },
+    {
+      "file": "docs/runtime_binary_format.md",
+      "title": "独自ランタイムバイナリ形式（vxbin_v1.0）仕様",
+      "summary": ".vxbase / .vxpart / .vxskel / .vxanim のヘッダ、CRC32 検証、ペイロード構造、実測サイズと破損耐性。",
+      "tags": [
+        "binary",
+        "vxbin",
+        "serialization",
+        "crc32"
+      ]
+    },
+    {
+      "file": "docs/deterministic_rng_spec.md",
+      "title": "多言語決定論的乱数仕様（PCG32）",
+      "summary": "Python / JavaScript / C++ の 3 言語で 1,000 シード完全一致を保証する PCG32 と整数重み抽選の厳密仕様。",
+      "tags": [
+        "rng",
+        "pcg32",
+        "determinism",
+        "npc"
+      ]
+    },
+    {
+      "file": "docs/catalog_revision_spec.md",
+      "title": "コンテンツベース版管理仕様（8 識別子）",
+      "summary": "ファイル更新日時やパスに依存しない SHA-256 コンテンツベース revision 算出規約と互換性判定ルール。",
+      "tags": [
+        "revision",
+        "versioning",
+        "sha256",
+        "reproducibility"
+      ]
+    },
+    {
+      "file": "docs/composition_rules.md",
+      "title": "モジュラー合成ルールと Python/C++ 等価性",
+      "summary": "優先度順適用、Hide マスク、4 合成方式、3D 局所 AO 量子化、A-pose 30.5° 変換の厳密ルール。",
+      "tags": [
+        "composition",
+        "ao",
+        "greedy-meshing",
+        "equivalence"
+      ]
+    },
+    {
+      "file": "docs/animation_compatibility.md",
+      "title": "アニメーション互換性と群衆最適化ガイド",
+      "summary": "16 ボーン剛体スキニング、共通 4 クリップ維持、PoseCache (145 KB)、距離・画面サイズ間引きの実測指針。",
+      "tags": [
+        "animation",
+        "skinning",
+        "pose-cache",
+        "throttling"
+      ]
+    },
+    {
+      "file": "docs/collision_audit_guideline.md",
+      "title": "高速衝突監査ガイドライン（P2.1 確定版）",
+      "summary": "ペア別独立判定、adjacent_depth=2（骨格距離 > 2）の整合発見、偽陰性防止の運用規約。",
+      "tags": [
+        "collision",
+        "audit",
+        "validation",
+        "p2.1"
+      ]
+    },
+    {
+      "file": "docs/palette_runtime_guideline.md",
+      "title": "パレットランタイム設計ガイド（Strategy A/B/C/D）",
+      "summary": "256x1 パレットの動的差し替え、色非依存メッシュ共有、OpenGL 3.3 texelFetch によるブリード防止。",
+      "tags": [
+        "palette",
+        "shader",
+        "instancing",
+        "vram"
+      ]
+    },
+    {
+      "file": "docs/mesh_cache_guideline.md",
+      "title": "MeshCache 設計・高速化・メモリ予算ガイド",
+      "summary": "色非依存キー、ボーン別タイト AABB による 19.4 倍高速化、CaseC 1,000 体での VRAM 膨張対策。",
+      "tags": [
+        "mesh-cache",
+        "greedy-meshing",
+        "vram",
+        "lru"
+      ]
+    },
+    {
+      "file": "docs/crowd_rendering_playbook.md",
+      "title": "群衆描画プレイブック（R0〜R4 選定指針）",
+      "summary": "10 / 50 / 100 / 500 / 1,000 体スケールにおける描画方式 R0〜R4 のドローコール・三角形数・CPU 時間の実測指針。",
+      "tags": [
+        "crowd",
+        "instancing",
+        "draw-calls",
+        "playbook"
+      ]
+    },
+    {
+      "file": "docs/lod_generation_guideline.md",
+      "title": "LOD0 / LOD1 / LOD2 自動生成ガイドライン",
+      "summary": "5 種のボクセル粗視化方式比較、FeaturePreserving 推奨根拠、32/64/96/128px 視覚評価に基づく切替閾値。",
+      "tags": [
+        "lod",
+        "coarsening",
+        "silhouette",
+        "visual-quality"
+      ]
+    },
+    {
+      "file": "docs/benchmark_protocol.md",
+      "title": "ベンチマーク計測プロトコルと再現手順",
+      "summary": "Release (-O3) ビルド、ウォームアップ・60 フレーム計測、実測値と理論推定値の分離規約。",
+      "tags": [
+        "benchmark",
+        "protocol",
+        "metrics",
+        "reproducibility"
+      ]
+    },
+    {
+      "file": "docs/integration_guide.md",
+      "title": "本家リポジトリ・Windows MSVC (raylib 5.5) 統合ガイド",
+      "summary": "pixel-to-voxel-pipeline の viewer/ への組み込み手順、CMakeLists.txt、シェーダ属性マッピング、未実行項目の明記。",
+      "tags": [
+        "integration",
+        "raylib",
+        "opengl33",
+        "windows",
+        "msvc"
+      ]
+    },
+    {
+      "file": "docs/known_limitations.md",
+      "title": "既知の制約と未解決課題",
+      "summary": "ハードウェア GPU 実測未実施、CaseC 無制限ランダム時の VRAM 膨張、P2 未検証組合せ 17,535 件などの正直な記録。",
+      "tags": [
+        "limitations",
+        "risks",
+        "honesty"
+      ]
+    },
+    {
+      "file": "docs/failed_experiments.md",
+      "title": "失敗事例・発見したバグ・改善履歴",
+      "summary": "P2.1 衝突ペア誤追加による 648 件偽陽性、初期 C++ Greedy Meshing 670ms タイムアウト、mini_json ダングリング参照などの記録。",
+      "tags": [
+        "failures",
+        "postmortem",
+        "debugging",
+        "lessons"
+      ]
+    },
+    {
+      "file": "docs/agent_handoff.md",
+      "title": "次期開発・コーディングエージェント向け引き継ぎ仕様",
+      "summary": "次フェーズ（P4: 実機 GPU 統合・非同期メッシュ生成・職種別アニメーション拡張）へ即座に着手するためのチェックリスト。",
+      "tags": [
+        "handoff",
+        "agent",
+        "p4",
+        "roadmap"
+      ]
+    }
+  ],
+  "benchmarks": {
+    "raw": [
+      "benchmarks/raw/lod_study.csv",
+      "benchmarks/raw/crowd_scaling.csv",
+      "benchmarks/raw/animation_opt.csv",
+      "benchmarks/raw/software_rasterizer.csv",
+      "benchmarks/raw/palette_strategies.csv"
+    ],
+    "summaries": [
+      "benchmarks/summaries/p3_benchmark_summary.json",
+      "benchmarks/summaries/p3_benchmark_summary.md"
+    ]
+  },
+  "previews": [
+    "previews/p3_lod_scales_32_64_96_128.png",
+    "previews/p3_crowd_comparison.png"
+  ]
+}

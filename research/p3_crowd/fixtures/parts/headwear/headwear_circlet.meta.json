@@ -1,0 +1,43 @@
+{
+  "asset_id": "headwear_circlet",
+  "display_name": "サークレット / Royal Circlet (P2)",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "headwear",
+  "compose_mode": "attachment",
+  "bones": [
+    "Head"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    74.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "headwear_circlet.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "Metal",
+    "Accent",
+    "FixedColor"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "頭部外周+3 voxリング配置のため全髪型と干渉なし。"
+  },
+  "priority": 60,
+  "tags": [
+    "headwear",
+    "attachment",
+    "headwear_circlet",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 376,
+    "hide_mask_voxels": 0
+  }
+}

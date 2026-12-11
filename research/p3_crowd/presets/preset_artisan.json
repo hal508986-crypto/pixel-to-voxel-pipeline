@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_artisan",
+  "display_name": "工房の職人 / Master Artisan",
+  "description": "つり目顔＋低めまとめ髪＋職人革エプロン＋ゆったり作業ズボン＋ブーツ。鍛冶・木工職人の力強いシルエット。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_sharp",
+    "hair": "hair_low_tie",
+    "upper": "upper_artisan_apron",
+    "lower": "lower_work_pants",
+    "feet": "feet_boots",
+    "headwear": null,
+    "back": null
+  },
+  "colors": {
+    "Skin": "#DCA47C",
+    "Hair": "#3E2C24",
+    "Eye": "#6E4A32",
+    "PrimaryCloth": "#5A626E",
+    "SecondaryCloth": "#3A3E46",
+    "Accent": "#C88A3C",
+    "Leather": "#7A4C2E",
+    "Metal": "#929CA8"
+  }
+}

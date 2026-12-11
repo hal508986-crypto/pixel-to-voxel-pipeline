@@ -1,0 +1,27 @@
+{
+  "package_id": "character_creator_p3",
+  "phase": "P2.1 + P3",
+  "upstream_repo": "https://github.com/hal508986-crypto/pixel-to-voxel-pipeline",
+  "upstream_commit_sha": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "upstream_tree_sha": "ab0d8f508cca86316e00ebf30791e0cfdb66000c",
+  "revisions": {
+    "base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+    "skeleton_revision": "e03aac451126acf0",
+    "animation_revision": "65ac6820a32c203a",
+    "catalog_revision": "7141710130df4db3",
+    "palette_revision": "b789983ee3767a32",
+    "npc_rules_revision": "ba9078b0e00b098d",
+    "generator_version": "npc_gen_p2.1.0_pcg32",
+    "binary_format_version": "vxbin_v1.0"
+  },
+  "verification_status": {
+    "p2_1_regressions": "4/4 PASS",
+    "p2_1_validation_overall_pass": true,
+    "rng_3lang_1000_seeds": "1000/1000 PASS (Python == JS == C++, 51 conflict-retry matched)",
+    "cpp_vs_python_composition": "36/36 PASS (max_pal_sum_diff = 0)",
+    "binary_corruption_rejection": "PASS (magic / version / CRC32)",
+    "linux_release_o3_benchmarks": "EXECUTED (benchmarks/raw/*.csv)",
+    "windows_msvc_and_hardware_gpu_fps": "NOT_EXECUTED_ON_LINUX_VM"
+  },
+  "doc_count": 17
+}

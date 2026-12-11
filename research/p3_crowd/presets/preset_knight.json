@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_knight",
+  "display_name": "銀髪の軽装騎士 / Silver Light Knight",
+  "description": "つり目顔＋ショートヘア＋軽装胸甲(Replace)＋長ズボン＋ブーツ＋サークレット。鋼鉄と深紅の配色で騎士シルエットを構成。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_sharp",
+    "hair": "hair_short",
+    "upper": "upper_cuirass",
+    "lower": "lower_trousers",
+    "feet": "feet_boots",
+    "headwear": "headwear_circlet",
+    "back": null
+  },
+  "colors": {
+    "Skin": "#FAE0CC",
+    "Hair": "#C8D0DC",
+    "Eye": "#C43448",
+    "PrimaryCloth": "#A6343C",
+    "SecondaryCloth": "#30343C",
+    "Accent": "#D8A638",
+    "Leather": "#3E2A20",
+    "Metal": "#B4C2D6"
+  }
+}

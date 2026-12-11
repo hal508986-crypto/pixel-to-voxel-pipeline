@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_adventurer",
+  "display_name": "旅の冒険者 / Traveler Adventurer (Full Equip)",
+  "description": "長袖チュニック＋長ズボン＋ブーツ＋ミディアムヘア＋サークレット＋背負い鞄の全7スロット同時装着プリセット。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_standard",
+    "hair": "hair_medium",
+    "upper": "upper_tunic",
+    "lower": "lower_trousers",
+    "feet": "feet_boots",
+    "headwear": "headwear_circlet",
+    "back": "back_pack"
+  },
+  "colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#5C4033",
+    "Eye": "#2E78C8",
+    "PrimaryCloth": "#3A6EA5",
+    "SecondaryCloth": "#4A5262",
+    "Accent": "#D8A638",
+    "Leather": "#6E4730",
+    "Metal": "#9BA6B8"
+  }
+}

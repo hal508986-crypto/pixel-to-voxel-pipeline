@@ -1,0 +1,44 @@
+{
+  "asset_id": "back_pack",
+  "display_name": "小型の背負い鞄 / Adventurer Pack (P2)",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "back",
+  "compose_mode": "attachment",
+  "bones": [
+    "Spine"
+  ],
+  "socket": "Cape",
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    56.0,
+    66.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "back_pack.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "Leather",
+    "PrimaryCloth",
+    "Accent",
+    "Metal"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "ロールマット上端(z=65)と全髪型(z>=66)の間にクリアランスを確保。"
+  },
+  "priority": 70,
+  "tags": [
+    "back",
+    "attachment",
+    "pack",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 2466,
+    "hide_mask_voxels": 0
+  }
+}

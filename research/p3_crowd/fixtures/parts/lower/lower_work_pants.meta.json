@@ -1,0 +1,46 @@
+{
+  "asset_id": "lower_work_pants",
+  "display_name": "ゆったり作業用ズボン / Baggy Work Pants",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "lower",
+  "compose_mode": "overlay",
+  "bones": [
+    "Pelvis",
+    "Thigh_L",
+    "Thigh_R",
+    "Shin_L",
+    "Shin_R"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "lower_work_pants.npz",
+  "hide_mask_ref": "lower_work_pants.npz#hide_mask",
+  "color_categories": [
+    "SecondaryCloth",
+    "Leather",
+    "Accent"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "内股キープアウト(x=46..49)を適用済み。上位優先度のUpper/Bootsと自動整合。"
+  },
+  "priority": 20,
+  "tags": [
+    "lower",
+    "lower_work_pants",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 18780,
+    "hide_mask_voxels": 12824
+  }
+}

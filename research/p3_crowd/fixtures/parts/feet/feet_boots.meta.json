@@ -1,0 +1,46 @@
+{
+  "asset_id": "feet_boots",
+  "display_name": "ブーツ / Leather Boots (P2)",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "feet",
+  "compose_mode": "replace",
+  "bones": [
+    "Foot_L",
+    "Foot_R",
+    "Shin_L",
+    "Shin_R"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "feet_boots.npz",
+  "hide_mask_ref": "feet_boots.npz#hide_mask",
+  "color_categories": [
+    "Leather",
+    "Accent",
+    "Metal"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "靴底 z=0 厳守。ブーツは内側キープアウト (x=46..49) で Shin_L|Shin_R 自己干渉を防止。"
+  },
+  "priority": 32,
+  "tags": [
+    "feet",
+    "feet_boots",
+    "replace",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 7880,
+    "hide_mask_voxels": 7664
+  }
+}

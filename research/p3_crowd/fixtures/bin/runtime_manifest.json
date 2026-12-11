@@ -1,0 +1,166 @@
+{
+  "binary_format_version": "vxbin_v1.0",
+  "revisions": {
+    "base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+    "skeleton_revision": "e03aac451126acf0",
+    "animation_revision": "65ac6820a32c203a",
+    "catalog_revision": "7141710130df4db3",
+    "palette_revision": "b789983ee3767a32",
+    "npc_rules_revision": "ba9078b0e00b098d",
+    "generator_version": "npc_gen_p2.1.0_pcg32",
+    "binary_format_version": "vxbin_v1.0"
+  },
+  "base_bin": "voxel_base3h_ref.vxbase",
+  "skeleton_bin": "voxel_base3h_ref.vxskel",
+  "animation_bin": "voxel_base3h_ref.vxanim",
+  "parts": [
+    {
+      "asset_id": "back_pack",
+      "bin": "parts/back_pack.vxpart",
+      "revision": "549c6b68b998a99c",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "face_calm",
+      "bin": "parts/face_calm.vxpart",
+      "revision": "f64dbcfd887a2007",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "face_gentle",
+      "bin": "parts/face_gentle.vxpart",
+      "revision": "36e0a3da17dafd28",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "face_sharp",
+      "bin": "parts/face_sharp.vxpart",
+      "revision": "0b0014ab31216b8e",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "face_standard",
+      "bin": "parts/face_standard.vxpart",
+      "revision": "b37ddfdde7d70c4f",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "feet_boots",
+      "bin": "parts/feet_boots.vxpart",
+      "revision": "5623021f11812af6",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "feet_shoes",
+      "bin": "parts/feet_shoes.vxpart",
+      "revision": "01e43fd28a6bd437",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "feet_villager_shoes",
+      "bin": "parts/feet_villager_shoes.vxpart",
+      "revision": "f9e891890fa799fa",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_bob",
+      "bin": "parts/hair_bob.vxpart",
+      "revision": "869f148357c45410",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_center_part",
+      "bin": "parts/hair_center_part.vxpart",
+      "revision": "77fba4b0e13a5558",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_low_tie",
+      "bin": "parts/hair_low_tie.vxpart",
+      "revision": "ee3c428fdea757a4",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_medium",
+      "bin": "parts/hair_medium.vxpart",
+      "revision": "d38b5f6affe406a2",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_short",
+      "bin": "parts/hair_short.vxpart",
+      "revision": "ad9280478e4171b0",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "hair_wavy_short",
+      "bin": "parts/hair_wavy_short.vxpart",
+      "revision": "16162c19ddff0fb0",
+      "incompatible_assets": [
+        "headwear_cloth_cap"
+      ]
+    },
+    {
+      "asset_id": "headwear_circlet",
+      "bin": "parts/headwear_circlet.vxpart",
+      "revision": "30b34c67fa5c9768",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "headwear_cloth_cap",
+      "bin": "parts/headwear_cloth_cap.vxpart",
+      "revision": "2a9cced3d877ce60",
+      "incompatible_assets": [
+        "hair_wavy_short"
+      ]
+    },
+    {
+      "asset_id": "lower_shorts",
+      "bin": "parts/lower_shorts.vxpart",
+      "revision": "5ac3edf90f60c7b1",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "lower_trousers",
+      "bin": "parts/lower_trousers.vxpart",
+      "revision": "fb6378f54e525429",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "lower_work_pants",
+      "bin": "parts/lower_work_pants.vxpart",
+      "revision": "379da16d5e8ae623",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "upper_artisan_apron",
+      "bin": "parts/upper_artisan_apron.vxpart",
+      "revision": "00bc44763015b282",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "upper_cuirass",
+      "bin": "parts/upper_cuirass.vxpart",
+      "revision": "fb3d5ee30b071b72",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "upper_merchant_vest",
+      "bin": "parts/upper_merchant_vest.vxpart",
+      "revision": "1a5f0c686a321072",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "upper_tunic",
+      "bin": "parts/upper_tunic.vxpart",
+      "revision": "9d1ca58e62db8876",
+      "incompatible_assets": []
+    },
+    {
+      "asset_id": "upper_villager_shirt",
+      "bin": "parts/upper_villager_shirt.vxpart",
+      "revision": "aa9b829d18c31eb0",
+      "incompatible_assets": []
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "asset_id": "hair_wavy_short",
+  "display_name": "癖毛・ウェーブショート / Wavy Short Hair",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "hair",
+  "compose_mode": "overlay",
+  "bones": [
+    "Head"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "hair_wavy_short.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "Hair"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [
+      "headwear_cloth_cap"
+    ],
+    "clipping_notes": "頭頂ウェーブ房が高ボリュームのため、密着型の布帽 (headwear_cloth_cap) とは非互換。"
+  },
+  "priority": 50,
+  "tags": [
+    "hair",
+    "hair_wavy_short",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 10342,
+    "hide_mask_voxels": 0
+  }
+}

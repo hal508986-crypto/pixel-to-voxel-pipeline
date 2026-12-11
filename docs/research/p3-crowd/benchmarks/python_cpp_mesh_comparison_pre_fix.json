@@ -1,0 +1,92 @@
+{
+  "comparison": "Python-exported glTF meshes vs C++ CharacterComposer meshes; vertex/index order normalized as multisets",
+  "normalization": "position/normal values rounded to 1e-6; palette index decoded from TEXCOORD_0; triangle winding and enumeration order ignored",
+  "triangle geometry equality": "multiset of sorted triangle vertex positions, preserving triangle multiplicity",
+  "presets": [
+    {
+      "preset": "preset_adventurer",
+      "cpp_vertices": 21944,
+      "python_vertices": 21936,
+      "cpp_triangles": 10972,
+      "python_triangles": 10968,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    },
+    {
+      "preset": "preset_artisan",
+      "cpp_vertices": 20000,
+      "python_vertices": 19936,
+      "cpp_triangles": 10000,
+      "python_triangles": 9968,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    },
+    {
+      "preset": "preset_knight",
+      "cpp_vertices": 19484,
+      "python_vertices": 19484,
+      "cpp_triangles": 9742,
+      "python_triangles": 9742,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    },
+    {
+      "preset": "preset_merchant",
+      "cpp_vertices": 19320,
+      "python_vertices": 19264,
+      "cpp_triangles": 9660,
+      "python_triangles": 9632,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    },
+    {
+      "preset": "preset_scout",
+      "cpp_vertices": 20204,
+      "python_vertices": 20260,
+      "cpp_triangles": 10102,
+      "python_triangles": 10130,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    },
+    {
+      "preset": "preset_villager",
+      "cpp_vertices": 20268,
+      "python_vertices": 20288,
+      "cpp_triangles": 10134,
+      "python_triangles": 10144,
+      "vertex_attributes_equal_as_multiset": false,
+      "vertex_positions_equal_as_multiset": false,
+      "triangle_attributes_equal_as_multiset": false,
+      "triangle_geometry_equal_as_multiset": false,
+      "bbox_max_abs_error_m": 0.0,
+      "coordinate_quantization_m": 1e-06,
+      "pass": false
+    }
+  ],
+  "all_pass": false
+}

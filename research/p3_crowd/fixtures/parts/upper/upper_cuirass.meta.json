@@ -1,0 +1,44 @@
+{
+  "asset_id": "upper_cuirass",
+  "display_name": "軽装の胸甲 / Light Cuirass (P2)",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "upper",
+  "compose_mode": "replace",
+  "bones": [
+    "Spine",
+    "UpperArm_L",
+    "UpperArm_R"
+  ],
+  "socket": null,
+  "coordinate_space": "hybrid_body_arm",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "upper_cuirass.npz",
+  "hide_mask_ref": "upper_cuirass.npz#hide_mask",
+  "color_categories": [
+    "Metal",
+    "Accent",
+    "Leather"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "腕ローカル空間で袖・肩甲を造形しているため A-pose 30.5° 変換後も胴体と干渉なし。"
+  },
+  "priority": 42,
+  "tags": [
+    "upper",
+    "upper_cuirass",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 15934,
+    "hide_mask_voxels": 12160
+  }
+}

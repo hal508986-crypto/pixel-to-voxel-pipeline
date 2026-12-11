@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_merchant",
+  "display_name": "商会の商人 / Guild Merchant",
+  "description": "細目顔＋センター分け＋商人ベスト＋長ズボン＋短靴＋背負い鞄。臙脂と金の商会カラーで職業を明確に表現。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_calm",
+    "hair": "hair_center_part",
+    "upper": "upper_merchant_vest",
+    "lower": "lower_trousers",
+    "feet": "feet_shoes",
+    "headwear": null,
+    "back": "back_pack"
+  },
+  "colors": {
+    "Skin": "#FAE0CC",
+    "Hair": "#282D3C",
+    "Eye": "#C88228",
+    "PrimaryCloth": "#7E2E3C",
+    "SecondaryCloth": "#E2DAC8",
+    "Accent": "#E0B446",
+    "Leather": "#462A20",
+    "Metal": "#C89B54"
+  }
+}

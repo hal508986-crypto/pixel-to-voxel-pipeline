@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "source": "voxel_base3h_ref_animations.json",
+  "clips": {
+    "Idle": { "loop": true },
+    "Walk": { "loop": true },
+    "Dash": { "loop": true },
+    "Jump": { "loop": false }
+  }
+}

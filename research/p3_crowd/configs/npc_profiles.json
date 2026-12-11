@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0.0",
+  "rules_version": "p2.1.0",
+  "description": "箱庭RPG向け7職業NPCプロファイル（重み付きパーツ抽選＋配色ハーモニー選択）",
+  "population_weights": {
+    "villager": 24,
+    "farmer": 16,
+    "merchant": 14,
+    "artisan": 14,
+    "traveler": 12,
+    "adventurer": 10,
+    "guard": 10
+  },
+  "profiles": {
+    "villager": {
+      "display_name": "一般村人 / Villager",
+      "description": "街や村の日常を構成する住民。シャツ・簡素な革靴・作業ズボンを中心に自然な配色。",
+      "harmonies": { "linen_earth": 35, "meadow_sage": 25, "harbor_indigo": 20, "rustic_ochre": 20 },
+      "slots": {
+        "face": { "face_standard": 40, "face_gentle": 35, "face_calm": 15, "face_sharp": 10 },
+        "hair": { "hair_short": 24, "hair_bob": 22, "hair_medium": 18, "hair_low_tie": 16, "hair_center_part": 10, "hair_wavy_short": 10 },
+        "upper": { "upper_villager_shirt": 60, "upper_tunic": 25, "upper_artisan_apron": 15 },
+        "lower": { "lower_trousers": 40, "lower_work_pants": 35, "lower_shorts": 25 },
+        "feet": { "feet_villager_shoes": 65, "feet_shoes": 25, "feet_boots": 10 },
+        "headwear": { "null": 72, "headwear_cloth_cap": 28 },
+        "back": { "null": 88, "back_pack": 12 }
+      }
+    },
+    "farmer": {
+      "display_name": "農民 / Farmer",
+      "description": "農作業に適した動きやすい服装。作業帽・ゆったり作業ズボン・村人シャツが高確率。",
+      "harmonies": { "rustic_ochre": 35, "meadow_sage": 35, "linen_earth": 30 },
+      "slots": {
+        "face": { "face_gentle": 40, "face_standard": 40, "face_calm": 15, "face_sharp": 5 },
+        "hair": { "hair_short": 28, "hair_wavy_short": 22, "hair_low_tie": 22, "hair_bob": 16, "hair_medium": 12 },
+        "upper": { "upper_villager_shirt": 55, "upper_artisan_apron": 35, "upper_tunic": 10 },
+        "lower": { "lower_work_pants": 65, "lower_shorts": 25, "lower_trousers": 10 },
+        "feet": { "feet_villager_shoes": 55, "feet_boots": 35, "feet_shoes": 10 },
+        "headwear": { "headwear_cloth_cap": 55, "null": 45 },
+        "back": { "null": 75, "back_pack": 25 }
+      }
+    },
+    "merchant": {
+      "display_name": "商人 / Merchant",
+      "description": "仕立ての良いベストと短靴、臙脂・深緑・紺などの商会カラーを纏う商人。",
+      "harmonies": { "merchant_burgundy": 38, "merchant_emerald": 34, "harbor_indigo": 28 },
+      "slots": {
+        "face": { "face_calm": 40, "face_standard": 30, "face_gentle": 20, "face_sharp": 10 },
+        "hair": { "hair_center_part": 34, "hair_short": 22, "hair_low_tie": 20, "hair_bob": 14, "hair_medium": 10 },
+        "upper": { "upper_merchant_vest": 80, "upper_tunic": 20 },
+        "lower": { "lower_trousers": 75, "lower_work_pants": 25 },
+        "feet": { "feet_shoes": 75, "feet_boots": 15, "feet_villager_shoes": 10 },
+        "headwear": { "null": 65, "headwear_cloth_cap": 20, "headwear_circlet": 15 },
+        "back": { "null": 60, "back_pack": 40 }
+      }
+    },
+    "artisan": {
+      "display_name": "職人 / Artisan",
+      "description": "厚手の革エプロンと膝当て付き作業用ズボンを備えた鍛冶・木工・革細工職人。",
+      "harmonies": { "forge_soot": 45, "workshop_tan": 40, "rustic_ochre": 15 },
+      "slots": {
+        "face": { "face_sharp": 30, "face_calm": 30, "face_standard": 25, "face_gentle": 15 },
+        "hair": { "hair_short": 26, "hair_low_tie": 28, "hair_wavy_short": 20, "hair_center_part": 14, "hair_bob": 12 },
+        "upper": { "upper_artisan_apron": 80, "upper_villager_shirt": 20 },
+        "lower": { "lower_work_pants": 70, "lower_trousers": 25, "lower_shorts": 5 },
+        "feet": { "feet_boots": 50, "feet_villager_shoes": 35, "feet_shoes": 15 },
+        "headwear": { "headwear_cloth_cap": 45, "null": 55 },
+        "back": { "null": 85, "back_pack": 15 }
+      }
+    },
+    "traveler": {
+      "display_name": "旅人 / Traveler",
+      "description": "背負い鞄と長袖チュニック・ブーツを備えた街道の旅人。",
+      "harmonies": { "ranger_forest": 35, "harbor_indigo": 25, "rustic_ochre": 20, "linen_earth": 20 },
+      "slots": {
+        "face": { "face_standard": 35, "face_gentle": 25, "face_calm": 25, "face_sharp": 15 },
+        "hair": { "hair_medium": 24, "hair_short": 22, "hair_wavy_short": 18, "hair_low_tie": 16, "hair_center_part": 12, "hair_bob": 8 },
+        "upper": { "upper_tunic": 60, "upper_villager_shirt": 25, "upper_merchant_vest": 15 },
+        "lower": { "lower_trousers": 55, "lower_work_pants": 25, "lower_shorts": 20 },
+        "feet": { "feet_boots": 65, "feet_shoes": 25, "feet_villager_shoes": 10 },
+        "headwear": { "null": 68, "headwear_cloth_cap": 24, "headwear_circlet": 8 },
+        "back": { "back_pack": 85, "null": 15 }
+      }
+    },
+    "adventurer": {
+      "display_name": "冒険者 / Adventurer",
+      "description": "チュニックまたは軽装胸甲、ブーツ、背負い鞄を備えた実践的な冒険者。",
+      "harmonies": { "royal_cobalt": 35, "ranger_forest": 35, "guard_crimson": 15, "merchant_emerald": 15 },
+      "slots": {
+        "face": { "face_standard": 40, "face_sharp": 35, "face_gentle": 15, "face_calm": 10 },
+        "hair": { "hair_medium": 24, "hair_short": 24, "hair_wavy_short": 18, "hair_center_part": 14, "hair_low_tie": 12, "hair_bob": 8 },
+        "upper": { "upper_tunic": 55, "upper_cuirass": 45 },
+        "lower": { "lower_trousers": 60, "lower_shorts": 30, "lower_work_pants": 10 },
+        "feet": { "feet_boots": 80, "feet_shoes": 20 },
+        "headwear": { "null": 60, "headwear_circlet": 32, "headwear_cloth_cap": 8 },
+        "back": { "back_pack": 70, "null": 30 }
+      }
+    },
+    "guard": {
+      "display_name": "衛兵 / Town Guard",
+      "description": "軽装胸甲・長ズボン・ブーツで統一された街の守備兵。",
+      "harmonies": { "guard_crimson": 50, "guard_navy": 50 },
+      "slots": {
+        "face": { "face_sharp": 50, "face_standard": 30, "face_calm": 20 },
+        "hair": { "hair_short": 40, "hair_center_part": 25, "hair_low_tie": 20, "hair_medium": 15 },
+        "upper": { "upper_cuirass": 90, "upper_tunic": 10 },
+        "lower": { "lower_trousers": 85, "lower_work_pants": 15 },
+        "feet": { "feet_boots": 90, "feet_shoes": 10 },
+        "headwear": { "headwear_circlet": 45, "null": 55 },
+        "back": { "null": 90, "back_pack": 10 }
+      }
+    }
+  }
+}

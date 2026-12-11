@@ -1,0 +1,46 @@
+{
+  "asset_id": "upper_artisan_apron",
+  "display_name": "職人のエプロン衣装 / Artisan Apron",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "upper",
+  "compose_mode": "overlay",
+  "bones": [
+    "Spine",
+    "Pelvis",
+    "UpperArm_L",
+    "UpperArm_R"
+  ],
+  "socket": null,
+  "coordinate_space": "hybrid_body_arm",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "upper_artisan_apron.npz",
+  "hide_mask_ref": "upper_artisan_apron.npz#hide_mask",
+  "color_categories": [
+    "PrimaryCloth",
+    "SecondaryCloth",
+    "Leather",
+    "Metal"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "腕ローカル空間で袖・肩甲を造形しているため A-pose 30.5° 変換後も胴体と干渉なし。"
+  },
+  "priority": 41,
+  "tags": [
+    "upper",
+    "upper_artisan_apron",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 24540,
+    "hide_mask_voxels": 18680
+  }
+}

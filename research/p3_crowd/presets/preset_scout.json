@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_scout",
+  "display_name": "森の斥候 / Forest Scout",
+  "description": "標準顔＋ショートヘア＋長袖チュニック＋ショートパンツ＋短靴＋背負い鞄。冒険者と同じチュニック・鞄の色替えと下衣・靴の組み替えで別印象を構成。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_standard",
+    "hair": "hair_short",
+    "upper": "upper_tunic",
+    "lower": "lower_shorts",
+    "feet": "feet_shoes",
+    "headwear": null,
+    "back": "back_pack"
+  },
+  "colors": {
+    "Skin": "#DCA47C",
+    "Hair": "#E2B858",
+    "Eye": "#2E9A68",
+    "PrimaryCloth": "#3B6E4C",
+    "SecondaryCloth": "#8B7D65",
+    "Accent": "#E8C050",
+    "Leather": "#9E7048",
+    "Metal": "#C89B54"
+  }
+}

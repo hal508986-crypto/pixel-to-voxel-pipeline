@@ -1,0 +1,11 @@
+OpenGL version: 3.3.0 NVIDIA 610.88
+Renderer: NVIDIA GeForce RTX 3070/PCIe/SSE2
+Resolution: 1920x1080
+VSync disabled: yes
+GL_MAX_TEXTURE_SIZE: 32768
+DPI scale: 1.5x1.5
+Logical processors: 16
+Physical memory: 31.825 GiB
+raylib: 5.5
+C++ compiler: MSVC _MSC_VER=1944 _MSC_FULL_VER=194435225
+Timer query: GL_TIME_ELAPSED / asynchronous query ring

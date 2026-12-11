@@ -1,0 +1,52 @@
+{
+  "formal_glb": "voxel_base3h_ref.glb",
+  "comparison": "C++ runtime FK skin matrices versus independently sampled glTF animation channels and inverse bind matrices",
+  "sample_policy": "all unioned key times, all adjacent subframe midpoints, 0 and duration; Idle/Walk/Dash modulo loop and Jump clamped one-shot",
+  "max_abs_matrix_error": 3.7752137882485215e-07,
+  "tolerance": 2e-05,
+  "tolerance_reason": "single-precision C++ matrix accumulation compared with float64 reference evaluation; 2e-5 remains below visible voxel-space transform error at 70 vox/m",
+  "bone_matrix_comparisons": 3776,
+  "pass": true,
+  "clips": [
+    {
+      "clip": "Idle",
+      "sample_times": 97,
+      "bone_matrix_comparisons": 1552,
+      "max_abs_matrix_error": 1.8764244880120629e-07,
+      "worst_sample": {
+        "time_sec": 0.5,
+        "bone_id": 8
+      }
+    },
+    {
+      "clip": "Walk",
+      "sample_times": 49,
+      "bone_matrix_comparisons": 784,
+      "max_abs_matrix_error": 2.9933748679766836e-07,
+      "worst_sample": {
+        "time_sec": 0.354166687,
+        "bone_id": 14
+      }
+    },
+    {
+      "clip": "Dash",
+      "sample_times": 33,
+      "bone_matrix_comparisons": 528,
+      "max_abs_matrix_error": 3.4764033518541737e-07,
+      "worst_sample": {
+        "time_sec": 0.0625,
+        "bone_id": 15
+      }
+    },
+    {
+      "clip": "Jump",
+      "sample_times": 57,
+      "bone_matrix_comparisons": 912,
+      "max_abs_matrix_error": 3.7752137882485215e-07,
+      "worst_sample": {
+        "time_sec": 0.604166627,
+        "bone_id": 9
+      }
+    }
+  ]
+}

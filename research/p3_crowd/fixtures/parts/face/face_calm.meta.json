@@ -1,0 +1,42 @@
+{
+  "asset_id": "face_calm",
+  "display_name": "細目・落ち着いた顔 / Calm Face",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "target_base_revision": "73bfb56c720c8cfdc70d94117c4d15a9890fb561",
+  "slot": "face",
+  "compose_mode": "paint",
+  "bones": [
+    "Head"
+  ],
+  "socket": null,
+  "coordinate_space": "body_world",
+  "origin": [
+    48.0,
+    48.0,
+    0.0
+  ],
+  "vox_per_meter": 70.0,
+  "geometry_ref": "face_calm.npz",
+  "hide_mask_ref": null,
+  "color_categories": [
+    "Eye",
+    "EyeWhite",
+    "FixedColor"
+  ],
+  "conflicts": {
+    "incompatible_slots": [],
+    "incompatible_assets": [],
+    "clipping_notes": "Paint方式のため素体形状を変更せず、全髪型・頭装備と競合なし。"
+  },
+  "priority": 10,
+  "tags": [
+    "face",
+    "paint",
+    "p2"
+  ],
+  "stats": {
+    "voxels": 56,
+    "hide_mask_voxels": 0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "preset_id": "preset_villager",
+  "display_name": "街の村人 / Town Villager",
+  "description": "たれ目顔＋ボブヘア＋村人シャツ＋ゆったり作業ズボン＋村人革靴＋布製作業帽。日常的な街の住民シルエット。",
+  "schema_version": "1.0.0",
+  "target_base_id": "voxel_base3h_ref",
+  "parts": {
+    "face": "face_gentle",
+    "hair": "hair_bob",
+    "upper": "upper_villager_shirt",
+    "lower": "lower_work_pants",
+    "feet": "feet_villager_shoes",
+    "headwear": "headwear_cloth_cap",
+    "back": null
+  },
+  "colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#5C4033",
+    "Eye": "#6E4A32",
+    "PrimaryCloth": "#5C7C54",
+    "SecondaryCloth": "#7A6A52",
+    "Accent": "#D8B458",
+    "Leather": "#68442C",
+    "Metal": "#8C949C"
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "validator": "2.0.0-dev.3.10",
+  "assets": [
+    {
+      "file": "outputs/voxel_base3h_ref/voxel_base3h_ref.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/voxel_base3h_ref",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_adventurer.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_artisan.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_knight.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_merchant.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_scout.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    },
+    {
+      "file": "outputs/p3_crowd/python_cpp_glb/preset_villager.glb",
+      "assetVersion": "2.0",
+      "generator": "pixel-to-voxel-pipeline/character_creator_p1",
+      "issues": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0
+      },
+      "messages": [],
+      "pass": true
+    }
+  ],
+  "all_pass": true
+}
