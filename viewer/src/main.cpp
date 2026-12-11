@@ -27,6 +27,7 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <sstream>
 #include <string>
@@ -202,6 +203,13 @@ struct ShaderBundle
 {
     int envfxEnabledLoc = -1, envfxClassLoc = -1, envfxTimeLoc = -1;
     int envfxParams0Loc = -1, envfxParams1Loc = -1, envfxTintLoc = -1, envfxViewLoc = -1;
+    int wetnessLoc = -1, snowAccumulationLoc = -1, groundFreezeLoc = -1, wetGroundCountLoc = -1, wetGroundsLoc = -1, wetGroundYLoc = -1;
+    int wetWaterCountLoc = -1, wetWatersLoc = -1, wetWaterYLoc = -1;
+    int wetShelterCountLoc = -1, wetShelterMinLoc = -1, wetShelterMaxLoc = -1, wetViewLoc = -1;
+    int groundFootstepCountLoc = -1, groundFootstepsLoc = -1, groundFootstepFadesLoc = -1, groundFootstepBoundsLoc = -1;
+    static constexpr int WetRegionLimit = 16;
+    static constexpr int FootstepLimit = 32;
+    mutable bool groundSurfaceWeatherWasActive = false;
     Shader instancedStaticEnvfx{};
     struct MagmaShader {
         Shader shader{};
@@ -239,6 +247,115 @@ struct ShaderBundle
         const float view[]{eye.x, eye.y, eye.z, perspective ? 1.0f : 0.0f};
         rlSetUniform(envfxTimeLoc, &elapsed, SHADER_UNIFORM_FLOAT, 1);
         rlSetUniform(envfxViewLoc, view, SHADER_UNIFORM_VEC4, 1);
+    }
+
+    void SetGroundSurfaceWeather(const envfx::WeatherConfig& weather, const Camera3D& camera,
+                                 double time, bool enabled) const
+    {
+        const bool wetnessEnabled = weather.groundWetnessEnabled;
+        const bool snowEnabled = weather.groundSnowEnabled;
+        const bool iceEnabled = weather.groundIceEnabled;
+        const bool footprintsEnabled = weather.groundFootprintsEnabled;
+        const bool hasSurfaceWeather = wetnessEnabled || snowEnabled || iceEnabled || footprintsEnabled;
+        const bool supported = hasSurfaceWeather && !weather.grounds.empty() &&
+            weather.grounds.size() <= WetRegionLimit && weather.waters.size() <= WetRegionLimit &&
+            weather.shelters.size() <= WetRegionLimit;
+        if (!enabled || !supported || weather.environment != "outdoor") {
+            if (groundSurfaceWeatherWasActive) {
+                const float wetness = 0.0f;
+                const float snow = 0.0f;
+                const float ice = 0.0f;
+                const int count = 0;
+                SetShaderValue(instancedStatic, wetnessLoc, &wetness, SHADER_UNIFORM_FLOAT);
+                SetShaderValue(instancedStatic, snowAccumulationLoc, &snow, SHADER_UNIFORM_FLOAT);
+                SetShaderValue(instancedStatic, groundFreezeLoc, &ice, SHADER_UNIFORM_FLOAT);
+                SetShaderValue(instancedStatic, wetGroundCountLoc, &count, SHADER_UNIFORM_INT);
+                SetShaderValue(instancedStatic, wetWaterCountLoc, &count, SHADER_UNIFORM_INT);
+                SetShaderValue(instancedStatic, wetShelterCountLoc, &count, SHADER_UNIFORM_INT);
+                SetShaderValue(instancedStatic, groundFootstepCountLoc, &count, SHADER_UNIFORM_INT);
+            }
+            groundSurfaceWeatherWasActive = false;
+            return;
+        }
+        groundSurfaceWeatherWasActive = true;
+        const int groundCount = static_cast<int>(weather.grounds.size());
+        const int waterCount = static_cast<int>(weather.waters.size());
+        const int shelterCount = static_cast<int>(weather.shelters.size());
+        std::array<std::array<float, 4>, FootstepLimit> footsteps{};
+        std::array<float, FootstepLimit> footstepFades{};
+        int footstepCount = 0;
+        float footprintMinX = std::numeric_limits<float>::max();
+        float footprintMaxX = std::numeric_limits<float>::lowest();
+        float footprintMinZ = std::numeric_limits<float>::max();
+        float footprintMaxZ = std::numeric_limits<float>::lowest();
+        if (footprintsEnabled && snowEnabled) {
+            for (const auto& step : weather.footsteps) {
+                if (footstepCount >= FootstepLimit) break;
+                const double fade = envfx::FootstepFadeAt(time, step.time);
+                if (fade <= 0.0) continue;
+                footsteps[static_cast<size_t>(footstepCount)] = {
+                    float(step.x), float(step.z), float(step.y), float(step.yaw * PI / 180.0)};
+                footstepFades[static_cast<size_t>(footstepCount)] = float(fade);
+                footprintMinX = std::min(footprintMinX, float(step.x) - 0.20f);
+                footprintMaxX = std::max(footprintMaxX, float(step.x) + 0.20f);
+                footprintMinZ = std::min(footprintMinZ, float(step.z) - 0.20f);
+                footprintMaxZ = std::max(footprintMaxZ, float(step.z) + 0.20f);
+                ++footstepCount;
+            }
+        }
+        SetShaderValue(instancedStatic, groundFootstepCountLoc, &footstepCount, SHADER_UNIFORM_INT);
+        const float footprintBounds[]{footprintMinX, footprintMaxX, footprintMinZ, footprintMaxZ};
+        SetShaderValue(instancedStatic, groundFootstepBoundsLoc, footprintBounds, SHADER_UNIFORM_VEC4);
+        if (footstepCount > 0) {
+            SetShaderValueV(instancedStatic, groundFootstepsLoc, footsteps[0].data(), SHADER_UNIFORM_VEC4, footstepCount);
+            SetShaderValueV(instancedStatic, groundFootstepFadesLoc, footstepFades.data(), SHADER_UNIFORM_FLOAT, footstepCount);
+        }
+        const float wetness = wetnessEnabled && groundCount > 0
+            ? static_cast<float>(weather.timeline.WetnessAt(time)) : 0.0f;
+        const float snow = snowEnabled && groundCount > 0
+            ? static_cast<float>(weather.timeline.SnowAccumulationAt(time)) : 0.0f;
+        const float ice = iceEnabled && groundCount > 0
+            ? static_cast<float>(weather.timeline.GroundFreezeAt(time)) : 0.0f;
+        SetShaderValue(instancedStatic, wetnessLoc, &wetness, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(instancedStatic, snowAccumulationLoc, &snow, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(instancedStatic, groundFreezeLoc, &ice, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(instancedStatic, wetGroundCountLoc, &groundCount, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, wetWaterCountLoc, &waterCount, SHADER_UNIFORM_INT);
+        SetShaderValue(instancedStatic, wetShelterCountLoc, &shelterCount, SHADER_UNIFORM_INT);
+
+        std::array<std::array<float, 4>, WetRegionLimit> grounds{}, groundY{}, waters{}, waterY{};
+        std::array<std::array<float, 4>, WetRegionLimit> shelterMin{}, shelterMax{};
+        for (int i = 0; i < groundCount; ++i) {
+            const auto& g = weather.grounds[static_cast<size_t>(i)];
+            grounds[static_cast<size_t>(i)] = {float(g.minX), float(g.maxX), float(g.minZ), float(g.maxZ)};
+            groundY[static_cast<size_t>(i)][0] = float(g.y);
+        }
+        for (int i = 0; i < waterCount; ++i) {
+            const auto& w = weather.waters[static_cast<size_t>(i)];
+            waters[static_cast<size_t>(i)] = {float(w.minX), float(w.maxX), float(w.minZ), float(w.maxZ)};
+            waterY[static_cast<size_t>(i)][0] = float(w.y);
+        }
+        for (int i = 0; i < shelterCount; ++i) {
+            const auto& box = weather.shelters[static_cast<size_t>(i)];
+            shelterMin[static_cast<size_t>(i)] = {float(box.min[0]), float(box.min[1]), float(box.min[2]), 0.0f};
+            shelterMax[static_cast<size_t>(i)] = {float(box.max[0]), float(box.max[1]), float(box.max[2]), 0.0f};
+        }
+        if (groundCount > 0) {
+            SetShaderValueV(instancedStatic, wetGroundsLoc, grounds[0].data(), SHADER_UNIFORM_VEC4, groundCount);
+            SetShaderValueV(instancedStatic, wetGroundYLoc, groundY[0].data(), SHADER_UNIFORM_VEC4, groundCount);
+        }
+        if (waterCount > 0) {
+            SetShaderValueV(instancedStatic, wetWatersLoc, waters[0].data(), SHADER_UNIFORM_VEC4, waterCount);
+            SetShaderValueV(instancedStatic, wetWaterYLoc, waterY[0].data(), SHADER_UNIFORM_VEC4, waterCount);
+        }
+        if (shelterCount > 0) {
+            SetShaderValueV(instancedStatic, wetShelterMinLoc, shelterMin[0].data(), SHADER_UNIFORM_VEC4, shelterCount);
+            SetShaderValueV(instancedStatic, wetShelterMaxLoc, shelterMax[0].data(), SHADER_UNIFORM_VEC4, shelterCount);
+        }
+        const bool perspective = camera.projection == CAMERA_PERSPECTIVE;
+        const Vector3 eye = perspective ? camera.position : Vector3Subtract(camera.position, camera.target);
+        const float view[]{eye.x, eye.y, eye.z, perspective ? 1.0f : 0.0f};
+        SetShaderValue(instancedStatic, wetViewLoc, view, SHADER_UNIFORM_VEC4);
     }
 
     // 対話モード用にマグマのシェーダー選択と鉱石・水晶の描画を切り替える。
@@ -465,6 +582,23 @@ struct ShaderBundle
         instCaveMoodLoc = GetShaderLocation(instanced, "caveMood");
 
         instancedStatic = LoadShader(instStaticVs.c_str(), litFs.c_str());
+        wetnessLoc = GetShaderLocation(instancedStatic, "groundWetness");
+        snowAccumulationLoc = GetShaderLocation(instancedStatic, "groundSnowAccumulation");
+        groundFreezeLoc = GetShaderLocation(instancedStatic, "groundFreeze");
+        groundFootstepCountLoc = GetShaderLocation(instancedStatic, "groundFootstepCount");
+        groundFootstepsLoc = GetShaderLocation(instancedStatic, "groundFootsteps");
+        groundFootstepFadesLoc = GetShaderLocation(instancedStatic, "groundFootstepFades");
+        groundFootstepBoundsLoc = GetShaderLocation(instancedStatic, "groundFootstepBounds");
+        wetGroundCountLoc = GetShaderLocation(instancedStatic, "groundWetCount");
+        wetGroundsLoc = GetShaderLocation(instancedStatic, "groundWetAreas");
+        wetGroundYLoc = GetShaderLocation(instancedStatic, "groundWetHeights");
+        wetWaterCountLoc = GetShaderLocation(instancedStatic, "groundWaterCount");
+        wetWatersLoc = GetShaderLocation(instancedStatic, "groundWaterAreas");
+        wetWaterYLoc = GetShaderLocation(instancedStatic, "groundWaterHeights");
+        wetShelterCountLoc = GetShaderLocation(instancedStatic, "groundShelterCount");
+        wetShelterMinLoc = GetShaderLocation(instancedStatic, "groundShelterMin");
+        wetShelterMaxLoc = GetShaderLocation(instancedStatic, "groundShelterMax");
+        wetViewLoc = GetShaderLocation(instancedStatic, "groundWetView");
         if (envfxEnabled)
         {
             char* vs = LoadFileText(instStaticVs.c_str());
@@ -3628,7 +3762,7 @@ int main(int argc, char** argv)
             CameraFrustum foliageFrustum;
             if (!frustum && activeCam.projection == CAMERA_ORTHOGRAPHIC && sceneHasFoliage)
                 foliageFrustum = CameraFrustum::FromViewProj(MatrixMultiply(rlGetMatrixModelview(), rlGetMatrixProjection()));
-            if (sceneHasEnvfx && shaders.envfxLive)
+            if ((sceneHasEnvfx || weatherEnabled) && shaders.envfxLive)
             {
                 time = captureTime >= 0 ? captureTime :
                     (envOptions.fixedTime >= 0 ? envOptions.fixedTime : (liveEnvTime >= 0 ? liveEnvTime : GetTime()));
@@ -3714,6 +3848,10 @@ int main(int argc, char** argv)
                         shaders.windSampler.Restore();
                         if (foliage) beginWind(pass, shaders.FoliageLit());
                         else pass.Begin(shader);
+                        if (&shader == &shaders.instancedStatic)
+                            shaders.SetGroundSurfaceWeather(weather, activeCam, time,
+                                weatherEnabled && !envOptions.weatherOff && envOptions.enabled && shaders.envfxLive &&
+                                (weather.groundWetnessEnabled || weather.groundSnowEnabled || weather.groundIceEnabled || weather.groundFootprintsEnabled));
                         if (magma || water) shaders.BindFlowNoise(magma ? magmaShader.noise : waterShader.noise);
                         if (water)
                         {

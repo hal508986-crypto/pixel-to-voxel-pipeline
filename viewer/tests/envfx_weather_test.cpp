@@ -71,4 +71,147 @@ int main() {
     WeatherState off = initial;
     timeline.Transition(6, off, 0);
     assert(near(timeline.At(6).rain, 0) && near(timeline.At(6).snow, 0));
+
+    // E7: 濡れは天候時刻から再現でき、降雨後は雨量0でもゆっくり乾く。
+    WeatherState clear{};
+    WeatherTimeline wetTimeline(clear);
+    WeatherState raining = clear;
+    raining.rain = 1.0;
+    wetTimeline.Transition(0.0, raining, 2.0);
+    const double wetAtRainEnd = wetTimeline.WetnessAt(2.0, 1.5, 8.0);
+    assert(near(wetTimeline.WetnessAt(0.0, 1.5, 8.0), 0.0));
+    assert(wetAtRainEnd > 0.45 && wetAtRainEnd < 0.5);
+    wetTimeline.Transition(2.0, clear, 0.0);
+    const double wetAfterDrying = wetTimeline.WetnessAt(10.0, 1.5, 8.0);
+    assert(wetAfterDrying > 0.15 && wetAfterDrying < wetAtRainEnd);
+    assert(near(wetAfterDrying, wetTimeline.WetnessAt(10.0, 1.5, 8.0)));
+    assert(near(wetTimeline.WetnessAt(-1.0, 1.5, 8.0), 0.0));
+
+    // E7 雪: 時刻だけから蓄積・残留・融解が再現される。
+    WeatherTimeline snowTimeline(clear);
+    WeatherState snowing = clear;
+    snowing.snow = 1.0;
+    snowTimeline.Transition(0.0, snowing, 0.0);
+    const double snowAtStart = snowTimeline.SnowAccumulationAt(0.0, 12.0, 45.0);
+    const double snowDuring = snowTimeline.SnowAccumulationAt(12.0, 12.0, 45.0);
+    snowTimeline.Transition(12.0, clear, 0.0);
+    const double snowAfterStop = snowTimeline.SnowAccumulationAt(20.0, 12.0, 45.0);
+    const double snowMuchLater = snowTimeline.SnowAccumulationAt(90.0, 12.0, 45.0);
+    assert(near(snowAtStart, 0.0));
+    assert(snowDuring > 0.55 && snowDuring < 0.7);
+    assert(snowAfterStop > 0.4 && snowAfterStop < snowDuring);
+    assert(snowMuchLater > 0.0 && snowMuchLater < snowAfterStop);
+    assert(near(snowAfterStop, snowTimeline.SnowAccumulationAt(20.0, 12.0, 45.0)));
+    assert(near(snowTimeline.SnowAccumulationAt(-1.0, 12.0, 45.0), 0.0));
+    WeatherTimeline mixedTimeline(clear);
+    WeatherState mixed = clear; mixed.snow = 0.8; mixed.rain = 0.4;
+    mixedTimeline.Transition(0.0, mixed, 10.0);
+    assert(mixedTimeline.SnowAccumulationAt(5.0) > 0.0);
+
+    // E7-2: 冷気で湿った地表に薄氷が広がり、暖気に戻ると時刻評価で解ける。
+    WeatherTimeline iceTimeline(clear);
+    WeatherState wetCold = clear; wetCold.rain = 0.8; wetCold.temperatureC = -8.0;
+    iceTimeline.Transition(0.0, wetCold, 0.0);
+    assert(near(iceTimeline.GroundFreezeAt(0.0), 0.0));
+    const double iceGrowing = iceTimeline.GroundFreezeAt(18.0);
+    assert(iceGrowing > 0.45 && iceGrowing < 0.65);
+    WeatherState wetWarm = wetCold; wetWarm.temperatureC = 4.0;
+    iceTimeline.Transition(18.0, wetWarm, 0.0);
+    const double iceResidual = iceTimeline.GroundFreezeAt(24.0);
+    const double iceMelted = iceTimeline.GroundFreezeAt(90.0);
+    assert(iceResidual > 0.0 && iceResidual < iceGrowing);
+    assert(iceMelted < iceResidual);
+    assert(near(iceResidual, iceTimeline.GroundFreezeAt(24.0)));
+    assert(near(iceTimeline.GroundFreezeAt(-1.0), 0.0));
+    WeatherTimeline dryColdTimeline(clear);
+    WeatherState dryCold = clear; dryCold.temperatureC = -8.0;
+    dryColdTimeline.Transition(0.0, dryCold, 0.0);
+    assert(near(dryColdTimeline.GroundFreezeAt(30.0), 0.0));
+
+    WeatherConfig wetConfig;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"waters":[{"min_x":3,"max_x":4,"min_z":3,"max_z":4,"y":0}],"shelters":[{"min":[1,0.7,1],"max":[2,2,2]}]})",
+                           0, 0, wetConfig));
+    assert(IsWettableGround(wetConfig, 0.5, 0.0, 0.5));
+    assert(!IsWettableGround(wetConfig, 1.5, 0.0, 1.5)); // 屋根下
+    assert(!IsWettableGround(wetConfig, 3.5, 0.0, 3.5)); // 水面領域
+    assert(!IsWettableGround(wetConfig, 4.5, 0.2, 4.5)); // 地表高が違う
+    assert(!IsWettableGround(wetConfig, 5.5, 0.0, 0.5)); // 対象矩形の外
+
+    // E7 opt-in: 既存E6 sidecarは雨や領域を維持し、濡れだけを既定OFFにする。
+    WeatherConfig legacyWeather;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}]})",
+                            0, 0, legacyWeather));
+    assert(!legacyWeather.groundWetnessEnabled);
+    assert(near(legacyWeather.timeline.At(0).rain, 0.8));
+    assert(legacyWeather.grounds.size() == 1);
+    WeatherConfig explicitlyDisabled;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"ground_wetness":false,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}]})",
+                            0, 0, explicitlyDisabled));
+    assert(!explicitlyDisabled.groundWetnessEnabled && near(explicitlyDisabled.timeline.At(0).rain, 0.8));
+    WeatherConfig optedIn;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"ground_wetness":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}]})",
+                            0, 0, optedIn));
+    assert(optedIn.groundWetnessEnabled && IsWettableGround(optedIn, 0.5, 0.0, 0.5));
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":0.8},"ground_snow":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"waters":[{"min_x":3,"max_x":4,"min_z":3,"max_z":4,"y":0}],"shelters":[{"min":[1,0.7,1],"max":[2,2,2]}]})",
+                           0, 0, optedIn));
+    assert(optedIn.groundSnowEnabled && !optedIn.groundWetnessEnabled);
+    assert(IsSnowableGround(optedIn, 0.5, 0.0, 0.5));
+    assert(!IsSnowableGround(optedIn, 1.5, 0.0, 1.5));
+    assert(!IsSnowableGround(optedIn, 3.5, 0.0, 3.5));
+    assert(!IsSnowableGround(optedIn, 4.5, 0.2, 4.5));
+    assert(!IsSnowableGround(optedIn, 5.5, 0.0, 0.5));
+    assert(IsIceableGround(optedIn, 0.5, 0.0, 0.5));
+    assert(!IsIceableGround(optedIn, 1.5, 0.0, 1.5));
+    assert(!IsIceableGround(optedIn, 3.5, 0.0, 3.5));
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":0.8},"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}]})",
+                           0, 0, legacyWeather));
+    assert(!legacyWeather.groundSnowEnabled && near(legacyWeather.timeline.At(0).snow, 0.8));
+    WeatherConfig snowExplicitlyDisabled;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":0.8},"ground_snow":false})",
+                            0, 0, snowExplicitlyDisabled));
+    assert(!snowExplicitlyDisabled.groundSnowEnabled && near(snowExplicitlyDisabled.timeline.At(0).snow, 0.8));
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{},"ground_snow":1})",
+                             0, 0, optedIn));
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"ground_wetness":"true"})",
+                             0, 0, optedIn));
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8},"ground_wetness":null})",
+                             0, 0, optedIn));
+    WeatherConfig iceEnabled;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"rain":0.8,"temperature_c":-8},"ground_ice":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}]})",
+                            0, 0, iceEnabled));
+    assert(iceEnabled.groundIceEnabled && iceEnabled.grounds.size() == 1);
+    assert(iceEnabled.timeline.At(0).temperatureC == -8.0);
+    WeatherConfig iceExplicitlyDisabled;
+    assert(ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"temperature_c":-8},"ground_ice":false})",
+                            0, 0, iceExplicitlyDisabled));
+    assert(!iceExplicitlyDisabled.groundIceEnabled && iceExplicitlyDisabled.timeline.At(0).temperatureC == -8.0);
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{},"ground_ice":"yes"})",
+                             0, 0, optedIn));
+
+    // E7 足跡: 時刻から同じ濃さを再現し、待機後に消え、負時刻では表示しない。
+    assert(near(FootstepFadeAt(7.0, 2.0), FootstepFadeAt(7.0, 2.0)));
+    assert(near(FootstepFadeAt(2.0, 2.0), 1.0));
+    assert(FootstepFadeAt(12.0, 2.0) > 0.0 && FootstepFadeAt(12.0, 2.0) < 1.0);
+    assert(near(FootstepFadeAt(40.0, 2.0), 0.0));
+    assert(near(FootstepFadeAt(-1.0, 2.0), 0.0));
+    WeatherConfig trackedSteps;
+    const std::string footstepJson = R"({"schema_version":1,"environment":"outdoor","initial":{"snow":1},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"footsteps":[{"time":10,"x":1,"y":0,"z":2,"yaw":0},{"time":10.5,"x":1,"y":0,"z":2.5,"yaw":0}]})";
+    assert(ParseWeatherJson(footstepJson, 0, 0, trackedSteps));
+    assert(trackedSteps.footsteps.size() == 2);
+    assert(trackedSteps.footsteps[0].z != trackedSteps.footsteps[1].z); // 左右の接地位置が交互に変わる。
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"footsteps":[{"time":1,"x":1,"y":0,"z":2,"yaw":0}]})",
+                             0, 0, trackedSteps)); // 積雪がない地面には接地イベントを置けない。
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":1},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"footsteps":[{"time":1,"x":1,"y":0,"z":2,"yaw":0},{"time":1,"x":1,"y":0,"z":2,"yaw":0}]})",
+                             0, 0, trackedSteps)); // 接地列の重複上限を拒否する。
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":1},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"shelters":[{"min":[0,0,1],"max":[2,2,3]}],"footsteps":[{"time":10,"x":1,"y":0,"z":2,"yaw":0}]})",
+                             0, 0, trackedSteps)); // 屋根下の接地列は拒否する。
+    assert(!ParseWeatherJson(R"({"schema_version":1,"environment":"outdoor","initial":{"snow":1},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"waters":[{"min_x":0,"max_x":2,"min_z":1,"max_z":3,"y":0}],"footsteps":[{"time":10,"x":1,"y":0,"z":2,"yaw":0}]})",
+                             0, 0, trackedSteps)); // 水面上の接地列は拒否する。
+    std::string tooManySteps = R"({"schema_version":1,"environment":"outdoor","initial":{"snow":1},"ground_snow":true,"ground_footprints":true,"grounds":[{"min_x":0,"max_x":5,"min_z":0,"max_z":5,"y":0}],"footsteps":[)";
+    for (int i = 0; i < 33; ++i) {
+        if (i) tooManySteps += ",";
+        tooManySteps += "{\"time\":" + std::to_string(10.0 + i) + ",\"x\":1,\"y\":0,\"z\":2,\"yaw\":0}";
+    }
+    tooManySteps += "]}";
+    assert(!ParseWeatherJson(tooManySteps, 0, 0, trackedSteps)); // 上限32件を超える列は拒否する。
 }

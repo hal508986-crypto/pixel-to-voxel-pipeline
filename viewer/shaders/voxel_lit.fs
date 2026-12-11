@@ -20,6 +20,128 @@ uniform float pointLightPower1;
 uniform float pointLightRadius1;
 uniform vec4 caveFillLights[4];
 
+#if !defined(ENVFX) && !defined(ENVFX_MAGMA) && !defined(ENVFX_WATER) && !defined(ENVFX_GRASS)
+uniform float groundWetness;
+uniform float groundSnowAccumulation;
+uniform float groundFreeze;
+uniform int groundWetCount;
+uniform vec4 groundWetAreas[16];
+uniform vec4 groundWetHeights[16];
+uniform int groundWaterCount;
+uniform vec4 groundWaterAreas[16];
+uniform vec4 groundWaterHeights[16];
+uniform int groundShelterCount;
+uniform vec4 groundShelterMin[16];
+uniform vec4 groundShelterMax[16];
+uniform vec4 groundWetView;
+uniform int groundFootstepCount;
+uniform vec4 groundFootsteps[32];
+uniform float groundFootstepFades[32];
+uniform vec4 groundFootstepBounds;
+
+bool receivesGroundWetness(vec3 n)
+{
+    if (n.y < 0.85) return false;
+    bool ground = false;
+    for (int i = 0; i < groundWetCount; ++i)
+    {
+        vec4 area = groundWetAreas[i];
+        if (abs(fragPosition.y - groundWetHeights[i].x) <= 0.025 &&
+            fragPosition.x >= area.x && fragPosition.x <= area.y &&
+            fragPosition.z >= area.z && fragPosition.z <= area.w)
+        {
+            ground = true;
+            break;
+        }
+    }
+    if (!ground) return false;
+    for (int i = 0; i < groundWaterCount; ++i)
+    {
+        vec4 area = groundWaterAreas[i];
+        if (abs(fragPosition.y - groundWaterHeights[i].x) <= 0.025 &&
+            fragPosition.x >= area.x && fragPosition.x <= area.y &&
+            fragPosition.z >= area.z && fragPosition.z <= area.w) return false;
+    }
+    for (int i = 0; i < groundShelterCount; ++i)
+        if (fragPosition.x >= groundShelterMin[i].x && fragPosition.x <= groundShelterMax[i].x &&
+            fragPosition.y <= groundShelterMax[i].y &&
+            fragPosition.z >= groundShelterMin[i].z && fragPosition.z <= groundShelterMax[i].z) return false;
+    return true;
+}
+
+float groundSnowNoise()
+{
+    // 約8cmのワールド固定セル。カメラやフレームを動かしても模様は地表に留まる。
+    vec2 cell = floor(fragPosition.xz * 12.0);
+    return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec3 applyGroundSurfaceWeather(vec3 lit, vec3 n)
+{
+    float wet = clamp(groundWetness, 0.0, 1.0);
+    float snow = clamp(groundSnowAccumulation, 0.0, 1.0);
+    float ice = clamp(groundFreeze, 0.0, 1.0);
+    if (wet <= 0.0001 && snow <= 0.0001 && ice <= 0.0001) return lit;
+    if (!receivesGroundWetness(n)) return lit;
+
+    float coverage = 0.0;
+    if (snow > 0.0001)
+    {
+        float grain = groundSnowNoise();
+        coverage = smoothstep(grain - 0.12, grain + 0.12, snow);
+    }
+    wet *= 1.0 - coverage;
+    // 雪が積もったセルの下に氷を描かず、雪の白い被覆を優先する。
+    ice *= 1.0 - coverage;
+    if (wet > 0.0001)
+    {
+        vec3 viewDelta = groundWetView.xyz - fragPosition * groundWetView.w;
+        vec3 eye = viewDelta * inversesqrt(max(dot(viewDelta, viewDelta), 1e-6));
+        float facing = max(dot(n, eye), 0.0);
+        float sheen = pow(facing, 16.0) * 0.045 * wet;
+        lit = lit * (1.0 - 0.12 * wet) + vec3(sheen);
+    }
+    if (coverage > 0.0001)
+    {
+        // 材質色を残して地形の色分け・凹凸・陰影を読み取れる薄い雪化粧にする。
+        vec3 snowShade = vec3(0.79, 0.84, 0.91) * (0.82 + 0.18 * max(n.y, 0.0));
+        lit = mix(lit, snowShade, 0.68 * coverage);
+    }
+    if (ice > 0.0001)
+    {
+        vec2 cell = floor(fragPosition.xz * 19.0);
+        float crystal = smoothstep(0.88, 0.97, fract(sin(dot(cell, vec2(41.7, 289.3))) * 15731.743));
+        vec3 iceTint = vec3(0.72, 0.83, 0.98);
+        lit = mix(lit, max(lit, vec3(0.22, 0.28, 0.36)), 0.025 * ice);
+        lit = mix(lit, iceTint, 0.18 * ice);
+        vec3 viewDelta = groundWetView.xyz - fragPosition * groundWetView.w;
+        vec3 eye = viewDelta * inversesqrt(max(dot(viewDelta, viewDelta), 1e-6));
+        float facing = max(dot(n, eye), 0.0);
+        float sheen = pow(facing, 24.0) * 0.10 * ice;
+        lit += vec3(sheen) + vec3(0.025, 0.04, 0.065) * crystal * ice;
+    }
+    // 足跡は雪のある露天地表にだけ重ねる。中心・向きはワールド固定で時刻から濃度を評価する。
+    if (snow > 0.0001 && coverage > 0.0001 &&
+        fragPosition.x >= groundFootstepBounds.x && fragPosition.x <= groundFootstepBounds.y &&
+        fragPosition.z >= groundFootstepBounds.z && fragPosition.z <= groundFootstepBounds.w)
+    {
+        float print = 0.0;
+        for (int i = 0; i < groundFootstepCount; ++i)
+        {
+            vec4 step = groundFootsteps[i];
+            vec2 delta = fragPosition.xz - step.xy;
+            float c = cos(step.w), s = sin(step.w);
+            vec2 local = vec2(delta.x * c - delta.y * s, delta.x * s + delta.y * c);
+            float radius = length(local / vec2(0.075, 0.155));
+            float sole = 1.0 - smoothstep(0.72, 1.0, radius);
+            print = max(print, sole * groundFootstepFades[i]);
+        }
+        lit = mix(lit, vec3(0.42, 0.52, 0.65), 0.52 * coverage * print);
+    }
+    return lit;
+}
+#endif
+
 uniform int enableShadow;
 uniform mat4 lightVP;
 uniform sampler2D shadowMap;
@@ -671,7 +793,11 @@ void main()
             return;
         }
 #endif
-        finalColor = vec4(clamp(base.rgb * (shade + ptLight), 0.0, 1.0), base.a);
+        vec3 lit = base.rgb * (shade + ptLight);
+#if !defined(ENVFX) && !defined(ENVFX_MAGMA) && !defined(ENVFX_WATER) && !defined(ENVFX_GRASS)
+        lit = applyGroundSurfaceWeather(lit, n);
+#endif
+        finalColor = vec4(clamp(lit, 0.0, 1.0), base.a);
         return;
     }
 
@@ -686,6 +812,9 @@ void main()
 
     vec3 shade = clamp(ambient + keyLight + fillLight + ptLight, vec3(0.0), vec3(1.45));
     vec3 lit = base.rgb * shade;
+#if !defined(ENVFX) && !defined(ENVFX_MAGMA) && !defined(ENVFX_WATER) && !defined(ENVFX_GRASS)
+    lit = applyGroundSurfaceWeather(lit, n);
+#endif
 #ifdef ENVFX
     if (envfxActive()) lit = applyEnvfx(lit, base.rgb, n, ndotl, lit, 1.0, 0.0);
 #endif
