@@ -53,8 +53,27 @@ EnvFX sidecar は `configs/envfx/<ID>.envfx.json`（grass、暗→明の 5 階�
 ## 5. 未確認・残課題
 
 - **Froxel 書き出し・Khronos 検証・`quarter_viewer.exe` の実機撮影は未実施**（作業環境が Linux で、Froxel・gltf-validator・C++ ビューワーが無かった）。GLB はこのスクリプトで Windows から生成する。
-- EnvFX の風の見た目（房の色が 1 段ずつ揺れる）は未確認。sidecar はスキーマ検証のみ。
+- EnvFX の風は §6 の数値参照による簡易プレビューのみ。実機（`capture_grass_v2_wind.py`）では未撮影。sidecar はスキーマ検証のみ。
 - 三角形数の実測と、field60 の性能測定（E5b-2 と同じ条件）は未実施。房を減らす場合は `density` / `tall` を下げる。
 - meadow は変種が 1 種のみで、3×3 では枯れ草・クローバーの繰り返しが見える。
 - 独立レビュー（別エージェント・人間の目視）は未実施。
 - 既存マップ（`build_srpg_field_30x30.py` など）はまだ初期版を参照している。差し替えは採用判断の後に別の変更で行う。
+
+## 6. 風（E5b-2 の草の風を v2 に適用）
+
+リポジトリの草の風は、E5b-2 で承認された「既存パレット内で明暗帯を動かす」方式（`voxel_lit.fs` の `grassColor`、`material_class: grass`）。v2 は §2 の sidecar でこの方式にそのまま乗る。viewer は GLB の隣、なければ `configs/envfx/<GLB の stem>.envfx.json` を読むので、v2 の GLB を置けば追加設定なしで風が効く。
+
+- `scripts/grass_wind_preview.py`: `grassColor()` と `envfx_wind.h` の `WindFrame::Set()` の数値参照（`wind_motion` / `grass_wind_shift` / `apply_wind`）と、初期版と v2 を同じ風で並べた簡易 GIF（`outputs/srpg_grass_v2/previews/wind/`）。面の中心 1 点で判定し、`fwidth` による遠景の打ち切りは近景として省略。
+- `scripts/capture_grass_v2_wind.py`: E5b-2 の草の撮影（`capture_envfx_grass_e5b2.py`）と同じカメラ・風速で、初期版と v2 を `quarter_viewer.exe` で撮る（Windows 専用、未実行）。
+- `tests/test_grass_wind_preview.py`: 参照式がシェーダーの式・しきい値と一致、端のクランプ、花・枯れ草・土・石が動かないこと、v2 全タイルで風が見える量あること。
+
+簡易プレビューの指標（風速 8、36 フレーム、1 タイル）:
+
+| 指標 | 初期 plain / flowers / meadow | v2 plain a/b/c / flowers / meadow |
+|---|---:|---:|
+| 天面のうち風で色が変わる割合 | 69 / 68 / 70 % | 75 / 74 / 76 / 72 / 78 % |
+| 1 段ずれたときの輝度差（平均） | 32.4 / 32.4 / 34.2 | 28.9 / 28.6 / 29.4 / 28.8 / 31.4 |
+
+5 階調にしたぶん 1 段の輝度差は初期版より約 1 割小さく、風の帯は少し穏やかに見える。帯の波長は約 2.6 m で、初期版では帯がタイル全体を一色に塗り替えるのに対し、v2 では明暗パッチと房の形が帯の中でも残る。花・枯れ草・土・石はパレット外なので動かない。
+
+房や花を形ごと揺らす案（麦と同じ `foliage` の頂点変位）は採らなかった。sidecar は 1 つの `material_class` しか持てないので明暗帯の風が消えること、房は高さ 1〜2 vox（4〜8 cm）で麦の設定（根元から 0.29 m で効き始める）ではほぼ動かないこと、草は全マスに敷くため頂点変位の負荷がそのまま増えること（E5b-2 で草＋麦が既に +0.5 ms 予算を超過）が理由。

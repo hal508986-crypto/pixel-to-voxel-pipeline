@@ -62,8 +62,12 @@ def render_iso(
     background: Tuple[int, int, int] = (34, 41, 56),
     margin: int = 12,
     outline: bool = True,
+    recolor=None,
 ) -> Image.Image:
+    """recolor(centers[N,3], cols[N]) -> cols[N] を渡すと面ごとに色番号を差し替える（風のプレビュー用）。"""
     corners, cols, shade, key = _faces(g)
+    if recolor is not None:
+        cols = recolor(corners.mean(axis=1), cols)
     pts = _project(corners, scale)
     lo = pts.reshape(-1, 2).min(axis=0)
     hi = pts.reshape(-1, 2).max(axis=0)
