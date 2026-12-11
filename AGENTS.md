@@ -93,6 +93,10 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
   ```powershell
   .\.venv\Scripts\python.exe scripts\srpg_terrain_builder.py --out outputs\srpg_terrain --tile-vox 24
   ```
+- **草原タイル v2（初期の平地・花・高地草原の作り直し, 24×12×24 vox/tile）**: 24 周期ノイズで継ぎ目なし・草の房・接地陰・側面の草の垂れ、平地 3 変種＋花＋高地。EnvFX grass sidecar 付き。評価基準と比較は [docs/research/grass-tiles-v2/README.md](docs/research/grass-tiles-v2/README.md)（`--preview-only` は Froxel 不要で比較画像だけ出す）:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_grass_v2.py
+  ```
 - **複数マス山岳スカルプト＆シームレスタイル自動スライス**:
   ```powershell
   .\.venv\Scripts\python.exe scripts\mountain_slicer.py --config configs\mountain_range_example.json --out outputs\srpg_mountain
