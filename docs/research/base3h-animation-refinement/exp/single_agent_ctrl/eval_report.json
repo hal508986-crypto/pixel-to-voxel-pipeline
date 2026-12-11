@@ -1,0 +1,148 @@
+{
+  "evaluator": "Agent B (Independent)",
+  "candidate": "SingleAgentCtrl_Final",
+  "rubric_version": "fixed-v1",
+  "clips": {
+    "Idle": {
+      "scores": {
+        "naturalness": 5.5,
+        "pose_appeal": 4.0,
+        "com_shift": 4.5,
+        "full_body_coordination": 4.5,
+        "grounding_physics": 9.0,
+        "timing_easing": 4.8,
+        "weight": 4.5,
+        "silhouette_readability": 4.8,
+        "stylized_appeal": 3.5,
+        "game_practicality": 6.5
+      },
+      "average": 5.16,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f0-f48",
+          "bone": "Pelvis / Spine / UpperArm_L / UpperArm_R",
+          "issue": "Pelvis上下0.35vox・CoM上下0.25vox・最大角速度0.80deg/fと振幅が極小で、Aポーズ気味の直立姿勢からほぼ動かず生気がない",
+          "evidence": "audit_full.json pelvis_range_vox_xyz=[1.40, 0.35, 0.44], max_ang_vel_deg_f=0.80; contact_Idle.png"
+        }
+      ],
+      "strengths": [
+        "静止滑り0.0001vox・audit_animation完全合格で物理破綻はない"
+      ],
+      "revision_directives": [
+        "呼吸上下振幅を1.2〜1.5voxへ拡大し、脱Aポーズと非対称スタンス・頭部追従を導入する"
+      ]
+    },
+    "Walk": {
+      "scores": {
+        "naturalness": 6.8,
+        "pose_appeal": 5.5,
+        "com_shift": 7.0,
+        "full_body_coordination": 6.5,
+        "grounding_physics": 8.8,
+        "timing_easing": 6.2,
+        "weight": 6.5,
+        "silhouette_readability": 5.8,
+        "stylized_appeal": 5.2,
+        "game_practicality": 7.5
+      },
+      "average": 6.58,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f0-f24",
+          "bone": "Foot_L / Foot_R / UpperArm_L / UpperArm_R",
+          "issue": "歩幅が17.14voxと狭く膝が常時曲がった小股歩行で、腕もAポーズ気味に外開き。f11/f23にShin 13.22deg/fスパイクと境界ジャンプ5.76deg/fあり",
+          "evidence": "telemetry.json foot_z_range_vox=17.14, audit_full.json loop_seam.velocity_jump=5.76 deg/f, contact_Walk.png"
+        }
+      ],
+      "strengths": [
+        "ベルト速度0.496m/s・累積滑り0.227vox・dense床貫通-0.004voxで歩行の接地物理は健全"
+      ],
+      "revision_directives": [
+        "歩幅を23vox級へ拡大し、ヒールストライク・トゥオフの明確化と腕の脇締めを行う"
+      ]
+    },
+    "Dash": {
+      "scores": {
+        "naturalness": 6.2,
+        "pose_appeal": 5.0,
+        "com_shift": 7.5,
+        "full_body_coordination": 6.2,
+        "grounding_physics": 8.8,
+        "timing_easing": 5.5,
+        "weight": 6.5,
+        "silhouette_readability": 5.0,
+        "stylized_appeal": 4.5,
+        "game_practicality": 6.0
+      },
+      "average": 6.12,
+      "pass": false,
+      "critical_defects": [
+        "ダッシュとしての歩幅（20.82vox）・足上げ（7.80vox）が不足し、脚が骨盤下に縮こまった小刻みなジョギングに見える",
+        "ループ境界の角速度ジャンプ11.12 deg/f（Hand_L）およびf6/f14のThigh 26.46 deg/fスパイク"
+      ],
+      "frame_issues": [
+        {
+          "frame": "f0-f16",
+          "bone": "Foot_L / Foot_R / Thigh_L / Thigh_R",
+          "issue": "ストライドが狭く最大足上げ7.80voxにとどまり、疾走シルエットが弱い",
+          "evidence": "telemetry.json foot_z_range_vox=20.82, Foot max_y=7.80@f2/f10, contact_Dash.png"
+        },
+        {
+          "frame": "f0/f16",
+          "bone": "Hand_L",
+          "issue": "ループ境界での角速度不連続（11.12 deg/f）",
+          "evidence": "audit_full.json loop_seam.velocity_jump_deg_per_frame=11.119 deg/f (Hand_L)"
+        }
+      ],
+      "strengths": [
+        "ベルト速度1.352m/s・累積滑り0.0945vox・空中6フレームの物理基盤は確保されている"
+      ],
+      "revision_directives": [
+        "歩幅を28vox級・後方キックを12vox級へ拡大し、境界角速度ジャンプを5deg/f以下へ平滑化する"
+      ]
+    },
+    "Jump": {
+      "scores": {
+        "naturalness": 6.8,
+        "pose_appeal": 5.5,
+        "com_shift": 7.0,
+        "full_body_coordination": 6.0,
+        "grounding_physics": 8.8,
+        "timing_easing": 6.2,
+        "weight": 7.5,
+        "silhouette_readability": 6.5,
+        "stylized_appeal": 5.2,
+        "game_practicality": 7.2
+      },
+      "average": 6.67,
+      "pass": true,
+      "critical_defects": [],
+      "frame_issues": [
+        {
+          "frame": "f12-f16",
+          "bone": "UpperArm_L / UpperArm_R / Foot_L / Pelvis",
+          "issue": "空中姿勢が両腕完全対称のバンザイY字かつPelvis X=0.00vox固定で、Foot_LはZ可動域0.24voxとほぼ真上に上がるのみの片側タック",
+          "evidence": "contact_Jump.png Front f12/f16, telemetry.json Foot_L Z range=0.24vox, Pelvis X range=0.00vox"
+        },
+        {
+          "frame": "f7",
+          "bone": "Thigh_L",
+          "issue": "離陸瞬間にThigh_Lが23.56deg/fへ急スパイク",
+          "evidence": "graphs_Jump.png 右下グラフ f7"
+        }
+      ],
+      "strengths": [
+        "静止滑り0.0001vox・snaps 0件・深い予備しゃがみと着地吸収を備えている"
+      ],
+      "revision_directives": [
+        "空中頂点での腕・体幹・骨盤の非対称ヒロイックポーズを導入し、離陸時のThighスパイクを緩和する"
+      ]
+    }
+  },
+  "overall_average": 6.13,
+  "overall_summary": "単独エージェント反復改善の最終版（SingleAgentCtrl_Final）は数値監査（audit_animation 0 errors / 0 warnings）を通過し接地物理破綻を解消したものの、全体平均は6.13/10にとどまった。数値閾値を超えない範囲での保守的な改善にとどまった結果、Idle（5.16）の極小振幅・Aポーズ、Walk（6.58）の小股歩行、Dash（6.12, fail）のジョギング化と境界速度ジャンプ11.12deg/f、Jump（6.67）の完全対称バンザイY字など、A/Bループ改善のRound 1（6.49）と同等水準で頭打ちとなっている。A/Bループ最終版（Round 3: 8.24）と比較すると+2.11点の明確な品質差が確認された。"
+}

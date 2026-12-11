@@ -1,0 +1,44 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "baseline0",
+  "scores": {
+    "sense_of_speed": 5.5,
+    "forward_lean": 6.8,
+    "head_stability": 6.5,
+    "push_off": 5.0,
+    "knee_ankle": 5.2,
+    "upper_body_coupling": 5.0,
+    "stance_and_flight": 4.8,
+    "timing_contrast": 4.5,
+    "stylized_appeal": 5.5,
+    "readability": 6.0,
+    "world_motion_feel": 2.5,
+    "game_practicality": 4.5
+  },
+  "overall_score": 5.15,
+  "pass": false,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true overall (clips.Jump=false)",
+    "non_dash_regression": "pass=false (Idle/Walk/Jump channel count 14 != 16)",
+    "audit_animation": "pass=false (3 errors, 2 warnings across Jump/Idle)"
+  },
+  "strengths": [
+    "Torso forward lean (spine_pitch mean 27.62 deg, pelvis_pitch mean 16.70 deg) aligns well with the KayKit Running_A sprint reference (29.0 deg).",
+    "Head stability is relatively controlled in pitch (1.24 deg range) and yaw (1.37 deg range), with moderate vertical travel (4.572 vox).",
+    "Airborne ratio is reasonable (4/16 frames = 25% both_airborne_frames) and rear leg lifts to 17.0 vox height, giving a clear rear-kick silhouette in side and quarter views."
+  ],
+  "issues": [
+    "Severe world-motion foot slip: max_step_slip_vox=12.1686, mean_step_slip_vox=6.2914, max_cumulative_belt_slip_vox=20.3583, causing obvious ice-skating/treadmill dragging in world_move_Dash.gif.",
+    "Asymmetric backward-biased leg swing: Foot Z spans -33.3 to +5.3 vox (38.6 vox total), meaning the leg kicks far behind the pelvis while barely reaching forward on contact.",
+    "Jagged M-shaped CoM/Pelvis vertical trajectory (graphs_Dash.png bottom-left shows multi-peak oscillations between f2 and f6 rather than a smooth 2x-stride arc).",
+    "Stiff upper-body coupling: arms trace flat horizontal paths in front of the chest (onion_Dash.png) with minimal shoulder/spine counter-twist (head_yaw_range=1.37 deg).",
+    "Fails non_dash_regression (channel count 14 != 16 on Idle/Walk/Jump) and audit_animation (errors in Jump, warnings in Idle/Jump)."
+  ],
+  "actionable_recommendations": [
+    "Establish a balanced forward-to-back stride Z span (e.g., +16 to +20 vox forward reach at contact, -20 to -24 vox at push-off) while keeping belt slip within acceptable bounds.",
+    "Replace the noisy multi-peak CoM Y curve with a clean 2x-frequency parabolic Down->Push-off->Flight arc.",
+    "Add spine/pelvis counter-yaw and elliptical YZ arm swing extending behind the torso.",
+    "Ensure non-dash clips remain strictly unmodified (16 channels) and pass all audit_animation checks."
+  ]
+}

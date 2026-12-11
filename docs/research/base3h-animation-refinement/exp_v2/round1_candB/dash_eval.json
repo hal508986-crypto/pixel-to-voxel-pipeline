@@ -1,0 +1,42 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "round1_candB",
+  "scores": {
+    "sense_of_speed": 7.8,
+    "forward_lean": 8.3,
+    "head_stability": 7.7,
+    "push_off": 7.3,
+    "knee_ankle": 7.6,
+    "upper_body_coupling": 7.5,
+    "stance_and_flight": 8.2,
+    "timing_contrast": 7.4,
+    "stylized_appeal": 7.8,
+    "readability": 7.7,
+    "world_motion_feel": 9.0,
+    "game_practicality": 8.0
+  },
+  "overall_score": 7.86,
+  "pass": true,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, 0 snaps, minor self-collision Pelvis|Forearm_L:2, Pelvis|Forearm_R:1)"
+  },
+  "strengths": [
+    "Massive improvement over Baseline 1 (7.78 vs 5.45): completely eliminates pogo-stick bounce (com_dY=2.875 vox vs 5.772 vox) and hovering swing-foot plateau (smooth arc peaking at 11.8 vox).",
+    "Spot-on athletic sprint lean (spine_pitch_mean=29.73 deg, matching KayKit Running_A 29.0 deg) with steady head vertical range (3.870 vox).",
+    "Crisp 16f (0.667s) sprint cadence at 1.6695 m/s with 0.0437 vox max foot slip and balanced 4/16 (25%) airborne ratio.",
+    "Zero bone snaps and clean elliptical hand trajectories."
+  ],
+  "issues": [
+    "Minor self-collision on backswing: Pelvis|Forearm_L (2 cells) and Pelvis|Forearm_R (1 cell) due to tight shoulder splay.",
+    "Foot Z span (29.09 vox) and push-off knee extension are still slightly conservative, and Foot Z curves remain somewhat sinusoidal.",
+    "Head roll (3.92 deg) and yaw (3.64 deg) ranges and lateral CoM sway (2.281 vox) are slightly livelier than Candidate A."
+  ],
+  "actionable_recommendations": [
+    "Increase shoulder splay by +3 to +4 deg and open forearm swing slightly (borrowing Cand C's upper-body silhouette) to eliminate Pelvis|Forearm self-collision (0 cells) and boost Quarter-view readability.",
+    "Extend push-off knee flexion toward ~22-28 deg and widen foot Z span to ~33-36 vox at ~1.75-1.85 m/s.",
+    "Trim head_roll_range (< 2.8 deg), head_yaw_range (< 2.5 deg), and lateral CoM sway (< 1.8 vox) for long-loop comfort."
+  ]
+}

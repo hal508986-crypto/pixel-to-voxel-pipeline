@@ -1,0 +1,42 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "round2",
+  "scores": {
+    "sense_of_speed": 8.3,
+    "forward_lean": 8.6,
+    "head_stability": 9.0,
+    "push_off": 7.6,
+    "knee_ankle": 7.8,
+    "upper_body_coupling": 8.5,
+    "stance_and_flight": 8.5,
+    "timing_contrast": 7.7,
+    "stylized_appeal": 8.2,
+    "readability": 8.5,
+    "world_motion_feel": 9.2,
+    "game_practicality": 8.9
+  },
+  "overall_score": 8.4,
+  "pass": true,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, 0 snaps, 0 self-collisions)"
+  },
+  "strengths": [
+    "Major leap over Baseline 1 (5.45) and Round 1 Cand B (7.86): achieves 8.40 overall with zero snaps and zero self-collisions.",
+    "Exceptional head stability: head_y_range=3.146 vox, head_pitch_range=0.77 deg, head_yaw_range=1.57 deg, head_roll_range=1.00 deg.",
+    "Locked world-motion propulsion: 1.7736 m/s belt speed with 0.0417 vox max step slip and 33.58 vox foot Z span.",
+    "Clean Quarter-view silhouette: wider arm swing clears the pelvis completely (0 self-collision cells) with tight 1.601 vox lateral CoM control."
+  ],
+  "issues": [
+    "Subtle push-off extension & toe-roll limitation: at f5/f14 (Side view), the push-off leg still retains slight knee bend and shallow foot pitch rather than a crisp toe-off drive, and peak swing-foot height is slightly modest (10.5 vox vs 11.8 vox in R1 Cand B).",
+    "Peak Shin angular velocity (29.565 deg/frame at f2/f10) sits just under the 30 deg/frame snap threshold during early stance/swing transition, while Foot Z remains fairly sinusoidal.",
+    "Trailing arm elbow follow-through at back-swing apex can open slightly more (~10-15 deg) for extra Quarter-view dynamism, and 0.8x/1.2x speed warping should be validated."
+  ],
+  "actionable_recommendations": [
+    "Round 3 Polish 1 (Push-off & Ankle Roll): Add a crisper downward toe-off foot pitch (+35 to +42 deg at push-off) and extend the push-off knee slightly further (~18-24 deg flexion) while raising peak swing-foot recovery height from 10.5 vox to ~12.5-13.5 vox.",
+    "Round 3 Polish 2 (Shin Velocity Headroom & Asymmetric Timing): Smooth the f2/f10 Shin transition to bring max_world_rot_deg_per_frame down from 29.57 deg/f to <= 26.5 deg/f while adding subtle Veloren-style Passing-to-Push-off snap.",
+    "Round 3 Polish 3 (Arm Follow-Through & 0.8x/1.2x Check): Open trailing elbow ~10-15 deg at the backswing apex for an even stronger Quarter-view silhouette, and verify 0.8x/1.0x/1.2x world-motion renders."
+  ]
+}

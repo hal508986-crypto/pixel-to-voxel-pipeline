@@ -1,0 +1,37 @@
+{
+  "rubric_version": "fixed-dash-v2",
+  "candidate": "round3",
+  "scores": {
+    "sense_of_speed": 8.7,
+    "forward_lean": 8.7,
+    "head_stability": 9.0,
+    "push_off": 8.4,
+    "knee_ankle": 8.5,
+    "upper_body_coupling": 8.7,
+    "stance_and_flight": 8.7,
+    "timing_contrast": 8.3,
+    "stylized_appeal": 8.6,
+    "readability": 8.8,
+    "world_motion_feel": 9.2,
+    "game_practicality": 9.2
+  },
+  "overall_score": 8.73,
+  "pass": true,
+  "converged_final_best": true,
+  "technical_gates": {
+    "khronos": "0 errors / 0 warnings (pass)",
+    "structural_invariance": "pass=true",
+    "non_dash_regression": "pass=true (Idle/Walk/Jump identical, 16 channels)",
+    "audit_animation": "pass=true (0 errors, 0 warnings, 0 snaps, 0 self-collisions)"
+  },
+  "strengths": [
+    "Converged commercial-grade Final Best (8.73 overall, minimum item 8.3, up from 5.45 Baseline 1, 7.86 R1 Cand B, and 8.40 R2).",
+    "Resolved all Round 2 polish items: peak swing-foot height raised from 10.5 to 12.8 vox with crisp toe-off pitch, trailing elbow follow-through opened for Quarter-view punch, and max bone angular velocity lowered from 29.57 to 26.97 deg/frame (0 snaps).",
+    "Rock-solid head stability (3.157 vox Y travel, 0.77 deg pitch range, 1.57 deg yaw range, 1.00 deg roll range) and tight lateral CoM control (1.64 vox).",
+    "Validated across all speed warps: 1.0x (1.80 m/s, 0.1007 vox max slip), 0.8x (1.44 m/s), 1.2x (2.16 m/s), and common_1.54 (1.54 m/s) with zero ice-skating or float."
+  ],
+  "issues": [],
+  "actionable_recommendations": [
+    "None required. Round 3 is ready to be promoted as the Final Best Dash animation for voxel_base3h_ref."
+  ]
+}

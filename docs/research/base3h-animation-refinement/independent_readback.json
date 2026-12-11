@@ -1,0 +1,19 @@
+{
+  "scope": "independent readback of original archive GLBs; not regenerated",
+  "clip_channels_equal": {
+    "Idle": true,
+    "Walk": true,
+    "Dash": false,
+    "Jump": true
+  },
+  "structure_equal": {
+    "nodes": true,
+    "skins": true,
+    "meshes": true,
+    "materials": true,
+    "textures": true,
+    "samplers": true
+  },
+  "geometry_accessors_equal": true,
+  "inverse_bind_equal": true
+}

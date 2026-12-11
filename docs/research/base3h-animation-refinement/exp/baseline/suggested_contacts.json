@@ -1,0 +1,111 @@
+{
+  "schema": "pixel-to-voxel-pipeline/contacts-suggestion-v1",
+  "status": "unverified_suggestion",
+  "note": "推定された接地区間の雛形です。監査は自動採用しません。人が確認・修正してから --contacts に渡してください。",
+  "glb": "exp/baseline/voxel_base3h_ref.glb",
+  "rig_revision": "22ee8a808a6d466b2016df74df0a7a088ee2bb2ec74c1f9b928339a3893b4d42",
+  "vox_per_meter": 70.0,
+  "params": {
+    "height_vox": 0.5,
+    "max_speed_vox_per_frame": 2.0,
+    "min_frames": 2,
+    "fps": 24.0
+  },
+  "feet": [
+    "Foot_L",
+    "Foot_R"
+  ],
+  "clips": {
+    "Idle": [
+      {
+        "bone": "Foot_L",
+        "start_frame": 0,
+        "end_frame": 48,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 0.0865
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 0,
+        "end_frame": 48,
+        "max_height_vox": 0.1658,
+        "max_speed_vox_per_frame": 0.0387
+      }
+    ],
+    "Walk": [
+      {
+        "bone": "Foot_L",
+        "start_frame": 6,
+        "end_frame": 7,
+        "max_height_vox": 0.4974,
+        "max_speed_vox_per_frame": 1.2169
+      },
+      {
+        "bone": "Foot_L",
+        "start_frame": 12,
+        "end_frame": 14,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 1.9808
+      },
+      {
+        "bone": "Foot_L",
+        "start_frame": 18,
+        "end_frame": 19,
+        "max_height_vox": 0.2973,
+        "max_speed_vox_per_frame": 1.291
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 0,
+        "end_frame": 2,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 1.9772
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 6,
+        "end_frame": 7,
+        "max_height_vox": 0.2973,
+        "max_speed_vox_per_frame": 1.2897
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 18,
+        "end_frame": 19,
+        "max_height_vox": 0.4974,
+        "max_speed_vox_per_frame": 1.2161
+      }
+    ],
+    "Dash": [],
+    "Jump": [
+      {
+        "bone": "Foot_L",
+        "start_frame": 0,
+        "end_frame": 4,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 1.2803
+      },
+      {
+        "bone": "Foot_L",
+        "start_frame": 23,
+        "end_frame": 28,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 1.4721
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 0,
+        "end_frame": 4,
+        "max_height_vox": 0.0,
+        "max_speed_vox_per_frame": 1.2803
+      },
+      {
+        "bone": "Foot_R",
+        "start_frame": 21,
+        "end_frame": 28,
+        "max_height_vox": 0.2154,
+        "max_speed_vox_per_frame": 1.472
+      }
+    ]
+  }
+}
