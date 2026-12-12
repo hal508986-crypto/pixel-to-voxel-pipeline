@@ -17,7 +17,21 @@ def _sword1h() -> Factory:
             lambda: LightweightQualityEvaluator(m.default_profile()))
 
 
-CATEGORIES: Dict[str, Callable[[], Factory]] = {"sword1h": _sword1h}
+def _env(gen_name: str, prof: str, bd: str) -> Callable[[], Factory]:
+    def make() -> Factory:
+        from .adapters import env_props as m
+        names, bounds = getattr(m, bd)()
+        return (getattr(m, gen_name), lambda: GeometryFeatureExtractor(names, bounds),
+                lambda: LightweightQualityEvaluator(getattr(m, prof)()))
+    return make
+
+
+CATEGORIES: Dict[str, Callable[[], Factory]] = {
+    "sword1h": _sword1h,
+    "env_tree": _env("BroadleafTreeGenerator", "tree_profile", "tree_bd"),
+    "env_barrel": _env("BarrelGenerator", "barrel_profile", "barrel_bd"),
+    "env_well": _env("WellGenerator", "well_profile", "well_bd"),
+}
 
 
 def build(category: str) -> Factory:
