@@ -34,7 +34,6 @@ def generate_biped_walk(contract: SkeletonContract, *, name: str = "Walk_Proc", 
                         bob: float = 0.008, arm_swing_deg: float = 18.0, elbow_deg: float = 12.0,
                         hz: float = 60.0) -> tuple[DenseClip, dict]:
     n = int(round(period * hz)) + 1
-    names = contract.names
     rot = {b: np.tile(qmath.IDENTITY, (n, 1)) for b in ("Pelvis", "Thigh_L", "Shin_L", "Foot_L", "Thigh_R", "Shin_R",
                                                          "Foot_R", "UpperArm_L", "UpperArm_R", "Forearm_L", "Forearm_R")}
     pelvis_t = np.tile(contract.rest_local_t["Pelvis"], (n, 1))

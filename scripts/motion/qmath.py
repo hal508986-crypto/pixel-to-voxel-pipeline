@@ -88,3 +88,19 @@ def to_euler_xyz_deg(q) -> np.ndarray:
     ry = math.asin(max(-1.0, min(1.0, 2.0 * (w * y - z * x))))
     rz = math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
     return np.degrees([rx, ry, rz])
+
+
+def clamp_angle(q, max_deg: float) -> np.ndarray:
+    """恒等からの回転角を max_deg 以内へ（軸は保持）。"""
+    q = qnorm(q)
+    if q[3] < 0.0:
+        q = -q
+    ang = angle_deg(q, IDENTITY)
+    if ang <= max_deg or ang < 1e-9:
+        return q
+    return slerp(IDENTITY, q, max_deg / ang)
+
+
+def smoothstep(u: float) -> float:
+    u = max(0.0, min(1.0, u))
+    return u * u * (3.0 - 2.0 * u)
