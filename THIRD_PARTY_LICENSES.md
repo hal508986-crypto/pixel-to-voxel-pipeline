@@ -17,6 +17,8 @@ External tools, libraries, and optional AI models are **not bundled** in this re
 | **Pillow (PIL)** | [python-pillow/Pillow](https://github.com/python-pillow/Pillow) | **MIT-CMU License** | Sprite extraction, outline peeling, preview sheet composition | Development / pipeline script dependency only. |
 | **trimesh** | [mikedh/trimesh](https://github.com/mikedh/trimesh) | **MIT License** | Geometry verification | Development / pipeline script dependency only. |
 | **pygltflib** | [luke-a/pygltflib](https://github.com/luke-a/pygltflib) | **MIT License** | glTF binary inspection, coordinate normalization, NEAREST sampler baking | Development / pipeline script dependency only. |
+| **jsonschema** | [python-jsonschema/jsonschema](https://github.com/python-jsonschema/jsonschema) `4.x` | **MIT License** | Voxel IR (`voxel_ir/`) の JSON Schema 検証 | 任意機能 `voxel_ir` のみの依存（`voxel_ir/requirements.txt`）。既存ビルダーは不要。 |
+| **SciPy** | [scipy/scipy](https://github.com/scipy/scipy) `1.x` | **BSD-3-Clause** | Voxel IR のモルフォロジー後処理・AO 計算 | 任意機能 `voxel_ir` のみの依存。既存ビルダーは不要。 |
 | **psutil** | [giampaolo/psutil](https://github.com/giampaolo/psutil) | **BSD-3-Clause** | Process memory/CPU instrumentation | Development / benchmark script dependency only. |
 
 ---

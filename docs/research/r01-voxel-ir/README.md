@@ -1,6 +1,6 @@
 # R01 — 宣言的 Voxel IR / SDF-CSG DSL 導入ロードマップ
 
-- 状態: 研究成果の引継ぎ・実装計画（未実装）
+- 状態: 実装・検証済み（2026-12-13）。結論は [S04](S04_ab_results.md)。既存ビルダーは置換せず、`voxel_ir/` をオプション機能として併存
 - 研究日: 2026-12-12
 - 研究基準コミット: `6aecfcbd43cee0aaa90e8e72d576753023acba22`
 - 実装ブランチ: `research/r01-voxel-ir`
@@ -12,7 +12,7 @@
 
 ## 先行実験の結果と限界
 
-以下は Gemini Task の研究報告値であり、本ブランチでの独立再現・受入検証は未実施。
+以下は Gemini Task の研究報告値。本ブランチでの再現・追試結果は [S00](S00_audit.md)・[S03](S03_cpp_backend.md)・[S04](S04_ab_results.md) を参照（PoC に mirror 等の欠陥が見つかり、数値は取り直した）。
 
 - 160³ の SDF 評価: NumPy 1205.98 ms / 273.45 MB、C++17+OpenMP 97.29 ms / 15.64 MB（約12.4倍高速）。比較対象の占有出力 SHA-256 一致を報告。ビルド・エクスポート・描画を含む総処理速度ではない。
 - 武器・城壁・スライム・防具の記述行数削減 50.4–79.9%。広葉樹は 121→157 行と増加。コード削減と同等形状再現は別の評価軸。
@@ -21,6 +21,19 @@
 - 新規2アセット初回生成: Python 2/2、IR v1.0 0/2。params. 参照記法を v1.1 で修正したが、独立した LLM 初回成功率の再測定は未実施。
 - GLB 25件 Khronos 0 errors / 0 warnings、PoCテスト9/9 PASS（報告値）。GLB規格合格は造形品質、既存の骨格契約、実機動作の保証ではない。
 - Fidget の実行比較は未実施。Manifold は smooth_union の近似等により占有一致度が異なる。依存追加は必須としない。
+
+## 実装結果（実際に行ったスライス）
+
+| Slice | 結果 | 記録 |
+| --- | --- | --- |
+| S00 | PoC は再現不可（固定パス・g++ 前提）。PoC の欠陥 7 件を特定。基準 SHA と採否条件を記録 | [S00](S00_audit.md) |
+| S01 | IR v1.1 スキーマ、式評価（上限つき）、NumPy 参照評価器、CLI。mirror 不具合など修正 | `voxel_ir/`、`tests/test_voxel_ir_{expr,numpy,cli}.py` |
+| S02 | 既存 `vox_io`→Froxel→正規化→品質ゲートへ静的 GLB を接続。実機目視 | `voxel_ir/export.py`、`tests/test_voxel_ir_export.py` |
+| S03 | MSVC の C++17/OpenMP バックエンド。NumPy と完全一致（コーパス 9＋ランダム 60）、160³ で 9.4 倍 | [S03](S03_cpp_backend.md) |
+| S04 | 剣・小屋・スライムの実資産 A/B、編集耐性、汎用 custom_op。採否判断 | [S04](S04_ab_results.md) |
+| S05 | 回帰・文書・ロールバック手順・最新 main 取り込み | [voxel_ir/README.md](../../../voxel_ir/README.md) |
+
+以下は着手前の分割案（履歴）。
 
 ## スライス分割案（実装担当が再分割・順序調整可）
 
