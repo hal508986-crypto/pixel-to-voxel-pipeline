@@ -19,6 +19,33 @@ import trimesh
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 GLB_DIR = PROJECT_ROOT / "outputs" / "glb"
 
+# 接地許容誤差 [m]。意図的に浮遊するアセットは UNGROUNDED_ALLOWLIST にファイル名で明示する（無言で除外しない）。
+GROUND_TOL_M = 1e-4
+# Phase2/3 の旧研究用試作（Visual Hull を接地正規化せず出力。実測で min_y が +3〜+15 m。2026-12 時点で 12/135 件）。
+# 新規 GLB はここへ追加せず接地すること。
+UNGROUNDED_ALLOWLIST: frozenset[str] = frozenset({
+    "phase2_B_ref_4v_FBLR.glb",
+    "phase2_B_ref_6v_ALL.glb",
+    "phase2_E1_controlnet_t2i_2v_FR.glb",
+    "phase2_E1_controlnet_t2i_3v_FRT.glb",
+    "phase2_E1_controlnet_t2i_4v_FBLR.glb",
+    "phase2_E1_controlnet_t2i_6v_ALL.glb",
+    "phase3_D1a_dav2_box.glb",
+    "phase3_D1b_dav2_hull_gamma.glb",
+    "phase3_D1c_dav2_hull_regions.glb",
+    "phase3_D2a_ai_depth_hull.glb",
+    "phase3_D2b_hybrid_dav2_ai.glb",
+    "phase3_D4_manual_edt_hull.glb",
+})
+
+
+def assert_grounded(name: str, min_y: float, *, tol: float = GROUND_TOL_M, ungrounded_allowlist=UNGROUNDED_ALLOWLIST) -> None:
+    """足元 Y=0 の接地契約を検査する（R06-S01 FN-10: 従来は min_y を計算するだけで検査が無かった）。"""
+    assert np.isfinite(min_y), f"{name}: 頂点が無く min_y を算出できない"
+    if name in ungrounded_allowlist:
+        return
+    assert abs(min_y) <= tol, f"{name}: min_y={min_y:.6f} m が接地面 Y=0 から {tol} m を超えてずれている"
+
 
 def main() -> None:
     glbs = sorted(GLB_DIR.glob("*.glb"))
@@ -44,6 +71,7 @@ def main() -> None:
                     if len(geom.vertices) > 0:
                         min_y = min(min_y, float(geom.vertices[:, 1].min()))
             assert faces > 0, "Zero triangles"
+            assert_grounded(path.name, min_y)
             total_bytes += path.stat().st_size
         except Exception as exc:
             failures.append({"file": path.name, "error": str(exc)})

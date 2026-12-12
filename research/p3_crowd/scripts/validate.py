@@ -223,6 +223,35 @@ def validate_glb_structure(glb_path: Path, explicit_validator: Optional[Path] = 
     }
 
 
+def summarize_animation_audit(data: dict) -> dict:
+    """audit_animation.py の JSON（schema anim-audit-v1）から要約を作る。
+
+    実スキーマは per_clip_stats / lowest_foot_y_vox_dense / max_bone_length_drift_vox。
+    指標が1クリップも報告されなければ 0.0 ではなく None とし、missing_metrics に載せる（R06-S01 FN-11）。
+    """
+    summ = data.get("summary", {})
+    stats = data.get("per_clip_stats", {}) or {}
+
+    def _collect(key: str) -> list:
+        return [float(c[key]) for c in stats.values() if isinstance(c, dict) and c.get(key) is not None]
+
+    foot = _collect("lowest_foot_y_vox_dense")
+    drift = _collect("max_bone_length_drift_vox")
+    missing = [k for k, v in (("min_foot_y_vox_dense", foot), ("max_bone_length_drift_vox", drift)) if not v]
+    errs = int(summ.get("errors", 0))
+    warns = int(summ.get("warnings", 0))
+    return {
+        "status": "executed",
+        "errors": errs,
+        "warnings": warns,
+        "infos": int(summ.get("infos", 0)),
+        "min_foot_y_vox_dense": round(min(foot), 4) if foot else None,
+        "max_bone_length_drift_vox": round(max(drift), 4) if drift else None,
+        "missing_metrics": missing,
+        "pass": errs == 0 and warns == 0,
+    }
+
+
 def run_repo_audit_animation(glb_path: Path, repo_root: Optional[Path] = None, explicit_script: Optional[Path] = None) -> dict:
     audit_script = resolve_repo_audit_script(repo_root, explicit_script)
     if audit_script is None:
@@ -257,21 +286,7 @@ def run_repo_audit_animation(glb_path: Path, repo_root: Optional[Path] = None, e
                 "error": "animation audit returned a non-zero exit code or no JSON output",
             }
         data = json.loads(out_json.read_text(encoding="utf-8"))
-        summ = data.get("summary", {})
-        per_clip = data.get("per_clip", {})
-        min_foot = min((c.get("min_foot_y_vox_dense", 0.0) for c in per_clip.values()), default=0.0)
-        max_drift = max((c.get("max_bone_length_drift_vox", 0.0) for c in per_clip.values()), default=0.0)
-        errs = int(summ.get("errors", 0))
-        warns = int(summ.get("warnings", 0))
-        return {
-            "status": "executed",
-            "errors": errs,
-            "warnings": warns,
-            "infos": int(summ.get("infos", 0)),
-            "min_foot_y_vox_dense": round(float(min_foot), 4),
-            "max_bone_length_drift_vox": round(float(max_drift), 4),
-            "pass": errs == 0 and warns == 0,
-        }
+        return summarize_animation_audit(data)
     except (OSError, json.JSONDecodeError) as exc:
         return {
             "status": "execution_failed",
