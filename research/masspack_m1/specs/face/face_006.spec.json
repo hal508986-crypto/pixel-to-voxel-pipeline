@@ -1,0 +1,49 @@
+{
+  "asset_id": "face_006",
+  "category": "face",
+  "slot": "face",
+  "display_name": "勝気な顔 / Spirited Confident Face",
+  "display_name_en": "Spirited Confident",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "sharp_upturned",
+    "brow_style": "angled_up",
+    "mouth_style": "smirk_confident",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "spirited",
+    "confident",
+    "sharp",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "upturned_eye",
+    "angled_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "adventurer",
+    "guard",
+    "artisan",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "つり目アーチと斜め上がり眉＋片側微上げの口角で頼もしい勝気さを表現。",
+    "rejected_summary": "目尻を3vox上げた案は悪役感が強すぎたため2vox上昇に抑制。"
+  }
+}

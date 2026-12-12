@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_003",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "上位村人のベスト服 / Townsfolk Layered Vest",
+  "display_name_en": "Townsfolk Vest",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "folded_collar",
+    "torso_layer": "town_vest",
+    "sleeve": "long_white_cuff",
+    "belt": "leather_buckle",
+    "hem": "short_vest",
+    "base_mat": "secondary"
+  },
+  "style_tags": [
+    "villager",
+    "upper_townsfolk",
+    "neat",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "vest_contrast",
+    "clean_collar"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "白系シャツ＋色ベストの二色構成で一般村人と上位町人・宿屋主人の階層差を演出。",
+    "rejected_summary": "金ボタン過多案は商人服と重複したため素朴な革留めへ差別化。"
+  }
+}

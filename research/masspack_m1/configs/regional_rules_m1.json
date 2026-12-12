@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0.0",
+  "description": "地域別・季節別のNPC出現重みオーバーライド案（将来拡張用）",
+  "regions": {
+    "harbor_town": {
+      "display_name": "港町 / Harbor Town",
+      "population_weights_override": {
+        "villager": 24,
+        "merchant": 24,
+        "traveler": 16,
+        "artisan": 14,
+        "guard": 10,
+        "adventurer": 8,
+        "cleric": 4
+      },
+      "harmony_boost": [
+        "harbor_indigo",
+        "merchant_emerald",
+        "linen_earth"
+      ],
+      "tag_boost": {
+        "outfit": [
+          "merchant",
+          "workwear"
+        ],
+        "accessory": [
+          "pack",
+          "bag"
+        ]
+      }
+    },
+    "farming_village": {
+      "display_name": "農村 / Farming Village",
+      "population_weights_override": {
+        "farmer": 36,
+        "villager": 30,
+        "artisan": 12,
+        "traveler": 8,
+        "cleric": 6,
+        "merchant": 4,
+        "guard": 4
+      },
+      "harmony_boost": [
+        "meadow_sage",
+        "rustic_ochre",
+        "linen_earth"
+      ],
+      "tag_boost": {
+        "outfit": [
+          "farmer",
+          "apron"
+        ],
+        "accessory": [
+          "hat",
+          "pouch"
+        ]
+      }
+    },
+    "winter_frontier": {
+      "display_name": "寒冷地・冬季節 / Winter Frontier",
+      "population_weights_override": {
+        "villager": 20,
+        "traveler": 20,
+        "guard": 18,
+        "artisan": 14,
+        "adventurer": 12,
+        "merchant": 10,
+        "cleric": 6
+      },
+      "harmony_boost": [
+        "forge_soot",
+        "guard_navy",
+        "harbor_indigo"
+      ],
+      "tag_boost": {
+        "outfit": [
+          "winter",
+          "gambeson",
+          "coat"
+        ],
+        "accessory": [
+          "shawl",
+          "cloak",
+          "hood"
+        ]
+      }
+    },
+    "temple_capital": {
+      "display_name": "神殿都市 / Temple Capital",
+      "population_weights_override": {
+        "cleric": 26,
+        "merchant": 20,
+        "villager": 18,
+        "guard": 16,
+        "adventurer": 10,
+        "artisan": 6,
+        "traveler": 4
+      },
+      "harmony_boost": [
+        "merchant_burgundy",
+        "royal_cobalt",
+        "linen_earth"
+      ],
+      "tag_boost": {
+        "outfit": [
+          "cleric",
+          "robe",
+          "noble"
+        ],
+        "accessory": [
+          "cleric",
+          "jewelry"
+        ]
+      }
+    }
+  }
+}

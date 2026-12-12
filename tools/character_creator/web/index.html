@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111820">
+  <title>ボクセル キャラクタークリエイター</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    {"imports":{"three":"/vendor/build/three.module.js","three/addons/":"/vendor/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">V</span><div><strong>キャラクター工房</strong><small>素材カタログ・品質確認</small></div></div>
+      <div class="catalog-status"><span class="status-dot"></span><span id="catalogRevision">カタログ読込中</span><button id="reloadCatalog" class="icon-button" title="カタログを再読み込み">↻</button></div>
+      <span class="access-badge">キー入力なし</span>
+    </header>
+
+    <main>
+      <section class="workspace">
+        <div class="preview-column">
+          <div class="preview-toolbar">
+            <div class="mode-switch" role="tablist" aria-label="表示モード">
+              <button class="mode-tab active" data-mode="creator">キャラ作成</button>
+              <button class="mode-tab" data-mode="quality">素材監査</button>
+              <button class="mode-tab" data-mode="crowd">NPC一覧</button>
+            </div>
+            <label class="toggle compact"><input id="includeStaged" type="checkbox"><span>ステージング素材</span></label>
+          </div>
+          <div id="viewportWrap" class="viewport-wrap">
+            <canvas id="viewport" aria-label="3Dキャラクタープレビュー"></canvas>
+            <div id="viewportMessage" class="viewport-message">読み込み後に3Dプレビューを表示します</div>
+            <div class="render-stats" id="renderStats">-- tris · -- draw</div>
+            <button id="resetCamera" class="camera-reset">カメラ初期化</button>
+          </div>
+          <div class="camera-row" aria-label="カメラ方向">
+            <button data-camera="front">正面</button><button data-camera="side">側面</button>
+            <button data-camera="back">背面</button><button data-camera="quarter" class="active">斜め</button>
+            <span class="camera-tip">ドラッグで回転 · ピンチで拡大</span>
+          </div>
+          <div class="animation-bar">
+            <div class="animation-presets" id="animationButtons" aria-label="モーション"></div>
+            <div class="timeline-row">
+              <button id="playAnimation" class="small-action" aria-label="再生／停止">▶</button>
+              <button id="prevFrame" class="small-action" aria-label="1フレーム戻る">◀|</button>
+              <input id="timeline" type="range" min="0" max="1000" value="0" aria-label="モーション時間">
+              <button id="nextFrame" class="small-action" aria-label="1フレーム進む">|▶</button>
+              <label class="speed-control">速度 <select id="animationSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+              <label class="toggle compact"><input id="showBones" type="checkbox"><span>骨</span></label>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <section id="creatorPanel" class="panel-section active">
+            <div class="panel-heading"><div><h1>キャラクター作成</h1><p>パーツを選んで外見を組み立てます。</p></div><button id="resetCharacter" class="text-button">初期化</button></div>
+            <div class="preset-row">
+              <label>職業プリセット<select id="presetSelect"><option value="">選択…</option></select></label>
+              <button id="applyPreset" class="secondary-button">適用</button>
+            </div>
+            <div class="random-box">
+              <div class="random-head"><strong>決定論的ランダム生成</strong><span class="seed-label">PCG32</span></div>
+              <div class="random-controls"><label>職業<select id="jobSelect"><option value="">おまかせ</option></select></label><label>シード<input id="seedInput" type="number" value="202600" inputmode="numeric"></label><button id="randomize" class="primary-button">生成</button></div>
+              <div class="random-controls pack-row"><label>素材パック<select id="randomPack"><option value="">全カタログ</option></select></label></div>
+              <div class="random-controls slim"><label class="toggle"><input id="newOnly" type="checkbox"><span>M1新素材のみ</span></label><button id="rerollUnlocked" class="secondary-button">固定以外を再抽選</button></div>
+            </div>
+            <div class="slot-summary" id="slotSummary"></div>
+            <div class="parts-browser">
+              <div class="category-grid" id="categoryTabs" aria-label="パーツカテゴリ"></div>
+              <div class="browser-heading"><div><strong id="categoryTitle">髪型</strong><span id="assetCount">0素材</span></div><input id="assetSearch" type="search" placeholder="素材名・IDで検索"></div>
+              <div id="assetGrid" class="asset-grid"></div>
+            </div>
+            <section class="color-panel">
+              <div class="subheading"><div><h2>配色</h2><p>256色パレットを更新します。形状メッシュは再生成しません。</p></div><button id="randomColors" class="text-button">色だけランダム</button></div>
+              <div class="color-grid" id="colorGrid"></div>
+              <div class="color-actions"><button id="resetColors" class="secondary-button">配色を初期化</button><label class="toggle"><input id="lockColors" type="checkbox"><span>配色を固定</span></label></div>
+            </section>
+            <div class="save-actions"><button id="saveDefinition" class="primary-button">JSONを保存</button><button id="downloadDefinition" class="secondary-button">JSONを書き出す</button><label class="secondary-button file-button">JSONを読み込む<input id="loadDefinition" type="file" accept="application/json"></label><a id="downloadGlb" class="secondary-button disabled" href="#">GLBを書き出す</a></div>
+            <div class="saved-character-row"><label>保存済みキャラクター<select id="savedCharacters"><option value="">読み込み…</option></select></label><button id="loadSavedCharacter" class="secondary-button">読み込む</button></div>
+          </section>
+
+          <section id="qualityPanel" class="panel-section">
+            <div class="panel-heading"><div><h1>素材品質監査</h1><p>未確認素材を順に確認し、採否候補と所見を記録します。</p></div></div>
+            <div class="quality-tools"><select id="qualityFilter"><option value="all">全素材</option><option value="unreviewed">未確認</option><option value="masspack_m1">M1追加素材</option><option value="p2_baseline">P2既存素材</option><option value="errors">動的監査の指摘</option></select><div class="quality-nav"><button id="prevAsset" class="secondary-button">前へ</button><button id="nextAsset" class="secondary-button">次へ</button></div></div>
+            <div id="assetDetail" class="asset-detail"><p>素材を選択してください。</p></div>
+            <div class="review-form">
+              <label>評価<select id="reviewState"><option value="unreviewed">未確認</option><option value="candidate">採用候補</option><option value="needs_work">要改善</option><option value="rejected">不採用</option><option value="hold">保留</option></select></label>
+              <div class="rating-grid" id="ratingGrid"></div>
+              <label>コメント<textarea id="reviewComment" rows="4" maxlength="2000" placeholder="形状、色、モーション時の気づき"></textarea></label>
+              <div class="review-actions"><button id="saveReview" class="primary-button">レビューを保存</button><button id="downloadReviews" class="secondary-button">レビューを出力</button></div>
+            </div>
+            <div class="compare-box">
+              <div class="subheading"><div><h2>同期比較</h2><p>同じカメラとモーションで2素材を並べて確認します。</p></div></div>
+              <div class="compare-selects"><label>A素材<select id="compareA"></select></label><label>B素材<select id="compareB"></select></label><label>C素材<select id="compareC"></select></label></div>
+              <div class="compare-actions"><button id="compareAssets" class="secondary-button">A/B/Cを並べる</button><button id="captureCompare" class="secondary-button">64/96/128px比較を保存</button><label class="toggle"><input id="wireframeToggle" type="checkbox"><span>ワイヤーフレーム</span></label></div>
+            </div>
+          </section>
+
+          <section id="crowdPanel" class="panel-section">
+            <div class="panel-heading"><div><h1>ランダムNPC一覧</h1><p>外見のばらつきと組み合わせをコンタクトシートで確認します。</p></div></div>
+            <div class="npc-controls"><label>人数<select id="npcCount"><option>1</option><option>4</option><option selected>9</option><option>16</option><option>25</option></select></label><label>職業<select id="npcJob"><option value="">おまかせ</option></select></label><label>シード<input id="npcSeed" type="number" value="202600"></label><button id="generateCrowd" class="primary-button">一覧を生成</button></div>
+            <div class="npc-controls"><label>形状アーキタイプ上限<select id="archetypeLimit"><option value="16">16形状</option><option value="32">32形状</option><option value="64">64形状</option><option value="128">128形状</option><option value="0" selected>無制限</option></select></label><label class="toggle"><input id="crowdNewOnly" type="checkbox"><span>M1新素材を優先</span></label></div>
+            <div id="crowdSummary" class="crowd-summary"></div>
+            <div id="crowdGrid" class="npc-grid"></div>
+          </section>
+        </aside>
+      </section>
+      <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+{
+  "blocking": {
+    "joints": 17,
+    "clips": 5,
+    "samples": 1057,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "final": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "fit_A": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "fit_B": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "fit_C": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "fit_D": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "fixed": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "long": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "R1": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3620,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "R2": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3426,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "R3": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3426,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "R4": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "runtime": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "same_A": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "same_B": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "same_C": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "same_D": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  },
+  "short": {
+    "joints": 17,
+    "clips": 16,
+    "samples": 3397,
+    "max_world_delta": 0.0,
+    "identical_file": true
+  }
+}

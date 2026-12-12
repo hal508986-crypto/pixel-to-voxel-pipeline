@@ -1,0 +1,43 @@
+{
+  "asset_id": "acc_015",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "僧職の首飾り・ロザリオ / Cleric Medallion Necklace",
+  "display_name_en": "Cleric Medallion",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "necklace"
+  },
+  "style_tags": [
+    "cleric",
+    "jewelry",
+    "subtle",
+    "noble"
+  ],
+  "silhouette_tags": [
+    "chest_medallion"
+  ],
+  "interference_tags": [
+    "front_chest_safe"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "cleric",
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "胸中央に金チェーン＋宝石メダリオンを配置し、衣装を邪魔せず僧職・上位住民感を付与。",
+    "rejected_summary": "鎖を1-vox点線にした案は64pxで消失したためメダリオン本体を4x4voxで明瞭化。"
+  }
+}

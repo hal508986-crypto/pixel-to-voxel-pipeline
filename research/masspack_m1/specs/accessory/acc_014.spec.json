@@ -1,0 +1,48 @@
+{
+  "asset_id": "acc_014",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "商人の行商背負い籠 / Merchant Peddler Crate",
+  "display_name_en": "Peddler Pack",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "merchant_pack"
+  },
+  "style_tags": [
+    "merchant",
+    "pack",
+    "silhouette_strong"
+  ],
+  "silhouette_tags": [
+    "boxy_peddler_pack",
+    "strong_64px"
+  ],
+  "interference_tags": [
+    "back_cape_socket"
+  ],
+  "compatible_with": [
+    "short_medium_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [
+    "hair_011",
+    "hair_012",
+    "hair_013",
+    "hair_020"
+  ],
+  "recommended_jobs": [
+    "merchant",
+    "traveler",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "商品包みを積んだ行商背負い籠で、64pxの街中群衆でも行商人を一発識別可能。",
+    "rejected_summary": "頭上まで積み上げた案は頭回転と干渉したためz<=65のCapeソケット安全高に抑制。"
+  }
+}

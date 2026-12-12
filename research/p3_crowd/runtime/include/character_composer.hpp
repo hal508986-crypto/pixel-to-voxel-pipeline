@@ -426,6 +426,11 @@ private:
                     }
                     uint8_t mid = g.mat[id];
                     if (mid == 0 || mid >= 16 || !rule_by_mat[mid]) continue;
+                    const PaletteRampRule* rr = rule_by_mat[mid];
+                    if (rr->flat) {
+                        g.pal_out[id] = rr->flat_palette_index;
+                        continue;
+                    }
 
                     // numpy.gradient exact boundary & interior finite differences
                     float gx = (x == 0) ? (s1_at(1, y, z) - s1_at(0, y, z))
@@ -445,7 +450,6 @@ private:
                     float ao = std::clamp((s3[id] - 0.36f) * 1.20f, 0.0f, 0.60f);
                     float shade = 0.55f * ndotl - ao + 0.16f + g.bias[id];
 
-                    const PaletteRampRule* rr = rule_by_mat[mid];
                     uint8_t pal = rr->indices[0];
                     if (shade >= rr->thresholds[0]) pal = rr->indices[1];
                     if (shade >= rr->thresholds[1]) pal = rr->indices[2];
@@ -648,22 +652,14 @@ private:
                                 mesh.vertices.push_back(vtx);
                             }
 
-                            // Winding order (note y->-z reflection flips handedness, handled consistently)
-                            if (sign > 0) {
-                                mesh.indices.push_back(base_v + 0);
-                                mesh.indices.push_back(base_v + 2);
-                                mesh.indices.push_back(base_v + 1);
-                                mesh.indices.push_back(base_v + 0);
-                                mesh.indices.push_back(base_v + 3);
-                                mesh.indices.push_back(base_v + 2);
-                            } else {
-                                mesh.indices.push_back(base_v + 0);
-                                mesh.indices.push_back(base_v + 1);
-                                mesh.indices.push_back(base_v + 2);
-                                mesh.indices.push_back(base_v + 0);
-                                mesh.indices.push_back(base_v + 2);
-                                mesh.indices.push_back(base_v + 3);
-                            }
+                            // Voxel X/Y/Z -> glTF X/Z/-Y is a proper rotation (determinant +1),
+                            // so the outward corner order from the reference mesher is preserved.
+                            mesh.indices.push_back(base_v + 0);
+                            mesh.indices.push_back(base_v + 1);
+                            mesh.indices.push_back(base_v + 2);
+                            mesh.indices.push_back(base_v + 0);
+                            mesh.indices.push_back(base_v + 2);
+                            mesh.indices.push_back(base_v + 3);
                             j += w;
                         }
                     }

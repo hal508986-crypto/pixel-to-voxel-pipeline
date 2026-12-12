@@ -1,0 +1,3 @@
+* text eol=lf
+# 研究原本とのバイト照合に必要な改行を全OSで維持する。
+studies/** -text whitespace=cr-at-eol
