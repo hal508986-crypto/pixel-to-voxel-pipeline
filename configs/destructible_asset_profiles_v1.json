@@ -18,6 +18,7 @@
     "cottage_l": {"anchors": [{"kind": "z_plane", "z": 0}]},
     "chapel": {"anchors": [{"kind": "z_plane", "z": 0}]},
     "lighthouse": {"anchors": [{"kind": "z_plane", "z": 0}]},
-    "lamp": {"anchors": [{"kind": "z_plane", "z": 0}]}
+    "lamp": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "pier": {"anchors": [{"kind": "z_plane", "z": 0}]}
   }
 }

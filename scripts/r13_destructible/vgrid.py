@@ -4,7 +4,7 @@
   'VGRD' | u32 version(=1) | u32 sx sy sz | u32 nsec |
   nsec × { u8 id(1=visual,2=material,3=flags) | u32 raw_len | u32 enc_len | u8 enc(0=raw,1=rle) | bytes }
 配列順は x が最速: index = x + sx*(y + sy*z)（numpy では arr.transpose(2,1,0).ravel()）。
-RLE は (u16 run_len, u8 value) の繰り返し。flags: bit0=アンカー, bit1=保護(非破壊)。
+RLE は (u16 run_len, u8 value) の繰り返し。flags: bit0=アンカー, bit1=保護(非破壊), bit2=初期健全性により張り出し判定を免除。
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 MAGIC = b"VGRD"
 VERSION = 1
 SEC_VISUAL, SEC_MATERIAL, SEC_FLAGS = 1, 2, 3
-FLAG_ANCHOR, FLAG_PROTECTED = 1, 2
+FLAG_ANCHOR, FLAG_PROTECTED, FLAG_EXEMPT = 1, 2, 4
 
 
 class VgridError(ValueError):
