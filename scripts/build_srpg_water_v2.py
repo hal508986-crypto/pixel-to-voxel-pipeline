@@ -48,9 +48,18 @@ def gameplay_of(aid: str) -> dict:
     """マニフェストのゲーム用の値（初期版 srpg_terrain_builder の書き方に合わせる）。"""
     if aid.startswith("tile_plateau_"):
         return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": 1}
+    if aid.startswith("cliff_step_"):
+        return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": "split",
+                "step_climb": 0, "step_drop": 2}
     if aid.startswith("cliff_"):   # 高い側と低い側の両方を歩ける。崖そのものは登れない（登り降りは坂タイル）
         return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": "split",
-                "step_climb": 0}
+                "step_climb": 0, "step_drop": 2 if aid.startswith("cliff_tall_") else 1}
+    if aid.startswith("ramp_"):    # 南（yaw で回る）の低い段から北の 1 段上へ歩いて上がる
+        up = {0: "N", 90: "W", 180: "S", 270: "E"}[int(aid.rsplit("_r", 1)[1])]
+        return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": "ramp",
+                "step_climb": 1, "ramp_up": up}
+    if aid == W.FILL_ASSET:
+        return {"walkable": False, "stack_only": True}
     if aid.startswith("river_waterfall_"):
         return {**GAMEPLAY, "open_edges": ["N_high", "S_low"], "step_drop": 1}
     if aid.startswith("river_h1_"):
@@ -102,7 +111,8 @@ def old_tiles() -> Tuple[Dict[str, np.ndarray], Dict[int, Tuple[int, int, int]]]
 # ---------------------------------------------------------------------------
 MAP_W, MAP_H = 8, 7
 # 辺の種類とタイル選び（rot_corners / pick_shore / pick_river / SHORE_BASE）は water_autotile にある
-from water_autotile import (SHORE_BASE, asset_id, check, edge_table, random_layout, random_terrain, pick_river,  # noqa: E402
+from water_autotile import (SHORE_BASE, asset_id, check, edge_table, entry, random_layout, random_terrain,
+                            random_terrain_levels, walk_regions, pick_river,  # noqa: E402
                             pick_shore, resolve, rot_corners)
 
 
@@ -186,6 +196,46 @@ def highland_layout() -> List[List[Tuple[str, int]]]:
     return resolve(highland_vertices(), highland_rivers(), seed=7)
 
 
+# ---------------------------------------------------------------------------
+# 見本マップ 3: 段 0〜3 の高台を坂でつなぐ（12x10 マス）
+# ---------------------------------------------------------------------------
+LEVELS_ROWS = """
+3 3 3 3 4 4 4 4 4 4 4 4 4
+3 3 3 3 4 4 4 4 4 4 4 4 4
+3 3 3 3 3 3 3 3 4 4 4 4 4
+2 2 2 3 3 3 3 3 3 3 3 3 3
+2 2 2 2 2 2 2 2 3 3 3 3 3
+1 1 1 2 2 2 2 2 2 2 3 3 3
+1 1 1 1 1 2 2 2 2 2 3 3 3
+0 0 1 1 1 1 1 1 1 1 3 3 3
+0 0 0 1 1 1 1 1 1 1 3 3 3
+0 0 0 0 0 0 1 1 1 1 1 1 1
+0 0 0 0 0 0 0 1 1 1 1 1 1
+"""
+
+
+def levels_vertices() -> np.ndarray:
+    """頂点 13x11（上の表は北が上）: 0 = 湖, v>=1 は段 v-1。北西の奥が段 3、南西の手前が湖、東の手前に 2 段の高い崖。"""
+    rows = [[int(t) for t in r.split()] for r in LEVELS_ROWS.strip().splitlines()]
+    return np.array(rows)[::-1].T
+
+
+def levels_rivers() -> Dict[Tuple[int, int], set]:
+    """段 3 の東で湧いて西へ、段ごとの滝で 3 回降り、草原を曲がって河口から湖へ。"""
+    rivers: Dict[Tuple[int, int], set] = {}
+    _path([(9, 9), (8, 9), (7, 9), (6, 9), (6, 8), (6, 7), (6, 6), (6, 5), (6, 4), (6, 3), (6, 2), (5, 2), (4, 2),
+           (4, 1)], rivers)
+    return rivers
+
+
+# place_ramps(levels_vertices(), levels_rivers(), default_rng(0)) の結果を固定（川の両岸それぞれで段 0〜3 を全部つなぐ）
+LEVELS_RAMPS = ((1, 5), (1, 7), (3, 4), (3, 9), (4, 6), (5, 8), (8, 3), (8, 5), (8, 7))
+
+
+def levels_layout() -> List[List[Tuple[str, int, int]]]:
+    return resolve(levels_vertices(), levels_rivers(), seed=3, ramps=set(LEVELS_RAMPS))
+
+
 def _new_tile(key: str, k: int) -> np.ndarray:
     kind, _, sub = key.partition(":")
     if kind == "grass":
@@ -205,6 +255,12 @@ def _new_tile(key: str, k: int) -> np.ndarray:
         return W.build_plateau_v2(sub)
     if kind == "cliff":
         return W.build_cliff_v2(sub, k * 90)
+    if kind == "cliff2":
+        return W.build_cliff_v2(sub, k * 90, drop=2)
+    if kind == "ramp":
+        return W.build_ramp_v2(k * 90)
+    if kind == "step":
+        return W.build_step_v2(sub)
     if kind == "riverh":
         return W.build_river_h1_v2(sub, k * 90)
     if kind == "waterfall":
@@ -225,17 +281,24 @@ def _old_tile(key: str, old: Dict[str, np.ndarray]) -> np.ndarray:
     return old[f"river_{sub}"]
 
 
-def assemble(layout, tile_of) -> np.ndarray:
-    """layout[ty][tx] の各マスを回転して置いた 1 枚の配列（ワールドの向き）。"""
+def assemble(layout, tile_of, fill: bool = True) -> np.ndarray:
+    """layout[ty][tx] の各マスを回転して置いた 1 枚の配列（ワールドの向き）。マスは (キー, k) か (キー, k, base)。
+    base 段のマスは base × S vox 持ち上げ、fill なら下を埋め土（terrain_fill_v2）で段 0 まで埋める。"""
     tiles = {}
     mw, mh = len(layout[0]), len(layout)
     for ty, row in enumerate(layout):
-        for tx, (key, k) in enumerate(row):
-            tiles[(tx, ty)] = np.rot90(tile_of(key, k), k, axes=(0, 1))
-    zmax = max(t.shape[2] for t in tiles.values())
+        for tx, e in enumerate(row):
+            key, k, base = entry(e)
+            tiles[(tx, ty)] = (np.rot90(tile_of(key, k), k, axes=(0, 1)), base)
+    zmax = max(t.shape[2] + base * S for t, base in tiles.values())
     out = np.zeros((mw * T, mh * T, zmax), dtype=np.uint8)
-    for (tx, ty), t in tiles.items():
-        out[tx * T:(tx + 1) * T, ty * T:(ty + 1) * T, :t.shape[2]] = t
+    rock = W.build_fill_v2() if fill else None
+    for (tx, ty), (t, base) in tiles.items():
+        xs, ys = slice(tx * T, (tx + 1) * T), slice(ty * T, (ty + 1) * T)
+        if fill:
+            for b in range(base):
+                out[xs, ys, b * S:(b + 1) * S] = rock
+        out[xs, ys, base * S:base * S + t.shape[2]] = np.where(t > 0, t, out[xs, ys, base * S:base * S + t.shape[2]])
     return out
 
 
@@ -362,6 +425,7 @@ def comparison(out_dir: Path) -> dict:
     }
     report["reuse"] = reuse_previews(out_dir)
     report["highland"] = highland_previews(out_dir)
+    report["levels"] = levels_previews(out_dir)
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (out_dir / "water_v2_edges.json").write_text(json.dumps(edge_table(), indent=2, ensure_ascii=False), encoding="utf-8")
     return report
@@ -371,13 +435,22 @@ DECOR_TALL = ("reed_dk", "reed_mid", "reed_tip", "cattail")
 
 
 def terrain_top(field: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-    """(地形の最上面の色番号, z)。低い列は z < S、高台の列（S+2 段より上に葦以外がある列）は z < 2S で見る
-    （草の房・花・葦などの飾りは数えない）。"""
+    """(地形の最上面の色番号, z)。列の段 L は「L*S+2 段より上、(L+1)*S 未満に葦以外の地形がある最大の L」で決め、
+    z < (L+1)*S で最上面を見る（草の房・花・葦などの飾りは数えない）。"""
     tall = np.isin(field, [W.C[n] for n in DECOR_TALL])
-    high = ((field[:, :, S + 2:2 * S] > 0) & ~tall[:, :, S + 2:2 * S]).any(axis=2)
-    lo_col, lo_z = top_surface(field[:, :, :S])
-    hi_col, hi_z = top_surface(field[:, :, :2 * S])
-    return np.where(high, hi_col, lo_col), np.where(high, hi_z, lo_z)
+    solid = (field > 0) & ~tall
+    level = np.zeros(field.shape[:2], dtype=int)
+    for lv in range(1, field.shape[2] // S + 1):
+        band = solid[:, :, lv * S + 2:(lv + 1) * S]
+        if band.shape[2]:
+            level = np.where(band.any(axis=2), lv, level)
+    col = np.zeros(field.shape[:2], dtype=field.dtype)
+    z = np.zeros(field.shape[:2], dtype=int)
+    for lv in np.unique(level):
+        c, zz = top_surface(field[:, :, :(lv + 1) * S])
+        m = level == lv
+        col[m], z[m] = c[m], zz[m]
+    return col, z
 
 
 def seam_all(field: np.ndarray, pal) -> float:
@@ -450,6 +523,48 @@ def highland_previews(out_dir: Path) -> dict:
         out[f"random_seed{seed}_seam_all"] = round(seam_all(f, NEW_PAL), 3)
         imgs.append(label(render_iso(f, NEW_PAL, 2.4), f"random terrain seed {seed}: seam {out[f'random_seed{seed}_seam_all']}"))
     vstack(imgs).save(out_dir / "highland_random_terrain.png")
+    return out
+
+
+def walk_summary(layout) -> dict:
+    """歩けるつながり（walk_regions）ごとの、含む段（坂は r<base>）。"""
+    comp = walk_regions(layout)
+    out: Dict[int, set] = {}
+    for (tx, ty), i in comp.items():
+        key, _, base = entry(layout[ty][tx])
+        lv = f"r{base}" if key == "ramp" else str(base + (1 if key.startswith("plateau") else 0))
+        out.setdefault(i, set()).add(lv)
+    return {"regions": len(out), "levels_per_region": sorted(sorted(v) for v in out.values())}
+
+
+def levels_previews(out_dir: Path) -> dict:
+    """坂・段違い: 見本マップ（段 0〜3）、タイル一覧、近景、ランダムな多段地形。"""
+    out: dict = {}
+    layout = levels_layout()
+    assert not check(layout)
+    field = assemble(layout, _new_tile)
+    out["map_seam_all"] = round(seam_all(field, NEW_PAL), 3)
+    out["map_walk"] = walk_summary(layout)
+    render_iso(field, NEW_PAL, 2.8).save(out_dir / "levels_map.png")
+    builders = W.tile_builders()
+    row = lambda ids, sc: hstack([label(render_iso(builders[i](), NEW_PAL, sc), i.replace("_r0", "")) for i in ids])
+    steps = ["cliff_step_" + c + "_v2" for c in ("1220", "0012", "1201", "0122", "2101", "0210")]
+    vstack([row([f"ramp_grass_v2_r{r}" for r in W.ROTATIONS], 5),
+            row([f"cliff_tall_{k}_v2_r0" for k in W.CLIFF_KINDS], 5),
+            row(steps[:3], 5), row(steps[3:], 5)]).save(out_dir / "levels_tiles.png")
+    for i in ("ramp_grass_v2_r0", "cliff_tall_straight_v2_r0", "cliff_step_1220_v2"):
+        render_iso(builders[i](), NEW_PAL, 12).save(out_dir / f"{i.replace('_r0', '')}_closeup.png")
+    imgs = []
+    for lv, seed, smooth, high in ((3, 1, 7, 0.6), (3, 4, 7, 0.6), (2, 2, 9, 0.5)):
+        _, _, _, lay = random_terrain_levels(11, 9, seed, levels=lv, smooth=smooth, high=high)
+        assert not check(lay)
+        f = assemble(lay, _new_tile)
+        name = f"random_levels{lv}_seed{seed}"
+        out[name + "_seam_all"] = round(seam_all(f, NEW_PAL), 3)
+        out[name + "_walk"] = walk_summary(lay)
+        imgs.append(label(render_iso(f, NEW_PAL, 2.2), f"random terrain, {lv + 1} levels, seed {seed}: "
+                                                       f"seam {out[name + '_seam_all']}"))
+    vstack(imgs).save(out_dir / "levels_random_terrain.png")
     return out
 
 

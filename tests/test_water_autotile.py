@@ -1,8 +1,8 @@
 """水辺タイル v2 を「今回のマップ以外の並べ方」で使っても破綻しないことの契約（scripts/water_autotile.py）。
 
-- 辺の種類が同じなら、どのタイル・どの yaw の組み合わせでも（草原 v2・高台・崖・高台の川・滝・河口を含む
-  全 100 種 × 隣り合わせ 2 方向）マス境界で水域が一致、上面の高さ差 ≤ 1、高台かどうかが一致、湖面はワールドの
-  模様のまま、川面は両側で同じ色・同じ高さ（低い川 z=8 / 高台の川 z=20）
+- 辺の絶対の種類（相対の名前 + 置く段）が同じなら、どのタイル・どの yaw・どの段の組み合わせでも（草原 v2・高台・
+  崖・高い崖・段違いの崖・坂・高台の川・滝・河口を含む全 156 種 × 隣り合わせ 2 方向 × 段差 -2〜+2）マス境界で
+  水域が一致、上面の高さ差 ≤ 1、段が一致、湖面はワールドの模様のまま、川面は両側で同じ色・同じ高さ
 - ランダムな湖岸・川網、高さつきの地形（高台の源流 → 滝 → 川 → 河口 → 湖）を resolve で組んでも辺の種類が
   全部合い、継ぎ目指標が 1 未満
 - 合わない並び（川が湖岸の角に出る、川の片側だけ開く、崖を横に流れる、湖と高台が同じマス）は EdgeMismatch で止まる
@@ -28,17 +28,26 @@ def boundary(g, side):
     return {"E": g[T - 1], "W": g[0], "N": g[:, T - 1], "S": g[:, 0]}[side]
 
 
+def levels(col):
+    """辺に沿った各列の地形の段（S+2 段より上に地形があれば 1、2S+2 段より上なら 2 …）。
+    外周 2 vox には飾りを置かないので、境界の列で L*S+2 段より上にあるのは段 L の地形だけ。"""
+    lv = np.zeros(len(col), dtype=int)
+    for L in range(1, col.shape[1] // S + 1):
+        band = col[:, L * S + 2:(L + 1) * S]
+        if band.shape[1]:
+            lv = np.where((band > 0).any(axis=1), L, lv)
+    return lv
+
+
 def top(col):
-    """辺に沿った各列の地形の最上段（飾りの房は除く）。高台の列は 2S 未満、低い列は S 未満で見る。
-    外周 2 vox には飾りを置かないので、境界の列の S+2 段より上にあるのは高台の地形だけ。"""
-    high = (col[:, S + 2:2 * S] > 0).any(axis=1) if col.shape[1] > S + 2 else np.zeros(len(col), bool)
-    cut = np.where(high, 2 * S, S)
+    """辺に沿った各列の地形の最上段と色（段 L の列は (L+1)S 未満で見る）。"""
+    cut = (levels(col) + 1) * S
     z = np.array([c - 1 - np.argmax((row[:c] > 0)[::-1]) for row, c in zip(col, cut)])
     return z, col[np.arange(len(col)), z]
 
 
 def is_high(col):
-    return (col[:, S + 2:2 * S] > 0).any(axis=1) if col.shape[1] > S + 2 else np.zeros(len(col), bool)
+    return levels(col) > 0
 
 
 def world_lake_line(side_of_a, tx_a=0):
@@ -67,7 +76,7 @@ class EdgeContractTest(unittest.TestCase):
         table = A.edge_table()
         water_ids = {k for k in table if not k.startswith("tile_grass")}
         self.assertEqual(water_ids, set(W.tile_builders()))
-        self.assertEqual(len(table), 4 + 3 * 4 + 4 * 4 + 5 * 4 + 4 + 4 * 4 + 5 * 4 + 4 + 4)
+        self.assertEqual(len(table), 4 + 3 * 4 + 4 * 4 + 5 * 4 + 4 + 4 * 4 + 5 * 4 + 4 + 4 + 4 * 4 + 4 + 36 + 1)
 
     def test_sides_follow_the_tile_content(self):
         """辺の種類は、実際の境界列の水域と一致する（L00 は全部湖、L11 は水なし、R は川あり、半分は片側だけ）。"""
@@ -76,21 +85,20 @@ class EdgeContractTest(unittest.TestCase):
             for side, kind in A.sides(*key).items():
                 col = boundary(g, side)
                 _, c = top(col)
-                hi = is_high(col)
+                lv = levels(col)
                 lake, river = np.isin(c, LAKE), np.isin(c, RIVER)
-                if kind in ("H11", "RH"):
-                    self.assertTrue(hi.all(), (key, side))
-                elif kind in ("C01", "C10"):   # C01: 先頭（西 / 南）が低い、末尾が高台
+                if kind[0] == "H" or kind == "RH":
+                    self.assertTrue((lv == (int(kind[1]) if kind[0] == "H" else 1)).all(), (key, side))
+                elif kind[0] == "C":   # C01 / C02: 先頭（西 / 南）が低い、末尾が高い。数字は段
                     self.assertFalse((lake | river).any(), (key, side))
-                    self.assertTrue(hi.any() and not hi.all(), (key, side))
-                    self.assertEqual(bool(hi[-1]), kind == "C01", (key, side))
-                    self.assertEqual(bool(hi[0]), kind == "C10", (key, side))
+                    self.assertEqual((int(lv[0]), int(lv[-1])), (int(kind[1]), int(kind[2])), (key, side))
+                    self.assertTrue(set(lv) <= {int(kind[1]), int(kind[2])}, (key, side))
                     continue
                 else:
-                    self.assertFalse(hi.any(), (key, side))
+                    self.assertFalse(lv.any(), (key, side))
                 if kind == "L00":
                     self.assertTrue(lake.all(), (key, side))
-                elif kind in ("L11", "H11"):
+                elif kind[0] in "LH" and kind not in ("L01", "L10"):
                     self.assertFalse((lake | river).any(), (key, side))
                 elif kind in ("R", "RH"):
                     self.assertTrue(river.any() and not lake.any(), (key, side))
@@ -101,31 +109,44 @@ class EdgeContractTest(unittest.TestCase):
                     self.assertEqual(bool(lake[-1]), not first_water, (key, side))
 
     def test_all_matching_pairs_join_without_seams(self):
+        """辺の絶対の種類（置く段を足したもの）が同じなら、段の違うタイルどうしでもつながる。
+        A を段 0、B を段 off（-2〜2）に置いて比べる。"""
         world_line = {s: world_lake_line(s) for s in ("E", "N")}
+        edge = {(key, s): (top(boundary(self.placed[key], s)), levels(boundary(self.placed[key], s)))
+                for key in self.keys for s in A.SIDES}
         pairs = 0
+        offsets = set()
         for a, b in itertools.product(self.keys, self.keys):
             for sa, sb in OPP_STEP.items():
-                kind = A.sides(*a)[sa]
-                if kind != A.sides(*b)[sb]:
-                    continue
-                pairs += 1
-                za, ca = top(boundary(self.placed[a], sa))
-                zb, cb = top(boundary(self.placed[b], sb))
-                msg = (a, b, sa, kind)
-                la, lb = np.isin(ca, LAKE), np.isin(cb, LAKE)
-                ra, rb = np.isin(ca, RIVER), np.isin(cb, RIVER)
-                self.assertTrue((la == lb).all() and (ra == rb).all(), msg)
-                self.assertTrue((is_high(boundary(self.placed[a], sa)) == is_high(boundary(self.placed[b], sb))).all(), msg)
-                self.assertLessEqual(int(np.abs(za - zb).max()), 1, msg)
-                river_z = W.RIVER_H_Z if kind == "RH" else W.RIVER_Z
-                self.assertTrue((za[la] == W.LAKE_Z).all() and (za[ra] == river_z).all(), msg)
-                # 川面: 境界の両側で同じ色（断面だけで決まる）
-                self.assertTrue((ca[ra] == cb[rb]).all(), msg)
-                # 湖面: 岸から離れた所はワールドの模様そのもの（深水・睡蓮・葦も yaw に関係なく）
-                if kind == "L00":
-                    wa, wb = world_line[sa]
-                    self.assertTrue((ca == wa).all() and (cb == wb).all(), msg)
-        self.assertGreater(pairs, 2500)
+                wa = A.world_sides(*a)[sa]
+                for off in range(-2, 3):
+                    if wa != A.world_sides(*b, off)[sb]:
+                        continue
+                    pairs += 1
+                    offsets.add(off)
+                    kind = A.sides(*a)[sa]
+                    (za, ca), lva = edge[(a, sa)]
+                    (zb, cb), lvb = edge[(b, sb)]
+                    zb, lvb = zb + off * S, lvb + off
+                    msg = (a, b, off, sa, kind)
+                    la, lb = np.isin(ca, LAKE), np.isin(cb, LAKE)
+                    ra, rb = np.isin(ca, RIVER), np.isin(cb, RIVER)
+                    self.assertTrue((la == lb).all() and (ra == rb).all(), msg)
+                    self.assertTrue((lva == lvb).all(), msg)
+                    self.assertLessEqual(int(np.abs(za - zb).max()), 1, msg)
+                    river_z = W.RIVER_Z + S * wa[1] if wa[0] == "R" else None
+                    self.assertTrue((za[la] == W.LAKE_Z).all(), msg)
+                    if river_z is not None:
+                        self.assertTrue((za[ra] == river_z).all(), msg)
+                    # 川面: 境界の両側で同じ色（断面だけで決まる）
+                    self.assertTrue((ca[ra] == cb[rb]).all(), msg)
+                    # 湖面: 岸から離れた所はワールドの模様そのもの（深水・睡蓮・葦も yaw に関係なく）
+                    if kind == "L00":
+                        wla, wlb = world_line[sa]
+                        self.assertTrue((ca == wla).all() and (cb == wlb).all(), msg)
+        self.assertEqual(offsets, {-2, -1, 0, 1, 2})
+        self.assertGreater(pairs, 4000)
+        type(self).pair_count = pairs
 
     def test_lake_fill_tiles_can_take_any_yaw(self):
         world = W.lake_surface_world()
@@ -161,8 +182,8 @@ class RandomLayoutTest(unittest.TestCase):
             self.assertEqual(A.check(layout), [], seed)
             field = B.assemble(layout, B._new_tile)
             self.assertLess(seam_all(field), 1.0, seed)
-            kinds |= {key.split(":")[0] for row in layout for key, _ in row}
-            kinds |= {key for row in layout for key, _ in row if key.startswith("shore:")}
+            kinds |= {key.split(":")[0] for row in layout for key, *_ in row}
+            kinds |= {key for row in layout for key, *_ in row if key.startswith("shore:")}
         self.assertTrue({"grass", "deep", "lily", "reeds", "river", "shore:straight", "shore:inner",
                          "shore:outer", "shore:saddle"} <= kinds, kinds)
 
@@ -172,7 +193,7 @@ class RandomLayoutTest(unittest.TestCase):
             layout = random_layout(7, 5, 100 + seed, water=0.0, river_p=0.6)
             self.assertEqual(A.check(layout), [])
             self.assertLess(seam_all(B.assemble(layout, B._new_tile)), 1.0, seed)
-            kinds |= {key for row in layout for key, _ in row if key.startswith("river:")}
+            kinds |= {key for row in layout for key, *_ in row if key.startswith("river:")}
         self.assertEqual(kinds, {f"river:{k}" for k in W.RIVER_EDGES})
 
     def test_map_layout_is_consistent(self):
@@ -183,7 +204,7 @@ class RandomLayoutTest(unittest.TestCase):
 class HighlandLayoutTest(unittest.TestCase):
     def test_showcase_runs_from_the_springs_to_the_lake(self):
         layout = B.highland_layout()
-        keys = [key for row in layout for key, _ in row]
+        keys = [key for row in layout for key, *_ in row]
         self.assertEqual(keys.count("waterfall"), 2)
         self.assertEqual(keys.count("mouth"), 1)
         self.assertEqual(keys.count("riverh:end"), 2)
@@ -202,7 +223,7 @@ class HighlandLayoutTest(unittest.TestCase):
                     c = A.corners_of(land, tx, ty)
                     self.assertFalse(0 in c and 2 in c, (seed, tx, ty))
             self.assertLess(seam_all(B.assemble(layout, B._new_tile)), 1.0, seed)
-            kinds |= {key.split(":")[0] for row in layout for key, _ in row}
+            kinds |= {key.split(":")[0] for row in layout for key, *_ in row}
         self.assertTrue({"plateau", "cliff", "riverh", "waterfall", "mouth", "river", "shore", "grass"} <= kinds, kinds)
 
     def test_any_river_level_and_kind_joins(self):
@@ -214,7 +235,7 @@ class HighlandLayoutTest(unittest.TestCase):
                     for row in layout]
             self.assertEqual(A.check(high), [])
             self.assertLess(seam_all(B.assemble(high, B._new_tile)), 1.0, seed)
-            kinds |= {key for row in high for key, _ in row if key.startswith("riverh:")}
+            kinds |= {key for row in high for key, *_ in row if key.startswith("riverh:")}
         self.assertEqual(kinds, {f"riverh:{k}" for k in W.RIVER_EDGES})
 
 

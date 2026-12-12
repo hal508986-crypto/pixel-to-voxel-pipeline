@@ -4,6 +4,7 @@
 - 高台の川は川 v2 を 1 段上げたもの（川面 z = 20）。end は高台の源流（湧き口の泡）
 - 滝: 北は高台の川、南は低い川、崖線 y = 12 の南に幕（z = 9〜20）。EnvFX の 3 primitive（岸・水面・幕）に分けられる
 - 河口: 北から来た川（z = 8）が南の湖（z = 7）へ 1 vox 降りる。段に泡。湖の側は湖岸の直線と同じ
+- 2 段の高い崖・段違いの崖・坂・下埋めは tests/test_levels_ramps.py
 - 浮いたボクセルがない、飾りは外周 2 vox に置かない、決定的、三角形の目安
 """
 import unittest
@@ -16,6 +17,7 @@ from scripts.procedural_grass_tiles import TILE_BUILDERS as GRASS_BUILDERS
 from tests.test_procedural_water_tiles import DECOR, HIGHLAND, connected_to_ground
 
 T, S = W.T, W.S
+LEVELS = ("cliff_tall_", "cliff_step_")
 IDX = {n: W.C[n] for n in W.GRASS_V2_COLORS}
 GRASS = GRASS_BUILDERS["tile_grass_plain_v2"](IDX)
 RIVER = W.water_slots("wat_")
@@ -29,12 +31,13 @@ def world(g, deg):
 class HighlandTilesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.builders = {k: f for k, f in W.tile_builders().items() if k.startswith(HIGHLAND)}
+        cls.builders = {k: f for k, f in W.tile_builders().items()
+                        if k.startswith(HIGHLAND) and not k.startswith(LEVELS)}
         cls.tiles = {k: f() for k, f in cls.builders.items()}
 
     def test_catalogue(self):
         self.assertEqual(len(self.tiles), 4 + 4 * 4 + 5 * 4 + 4 + 4)
-        self.assertEqual(len(W.tile_builders()), 96)
+        self.assertEqual(len(W.tile_builders()), 96 + 16 + 4 + 36 + 1)   # 坂・高い崖・段違いの崖・下埋めは test_levels_ramps
 
     def test_nothing_floats_and_heights(self):
         for k, g in self.tiles.items():

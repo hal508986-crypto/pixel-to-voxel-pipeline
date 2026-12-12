@@ -366,6 +366,26 @@ def _reed_clump(g, x, y, ground, seed, size=4):
                     g[lx, py, z0 + 2] = C["reed_tip"]
 
 
+def _grounded(g: np.ndarray) -> np.ndarray:
+    """z = 0 から 6 近傍でたどれないボクセル（へりを崩した所に残った崩れ石のかけら）を消す。"""
+    occ = g > 0
+    seen = np.zeros_like(occ)
+    seen[:, :, 0] = occ[:, :, 0]
+    while True:
+        grow = seen.copy()
+        grow[1:] |= seen[:-1]
+        grow[:-1] |= seen[1:]
+        grow[:, 1:] |= seen[:, :-1]
+        grow[:, :-1] |= seen[:, 1:]
+        grow[:, :, 1:] |= seen[:, :, :-1]
+        grow[:, :, :-1] |= seen[:, :, 1:]
+        grow &= occ
+        if (grow == seen).all():
+            break
+        seen = grow
+    return np.where(seen, g, 0).astype(g.dtype)
+
+
 def _boulder(g, cx, cy, ground, rx, ry, h, seed):
     """苔の乗った丸石。上が明るく下が暗い。ground は列ごとの地面（水面）の最上段 z。"""
     for x in range(max(0, int(cx - rx - 1)), min(T, int(cx + rx + 2))):
@@ -578,12 +598,15 @@ def _soil_block(rotation: int) -> np.ndarray:
     return np.where(np.isin(g, greens), C["dirt_mid"], g).astype(np.uint8)
 
 
-def _raise(tile: np.ndarray, rotation: int) -> np.ndarray:
-    """h0 のタイルを 1 段（S vox）持ち上げ、下に土を敷く。上の模様はそのまま（ワールドの向き）。"""
-    out = np.zeros((T, T, HEIGHT_H), dtype=np.uint8)
-    out[:, :, :S] = _soil_block(rotation)
-    h = min(tile.shape[2], HEIGHT_H - S)
-    out[:, :, S:S + h] = tile[:, :, :h]
+def _raise(tile: np.ndarray, rotation: int, steps: int = 1) -> np.ndarray:
+    """h0 のタイルを steps 段（S vox ずつ）持ち上げ、下に土を敷く。上の模様はそのまま（ワールドの向き）。"""
+    height = HEIGHT + steps * S
+    out = np.zeros((T, T, height), dtype=np.uint8)
+    soil = _soil_block(rotation)
+    for i in range(steps):
+        out[:, :, i * S:(i + 1) * S] = soil
+    h = min(tile.shape[2], height - steps * S)
+    out[:, :, steps * S:steps * S + h] = tile[:, :, :h]
     return out
 
 
@@ -592,13 +615,13 @@ def build_plateau_v2(variant: str = "a") -> np.ndarray:
     return _raise(_grass_world(variant), 0)
 
 
-def rock_face_world() -> np.ndarray:
-    """崖の岩肌（ワールドの向き、24 周期）。z ごとの地層＋うねり＋斑。HEIGHT_H の高さ。"""
+def rock_face_world(height: int = HEIGHT_H) -> np.ndarray:
+    """崖の岩肌（ワールドの向き、24 周期）。z ごとの地層＋うねり＋斑。"""
     X, Y = _xy()
-    out = np.zeros((T, T, HEIGHT_H), dtype=np.uint8)
+    out = np.zeros((T, T, height), dtype=np.uint8)
     warp = 2.4 * (pnoise(X, Y, 6, 6, ROCK_SEED) - 0.5) + 1.2 * (pnoise(X, Y, 3, 3, ROCK_SEED + 1) - 0.5)
     strata = ("stone_dk", "stone_mid", "stone_dk", "dirt_dk", "stone_mid", "stone_deep")
-    for z in range(HEIGHT_H):
+    for z in range(height):
         band = np.floor((z + warp) / 2.5).astype(int) % len(strata)
         lut = np.array([C[n] for n in strata], dtype=np.uint8)
         layer = lut[band]
@@ -613,38 +636,39 @@ def cliff_distance(kind: str) -> np.ndarray:
     return shore_distance(kind)
 
 
-def _face_rock(g: np.ndarray, high: np.ndarray, rotation: int, depth: int = 2) -> None:
-    """高台の列のうち、低い側に面した崖の肌（最上段の草と垂れ草の下）を岩肌にする。"""
-    low = ~high
-    near = np.zeros_like(high)
-    cur = low.copy()
+def _face_rock(g: np.ndarray, high: np.ndarray, rotation: int, depth: int = 2, top: int = HIGH_Z) -> None:
+    """高い列のうち、低い側に面した崖の肌（最上段の草と垂れ草の下）を岩肌にする。high は bool（1 段）か段の配列。"""
+    lv = high.astype(int) * (1 if high.dtype == bool and top == HIGH_Z else max(1, (top - (S - 1)) // S)) \
+        if high.dtype == bool else high.astype(int)
+    _face_rock_levels(g, lv, rotation, depth)
+
+
+def _face_rock_levels(g: np.ndarray, lv: np.ndarray, rotation: int, depth: int = 2) -> None:
+    """列の段 lv（0, 1, 2…）から、まわり depth vox の一番低い段より上の崖の肌を岩肌にする
+    （z = S-1 + 低い段×S から、上の草と垂れ草の 2 段の手前まで）。"""
+    low = lv.copy()
     for _ in range(depth):
-        grow = cur.copy()
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            sh = np.zeros_like(cur)
-            xs = slice(max(dx, 0), T + min(dx, 0))
-            xd = slice(max(-dx, 0), T + min(-dx, 0))
-            ys = slice(max(dy, 0), T + min(dy, 0))
-            yd = slice(max(-dy, 0), T + min(-dy, 0))
-            sh[xd, yd] = cur[xs, ys]
-            grow |= sh
-        cur = grow
-    near = cur & high
-    rock = _unrot(rock_face_world(), rotation)
-    zs = slice(S - 1, HIGH_Z - 2)      # 草の段と垂れ草（上 2 段）は残す
-    face = g[:, :, zs] > 0
-    g[:, :, zs] = np.where(near[..., None] & face, rock[:, :, zs], g[:, :, zs])
+        p = np.pad(low, 1, mode="edge")
+        low = np.minimum.reduce([low, p[2:, 1:-1], p[:-2, 1:-1], p[1:-1, 2:], p[1:-1, :-2]])
+    rock = _unrot(rock_face_world(g.shape[2]), rotation)
+    z = np.arange(g.shape[2])[None, None, :]
+    zlo = (S - 1 + low * S)[..., None]
+    zhi = (S - 1 + lv * S - 2)[..., None]
+    face = (z >= zlo) & (z < zhi) & (g > 0) & (lv > low)[..., None]
+    g[face] = rock[face]
 
 
-def build_cliff_v2(kind: str, rotation: int = 0) -> np.ndarray:
-    """h0 と h1 の境の崖。角の 1 が高台（湖岸と同じマーチングスクエア）。高い側も低い側も草原 v2 のまま。"""
-    seed = {"straight": 8201, "inner": 8211, "outer": 8221, "saddle": 8231}[kind]
+def build_cliff_v2(kind: str, rotation: int = 0, drop: int = 1) -> np.ndarray:
+    """崖。角の 1 が高い側（湖岸と同じマーチングスクエア）。高い側も低い側も草原 v2 のまま。
+    drop = 1 は 1 段（0.5 m）、drop = 2 は 2 段（1 m）の高い崖（cliff_tall_*）。"""
+    seed = {"straight": 8201, "inner": 8211, "outer": 8221, "saddle": 8231}[kind] + (drop - 1) * 1000
+    top = S - 1 + drop * S
     d = cliff_distance(kind)
     high = d > 0
-    g = _pad(_land_base(rotation))
-    up = _raise(_unrot(_grass_world(), rotation), rotation)
+    g = _pad(_land_base(rotation), HEIGHT + drop * S)
+    up = _raise(_unrot(_grass_world(), rotation), rotation, drop)
     g[high] = up[high]
-    _face_rock(g, high, rotation)
+    _face_rock_levels(g, high.astype(int) * drop, rotation)
     lock = edge_lock()
     X, Y = _xy()
     free = lock == 0
@@ -652,17 +676,30 @@ def build_cliff_v2(kind: str, rotation: int = 0) -> np.ndarray:
     h = _hash(X, Y, 81, seed)
     notch = free & high & (d < 1.5) & (pnoise(X, Y, 4, 4, seed) > 0.62)
     for x, y in zip(*np.nonzero(notch)):
-        drop = 1 + int(h[x, y] > 0.6)
-        g[x, y, HIGH_Z - drop + 1:] = 0
-        g[x, y, HIGH_Z - drop] = C["moss"] if h[x, y] > 0.3 else C["stone_mid"]
+        dz = 1 + int(h[x, y] > 0.6)
+        g[x, y, top - dz + 1:] = 0
+        g[x, y, top - dz] = C["moss"] if h[x, y] > 0.3 else C["stone_mid"]
     # 崖の肌の苔の筋
     moss = free & high & (d < 2.0) & (pnoise(X, Y, 3, 6, seed + 3) > 0.7)
     for x, y in zip(*np.nonzero(moss)):
-        for z in range(S + 2, HIGH_Z - 2):
+        for z in range(S + 2, top - 2):
             if g[x, y, z] and _hash(x, y, z, seed + 4) > 0.45:
                 g[x, y, z] = C["moss"]
+    if drop >= 2:
+        # 高い崖: 崖の肩を 1 列下げた中ほどの岩棚（上に苔）と、縦の割れ目
+        p = np.pad(high, 1, constant_values=True)
+        rim = high & ~(p[2:, 1:-1] & p[:-2, 1:-1] & p[1:-1, 2:] & p[1:-1, :-2])
+        ledge = free & rim & (pnoise(X, Y, 4, 2, seed + 5) > 0.45) & (edge_distance() > EDGE_KEEP + 1)
+        zl = S - 1 + S
+        for x, y in zip(*np.nonzero(ledge)):
+            g[x, y, zl + 1:] = 0
+            g[x, y, zl] = C["moss"] if _hash(x, y, 85, seed) > 0.35 else C["stone_mid"]
+        crack = free & high & ~ledge & (d < 1.2) & (pnoise(X, Y, 6, 2, seed + 6) > 0.72)
+        for x, y in zip(*np.nonzero(crack)):
+            seg = g[x, y, S + 1:top - 3]
+            g[x, y, S + 1:top - 3] = np.where(seg > 0, C["stone_deep"], 0)
     # 崖下の崩れ石（内側だけ、低い側の 2 vox）
-    ground = np.where(high, HIGH_Z, S - 1)
+    ground = np.where(high, top, S - 1)
     for cx in range(4):
         for cy in range(4):
             x = cx * 6 + 1 + int(_hash(cx, cy, 82, seed) * 4)
@@ -670,8 +707,8 @@ def build_cliff_v2(kind: str, rotation: int = 0) -> np.ndarray:
             if not free[x, y] or high[x, y] or d[x, y] < -2.5 or _hash(cx, cy, 84, seed) > 0.75:
                 continue
             g[x, y, S:S + 3] = 0
-            _boulder(g, x + 0.5, y + 0.5, ground, 1.5, 1.2, 2, seed + cx * 3 + cy)
-    return g
+            _boulder(g, x + 0.5, y + 0.5, ground, 1.5 + 0.4 * (drop - 1), 1.2, 1 + drop, seed + cx * 3 + cy)
+    return _grounded(g)
 
 
 def build_river_h1_v2(kind: str, rotation: int = 0) -> np.ndarray:
@@ -800,6 +837,164 @@ def build_mouth_v2(rotation: int = 0) -> np.ndarray:
     return g
 
 
+# ---------------------------------------------------------------------------
+# 段の変わる崖（1 マスに 3 つの段）: 段ごとのマーチングスクエアを重ねる
+# ---------------------------------------------------------------------------
+PATTERN_BASE = {"straight": (1, 1, 0, 0), "inner": (1, 1, 0, 1), "outer": (1, 0, 0, 0), "saddle": (1, 0, 1, 0)}
+
+
+def _rot_corners(c, k: int):
+    nw, ne, se, sw = c
+    for _ in range(k % 4):
+        nw, ne, se, sw = ne, se, sw, nw
+    return (nw, ne, se, sw)
+
+
+def pattern_distance(bits) -> np.ndarray:
+    """ワールドの向きの 4 頂点 (NW, NE, SE, SW) の 0/1 から、1 の側を正とする距離（湖岸・崖と同じ形とうねり）。"""
+    bits = tuple(int(b) for b in bits)
+    if sum(bits) == 4:
+        return np.full((T, T), 99.0)
+    if sum(bits) == 0:
+        return np.full((T, T), -99.0)
+    for kind, base in PATTERN_BASE.items():
+        for k in range(4):
+            if _rot_corners(base, k) == bits:
+                return np.rot90(shore_distance(kind), k, axes=(0, 1))
+    raise ValueError(bits)
+
+
+def terrace_levels(corners) -> np.ndarray:
+    """頂点の段（NW, NE, SE, SW、0〜2）→ 列ごとの段。段 t の領域は「頂点 >= t」の形で、上の段は下の段の内側。
+    辺の上の段は両端の頂点だけで決まる（外周は湖岸・崖と同じ決まった形）ので、隣のマスと必ずそろう。"""
+    lv = np.zeros((T, T), dtype=int)
+    inside = np.ones((T, T), dtype=bool)
+    for t in range(1, max(corners) + 1):
+        inside &= pattern_distance([c >= t for c in corners]) > 0
+        lv += inside
+    return lv
+
+
+STEP_CODES = tuple(f"{a}{b}{c}{d}" for a in range(3) for b in range(3) for c in range(3) for d in range(3)
+                   if {a, b, c, d} == {0, 1, 2})
+
+
+def build_step_v2(code: str) -> np.ndarray:
+    """段の変わる崖（yaw 0、ワールドの向き）。code はの頂点の段 NW NE SE SW（例 "2100": 西半分が 2 段の高い崖、
+    東半分が 1 段の崖、上で 1 段の崖が北へ分かれる）。崖の肌・へりの崩れ・苔・崩れ石は cliff と同じ作り方。"""
+    corners = tuple(int(c) for c in code)
+    seed = 8301 + int(code, 3)
+    lv = terrace_levels(corners)
+    g = _pad(_land_base(0), HEIGHT + 2 * S)
+    for level in (1, 2):
+        up = _pad(_raise(_grass_world(), 0, level), g.shape[2])
+        g[lv == level] = up[lv == level]
+    _face_rock_levels(g, lv, 0)
+    X, Y = _xy()
+    free = edge_lock() == 0
+    p = np.pad(lv, 1, mode="edge")
+    nmin = np.minimum.reduce([p[2:, 1:-1], p[:-2, 1:-1], p[1:-1, 2:], p[1:-1, :-2]])
+    rim = lv > nmin
+    h = _hash(X, Y, 81, seed)
+    notch = free & rim & (pnoise(X, Y, 4, 4, seed) > 0.6)
+    for x, y in zip(*np.nonzero(notch)):
+        top = S - 1 + lv[x, y] * S
+        dz = 1 + int(h[x, y] > 0.6)
+        g[x, y, top - dz + 1:] = 0
+        g[x, y, top - dz] = C["moss"] if h[x, y] > 0.3 else C["stone_mid"]
+    moss = free & rim & (pnoise(X, Y, 3, 6, seed + 3) > 0.68)
+    for x, y in zip(*np.nonzero(moss)):
+        for z in range(S + 2, S - 1 + lv[x, y] * S - 2):
+            if g[x, y, z] and _hash(x, y, z, seed + 4) > 0.45:
+                g[x, y, z] = C["moss"]
+    # 崖下の崩れ石（内側の、1 段以上低い所）
+    ground = S - 1 + lv * S
+    near = np.zeros_like(lv)
+    q = np.pad(lv, 2, mode="edge")
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            near = np.maximum(near, q[2 + dx:T + 2 + dx, 2 + dy:T + 2 + dy])
+    for cx in range(4):
+        for cy in range(4):
+            x = cx * 6 + 1 + int(_hash(cx, cy, 82, seed) * 4)
+            y = cy * 6 + 1 + int(_hash(cx, cy, 83, seed) * 4)
+            if not free[x, y] or near[x, y] <= lv[x, y] or _hash(cx, cy, 84, seed) > 0.75:
+                continue
+            g[x, y, ground[x, y] + 1:ground[x, y] + 4] = 0
+            _boulder(g, x + 0.5, y + 0.5, ground, 1.5, 1.2, 2, seed + cx * 3 + cy)
+    return _grounded(g)
+
+
+# ---------------------------------------------------------------------------
+# 坂（1 段を歩いて上がる）と、段の下に積む埋め土
+# ---------------------------------------------------------------------------
+RAMP_SEED = 8801
+RAMP_X = (6, 17)            # 坂の幅（x = 6 と 17 は石積みの縁）
+RAMP_Y = (3, 21)            # y < 3 は下の地面、y >= 21 は上の地面と同じ高さ
+
+
+def ramp_rise() -> np.ndarray:
+    """坂の上面の上がり（vox、y ごと）。y = 3〜20 で 0 → S。"""
+    y = np.arange(T) + 0.5
+    return np.clip(np.round((y - RAMP_Y[0]) / (RAMP_Y[1] - RAMP_Y[0]) * S), 0, S).astype(int)
+
+
+def build_ramp_v2(rotation: int = 0) -> np.ndarray:
+    """草原の坂: 南の辺が低い地面、北の辺が 1 段上の地面。崖の直線に切り込んだ坂道で、東西の辺は崖の直線と同じ。
+    坂の上は草原 v2 の地面の色に踏み分け道（土と小石、段の鼻は石）。低い側に出た坂の脇は石積み、高い側は岩肌。"""
+    seed = RAMP_SEED
+    X, Y = _xy()
+    d = cliff_distance("straight")
+    band = (X >= RAMP_X[0]) & (X <= RAMP_X[1])
+    high = (d > 0) & ~(band & (Y < RAMP_Y[1]))     # 坂の上端（y >= 21）は上の地面: 岩肌を外周に出さない
+    g = _pad(_land_base(rotation))
+    up = _raise(_unrot(_grass_world(), rotation), rotation)
+    g[high] = up[high]
+    _face_rock(g, high, rotation)
+    rise = ramp_rise()
+    gtop = _unrot(_grass_world(), rotation)[:, :, S - 1]
+    soil = _soil_block(rotation)
+    wob = pnoise(X, Y, 4, 3, seed) - 0.5
+    path = band & (np.abs(X + 0.5 - 12 + 1.2 * wob) < 3.0) & (Y >= RAMP_Y[0] + 1) & (Y < RAMP_Y[1] - 1)
+    h = _hash(X, Y, 86, seed)
+    wall = band & ((X == RAMP_X[0]) | (X == RAMP_X[1]))
+    for x, y in zip(*np.nonzero(band)):
+        r = int(rise[y])
+        if y >= RAMP_Y[1]:
+            g[x, y] = up[x, y]
+        elif r > 0:
+            col = np.zeros(g.shape[2], dtype=np.uint8)
+            col[:S] = soil[x, y]
+            for z in range(S, S - 1 + r):
+                col[z] = C["dirt_dk"] if (z + x) % 3 else C["dirt_mid"]
+            col[S - 1 + r] = gtop[x, y]
+            g[x, y] = col
+        top = S - 1 + r
+        if path[x, y]:
+            step = y > 0 and rise[y] > rise[y - 1]
+            g[x, y, top + 1:] = 0
+            g[x, y, top] = (C["stone_mid"] if step and h[x, y] > 0.2 else C["pebble_warm"] if h[x, y] > 0.82
+                            else C["dirt_hi"] if h[x, y] > 0.55 else C["dirt_mid"])
+        elif wall[x, y] and y < RAMP_Y[1] - 1:
+            outside_low = d[x, y] <= 0
+            if outside_low and r >= 2:          # 低い地面に出た坂の脇: 石積みと縁石
+                for z in range(S - 1, top + 1):
+                    hz = _hash(x, y, z, seed + 1)
+                    g[x, y, z] = C["moss"] if hz > 0.88 else C["stone_dk"] if (z + y // 2) % 2 else C["stone_mid"]
+                g[x, y, top + 1:] = 0
+                g[x, y, top] = C["stone_hi"]
+                if r >= 4:
+                    g[x, y, top + 1] = C["stone_mid"]
+        elif r > 0 and y < RAMP_Y[1] - 1 and edge_distance()[x, y] > EDGE_KEEP and h[x, y] > 0.86:
+            g[x, y, top + 1] = C["grass_hi"] if h[x, y] > 0.93 else C["grass_mid"]     # 坂の草
+    return g
+
+
+def build_fill_v2() -> np.ndarray:
+    """段の下に積む埋め土（地図の端で高い段の下が見えるとき用、yaw 0）。地層の岩、高さ S。"""
+    return rock_face_world(S)
+
+
 def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
     """書き出す全タイル（アセット ID → 生成関数）。"""
     # どのタイルも「置く yaw」ごとに 1 つ（_r<yaw>）。yaw どおりに置くと、陸の草と湖面の模様がワールドで揃う。
@@ -825,7 +1020,19 @@ def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
     for r in ROTATIONS:
         out[f"river_waterfall_v2_r{r}"] = (lambda rr=r: build_waterfall_v2(rr))
         out[f"river_mouth_v2_r{r}"] = (lambda rr=r: build_mouth_v2(rr))
+    # 高い崖（2 段）・坂・埋め土
+    for kind in CLIFF_KINDS:
+        for r in ROTATIONS:
+            out[f"cliff_tall_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_cliff_v2(k, rr, drop=2))
+    for r in ROTATIONS:
+        out[f"ramp_grass_v2_r{r}"] = (lambda rr=r: build_ramp_v2(rr))
+    for code in STEP_CODES:
+        out[f"cliff_step_{code}_v2"] = (lambda c=code: build_step_v2(c))
+    out[FILL_ASSET] = build_fill_v2
     return out
+
+
+FILL_ASSET = "terrain_fill_v2"
 
 
 PLATEAU_ASSET = {"a": "tile_plateau_grass_v2", "b": "tile_plateau_grass_v2b", "c": "tile_plateau_grass_v2c",

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _paths import PROJECT_ROOT
 import procedural_water_tiles as W
 from voxel_iso_preview import hstack, label, render_iso, vstack
+from water_autotile import entry
 
 T = W.T
 SHAPE_INDEX = {"river_straight": 0, "river_corner": 1, "river_t_junction": 2, "river_cross": 3, "river_end": 4,
@@ -216,7 +217,7 @@ def waterfall_color(along: np.ndarray, y_m: np.ndarray, fall: float) -> np.ndarr
 
 
 def make_recolor(layout: Sequence[Sequence[Tuple[str, int]]], elapsed: float, envfx: bool = True):
-    """render_iso の recolor。layout[ty][tx] = (キー, 回転 k)。"""
+    """render_iso の recolor。layout[ty][tx] = (キー, 回転 k) か (キー, 回転 k, 段 base)。"""
     lake_slots = set(W.water_slots("water_"))
     river_slots = set(W.water_slots("wat_"))
 
@@ -229,7 +230,7 @@ def make_recolor(layout: Sequence[Sequence[Tuple[str, int]]], elapsed: float, en
         ty = np.floor(centers[:, 1] / T).astype(int)
         world = np.stack([centers[:, 0] / T - 0.5, -(centers[:, 1] / T - 0.5)], axis=1)
         for (x, y) in {(a, b) for a, b in zip(tx[top], ty[top])}:
-            key, k = layout[y][x]
+            key, k, _ = entry(layout[y][x])
             shape = shape_of(key)
             if shape is None:
                 continue
@@ -252,13 +253,13 @@ def make_recolor(layout: Sequence[Sequence[Tuple[str, int]]], elapsed: float, en
         # 滝の幕（上を向いていない水の面）
         side = ~top & np.isin(cols, list(river_slots)) & (centers[:, 2] > W.RIVER_Z + 1)
         for (x, y) in {(a, b) for a, b in zip(tx[side], ty[side])}:
-            key, k = layout[y][x]
+            key, k, base = entry(layout[y][x])
             if key != "waterfall":
                 continue
             m = side & (tx == x) & (ty == y)
             ax = _axis_x(k)
             along = world[m] @ ax
-            out[m] = waterfall_color(along, (centers[m, 2] - W.S) / T, waterfall_fall(elapsed))
+            out[m] = waterfall_color(along, (centers[m, 2] - W.S - base * W.S) / T, waterfall_fall(elapsed))
         return out
 
     return recolor
@@ -337,6 +338,18 @@ def preview_highland(out_dir: Path, n: int = 48, fps: float = 8.0) -> dict:
     return out
 
 
+def preview_levels(out_dir: Path, n: int = 48, fps: float = 8.0) -> dict:
+    """段 0〜3 の見本マップ（坂・段ごとの滝）の GIF。"""
+    import build_srpg_water_v2 as B
+    out_dir.mkdir(parents=True, exist_ok=True)
+    layout = B.levels_layout()
+    field = B.assemble(layout, B._new_tile)
+    save_gif(frames(field, layout, n, fps, 2.6), out_dir / "water_motion_levels_map.gif", fps)
+    out = {"map": motion_stats(field, layout, 16, fps)}
+    (out_dir / "water_motion_levels_stats.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=PROJECT_ROOT / "outputs" / "srpg_water_v2" / "previews" / "motion")
@@ -345,6 +358,7 @@ def main() -> None:
     args = ap.parse_args()
     print(json.dumps(preview(args.out, args.frames, args.fps), indent=2))
     print(json.dumps(preview_highland(args.out, args.frames, args.fps), indent=2))
+    print(json.dumps(preview_levels(args.out, args.frames, args.fps), indent=2))
 
 
 if __name__ == "__main__":

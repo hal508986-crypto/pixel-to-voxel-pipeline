@@ -51,11 +51,13 @@ HIGHLAND = ("tile_plateau_", "cliff_", "river_h1_", "river_waterfall_", "river_m
 
 
 class WaterTilesTest(unittest.TestCase):
-    """湖・湖岸・川（低い土地）の 48 枚。高台・崖・滝・河口は tests/test_highland_water_tiles.py。"""
+    """湖・湖岸・川（低い土地）の 48 枚。高台・崖・滝・河口は tests/test_highland_water_tiles.py、
+    坂・高い崖・段違いの崖・下埋めは tests/test_levels_ramps.py。"""
 
     @classmethod
     def setUpClass(cls):
-        cls.builders = {k: f for k, f in W.tile_builders().items() if not k.startswith(HIGHLAND)}
+        cls.builders = {k: f for k, f in W.tile_builders().items()
+                        if not k.startswith(HIGHLAND + ("ramp_", W.FILL_ASSET))}
         cls.tiles = {k: fn() for k, fn in cls.builders.items()}
         cls.grass = GRASS_BUILDERS["tile_grass_plain_v2"]({n: W.C[n] for n in W.GRASS_V2_COLORS})
 
