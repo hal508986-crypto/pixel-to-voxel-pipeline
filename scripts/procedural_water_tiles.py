@@ -435,9 +435,10 @@ def build_lake_shore_v2(kind: str, rotation: int = 0) -> np.ndarray:
     return g
 
 
-def build_lake_deep_v2() -> np.ndarray:
+def build_lake_deep_v2(rotation: int = 0) -> np.ndarray:
+    """深水。湖面はワールドの向きの模様なので、rotation の yaw で置いたときに隣と模様がつながる。"""
     g = np.zeros((T, T, HEIGHT), dtype=np.uint8)
-    surface = lake_surface(None, 0, LAKE_SEED)
+    surface = lake_surface(None, rotation, LAKE_SEED)
     for x in range(T):
         for y in range(T):
             _lake_column(g, x, y, 12.0)
@@ -464,8 +465,9 @@ def _lily(g, cx, cy, rad, notch, flower: str | None, seed):
         g[ix, iy, z + 2] = C["flower_pnk_dk"] if flower == "pink" else C["flower_wht_sh"]
 
 
-def build_lake_lily_v2() -> np.ndarray:
-    g = build_lake_deep_v2()
+def build_lake_lily_v2(rotation: int = 0) -> np.ndarray:
+    """睡蓮。飾りはローカル座標（yaw ごとに向きが変わる＝並べたときの変化）、湖面はワールドの向き。"""
+    g = build_lake_deep_v2(rotation)
     pads = ((7.5, 8.0, 3.6, 0.5, "white"), (15.5, 14.5, 3.0, 2.3, None), (10.0, 17.5, 2.2, 4.4, "pink"),
             (17.5, 6.5, 2.0, 1.2, None), (5.0, 15.0, 1.4, 3.0, None), (13.0, 9.5, 1.2, 5.5, None))
     for i, (cx, cy, rad, notch, fl) in enumerate(pads):
@@ -476,8 +478,8 @@ def build_lake_lily_v2() -> np.ndarray:
     return g
 
 
-def build_lake_reeds_v2() -> np.ndarray:
-    g = build_lake_deep_v2()
+def build_lake_reeds_v2(rotation: int = 0) -> np.ndarray:
+    g = build_lake_deep_v2(rotation)
     seed = 7491
     ground = np.full((T, T), LAKE_Z)
     for i, (x, y) in enumerate(((7, 8), (12, 6), (13, 12), (8, 14), (17, 9))):
@@ -543,11 +545,11 @@ def build_river_v2(kind: str, rotation: int = 0) -> np.ndarray:
 
 def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
     """書き出す全タイル（アセット ID → 生成関数）。"""
-    out: Dict[str, Callable[[], np.ndarray]] = {
-        "lake_water_deep_v2": build_lake_deep_v2,
-        "lake_water_lily_v2": build_lake_lily_v2,
-        "lake_water_reeds_v2": build_lake_reeds_v2,
-    }
+    # どのタイルも「置く yaw」ごとに 1 つ（_r<yaw>）。yaw どおりに置くと、陸の草と湖面の模様がワールドで揃う。
+    out: Dict[str, Callable[[], np.ndarray]] = {}
+    for name, fn in (("deep", build_lake_deep_v2), ("lily", build_lake_lily_v2), ("reeds", build_lake_reeds_v2)):
+        for r in ROTATIONS:
+            out[f"lake_water_{name}_v2_r{r}"] = (lambda f=fn, rr=r: f(rr))
     for kind in SHORE_SDF:
         for r in ROTATIONS:
             out[f"lake_water_shore_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_lake_shore_v2(k, rr))

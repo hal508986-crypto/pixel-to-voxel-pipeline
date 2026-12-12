@@ -98,7 +98,7 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
   .\.venv\Scripts\python.exe scripts\build_srpg_grass_v2.py
   .\.venv\Scripts\python.exe scripts\capture_grass_v2_wind.py   # 風（明暗帯）の実機撮影。初期版と左右比較
   ```
-- **水辺タイル v2（草原 v2 につながる湖・湖岸・川, 39 タイル）**: 水域の形と高さは初期版・E4 シェーダーと同一、陸は yaw ごとの回転違い（`_r0/_r90/_r180/_r270`）で草原 v2 と一致。浜・石の段・葦・ガマ・睡蓮・川の岩と泡。EnvFX water sidecar 付き。評価基準と比較は [docs/research/water-tiles-v2/README.md](docs/research/water-tiles-v2/README.md):
+- **水辺タイル v2（草原 v2 につながる湖・湖岸・川, 48 タイル）**: 水域の形と高さは初期版・E4 シェーダーと同一、全タイルが yaw ごとの版（`_r0/_r90/_r180/_r270`）を持ち、置く yaw の版を選ぶと草原 v2・湖面模様と一致。辺の種類（陸・湖・湖岸半分・川）が同じなら任意の組み合わせで継ぎ目なし。配置からタイルを選ぶのは `scripts/water_autotile.py`。浜・石の段・葦・ガマ・睡蓮・川の岩と泡。EnvFX water sidecar 付き。評価基準と比較は [docs/research/water-tiles-v2/README.md](docs/research/water-tiles-v2/README.md):
   ```powershell
   .\.venv\Scripts\python.exe scripts\build_srpg_water_v2.py                  # GLB・water 分割・sidecar（--preview-only で比較画像のみ）
   .\.venv\Scripts\python.exe scripts\water_motion_preview.py                 # 水面の動きの参照 GIF

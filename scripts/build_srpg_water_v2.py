@@ -31,9 +31,9 @@ from voxel_iso_preview import hstack, label, render_iso, vstack
 
 T, S = W.T, W.S
 OLD_FOR_NEW = {
-    "lake_water_deep_v2": "lake_water_deep",
-    "lake_water_lily_v2": "lake_water_lily",
-    "lake_water_reeds_v2": "lake_water_reeds",
+    "lake_water_deep_v2_r0": "lake_water_deep",
+    "lake_water_lily_v2_r0": "lake_water_lily",
+    "lake_water_reeds_v2_r0": "lake_water_reeds",
     **{f"lake_water_shore_{k}_v2_r0": f"lake_water_shore_{k}" for k in W.SHORE_SDF},
     **{f"river_{k}_v2_r0": f"river_{k}" for k in W.RIVER_EDGES},
 }
@@ -84,36 +84,8 @@ def old_tiles() -> Tuple[Dict[str, np.ndarray], Dict[int, Tuple[int, int, int]]]
 # マップ例（草原の中の湖と川）
 # ---------------------------------------------------------------------------
 MAP_W, MAP_H = 8, 7
-# yaw +90: N→W, W→S, S→E, E→N（build_srpg_lakeside_20x20.py の規約）
-_EDGE_ROT = {"N": "W", "W": "S", "S": "E", "E": "N"}
-
-
-def rot_corners(c: Tuple[int, int, int, int], k: int) -> Tuple[int, int, int, int]:
-    nw, ne, se, sw = c
-    for _ in range(k % 4):
-        nw, ne, se, sw = ne, se, sw, nw
-    return (nw, ne, se, sw)
-
-
-SHORE_BASE = {"straight": (1, 1, 0, 0), "inner": (1, 1, 0, 1), "outer": (1, 0, 0, 0), "saddle": (1, 0, 1, 0)}
-
-
-def pick_shore(corners) -> Tuple[str, int]:
-    for kind, base in SHORE_BASE.items():
-        for k in range(4):
-            if rot_corners(base, k) == corners:
-                return kind, k
-    raise ValueError(corners)
-
-
-def pick_river(edges: set) -> Tuple[str, int]:
-    for kind, base in W.RIVER_EDGES.items():
-        cur = set(base)
-        for k in range(4):
-            if cur == edges:
-                return kind, k
-            cur = {_EDGE_ROT[e] for e in cur}
-    raise ValueError(edges)
+# 辺の種類とタイル選び（rot_corners / pick_shore / pick_river / SHORE_BASE）は water_autotile にある
+from water_autotile import SHORE_BASE, asset_id, check, edge_table, random_layout, pick_river, pick_shore, resolve, rot_corners  # noqa: E402
 
 
 RIVER_PATH = {   # (tx, ty) → ワールドで開いている辺。北端から南へ、T 字で西の湧き口と合流、曲がって東端へ
@@ -165,11 +137,11 @@ def _new_tile(key: str, k: int) -> np.ndarray:
                 "flowers": "tile_grass_flowers_v2"}[sub]
         return GRASS_BUILDERS[name](idx)
     if kind == "deep":
-        return W.build_lake_deep_v2()
+        return W.build_lake_deep_v2(k * 90)
     if kind == "lily":
-        return W.build_lake_lily_v2()
+        return W.build_lake_lily_v2(k * 90)
     if kind == "reeds":
-        return W.build_lake_reeds_v2()
+        return W.build_lake_reeds_v2(k * 90)
     if kind == "shore":
         return W.build_lake_shore_v2(sub, k * 90)
     return W.build_river_v2(sub, k * 90)
@@ -306,7 +278,7 @@ def comparison(out_dir: Path) -> dict:
     vstack([label(old_img, "initial: grass + lakeside shore + river (same layout)"),
             label(new_img, "new: grass v2 + water v2 (rotation variants keep grass aligned)")]).save(out_dir / "compare_map.png")
     new_img.save(out_dir / "map_v2.png")
-    for k in ("lake_water_shore_inner_v2_r0", "lake_water_lily_v2", "river_corner_v2_r0", "river_end_v2_r0",
+    for k in ("lake_water_shore_inner_v2_r0", "lake_water_lily_v2_r0", "river_corner_v2_r0", "river_end_v2_r0",
               "lake_water_shore_straight_v2_r0", "river_t_junction_v2_r0"):
         render_iso(new[k] if k in new else builders[k](), NEW_PAL, 14).save(out_dir / f"{k.replace('_r0', '')}_closeup.png")
     # 回転違い（同じ岸の形・違う草）
@@ -319,10 +291,60 @@ def comparison(out_dir: Path) -> dict:
         "map_seam_ratio": {"initial": round(seam_ratio(old_map, old_pal), 3),
                            "new": round(seam_ratio(new_map, NEW_PAL), 3)},
         "deep_tile_self_seam": {"initial": round(_self_seam(old["lake_water_deep"], old_pal, W.LAKE_Z), 3),
-                                "new": round(_self_seam(new["lake_water_deep_v2"], NEW_PAL, W.LAKE_Z), 3)},
+                                "new": round(_self_seam(new["lake_water_deep_v2_r0"], NEW_PAL, W.LAKE_Z), 3)},
     }
+    report["reuse"] = reuse_previews(out_dir)
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (out_dir / "water_v2_edges.json").write_text(json.dumps(edge_table(), indent=2, ensure_ascii=False), encoding="utf-8")
     return report
+
+
+def seam_all(field: np.ndarray, pal) -> float:
+    """seam_ratio の水面込み版: 上面の輝度の、マス境界をまたぐ差 ÷ マス内の差。"""
+    col, _ = top_surface(field[:, :, :S])
+    lut = np.zeros(256)
+    for i, c in pal.items():
+        lut[i] = luminance(c)
+    lum = lut[col]
+    r = []
+    for ax in (0, 1):
+        d = np.abs(np.diff(lum, axis=ax))
+        m = np.zeros_like(d, bool)
+        if ax == 0:
+            m[T - 1::T, :] = True
+        else:
+            m[:, T - 1::T] = True
+        r.append(d[m].mean() / d[~m].mean())
+    return float(np.mean(r))
+
+
+def reuse_previews(out_dir: Path) -> dict:
+    """今回の配置以外で使ったとき: ランダムな湖岸・川網、湖の内側の yaw を散らした並び。"""
+    imgs, seams = [], {}
+    for seed, water, river_p in ((0, 0.45, 0.45), (2, 0.35, 0.5), (101, 0.0, 0.6)):
+        layout = random_layout(8, 6, seed, water, river_p)
+        assert not check(layout)
+        field = assemble(layout, _new_tile)
+        seams[f"seed{seed}"] = round(seam_all(field, NEW_PAL), 3)
+        imgs.append(label(render_iso(field, NEW_PAL, 2.6),
+                          f"random layout seed {seed} (water {water}, river {river_p}): seam {seams[f'seed{seed}']}"))
+    vstack(imgs).save(out_dir / "reuse_random_layouts.png")
+    # 湖の内側を yaw バラバラに置く: 旧（yaw 0 用の 1 枚を回す）と、yaw ごとの版を選ぶ（_r<yaw>）
+    yaws = [[0, 1, 0, 3], [2, 3, 1, 0], [1, 0, 2, 2]]
+    kinds = [["deep", "deep", "lily", "deep"], ["reeds", "deep", "deep", "lily"], ["deep", "lily", "deep", "reeds"]]
+    rotated = assemble([[(kinds[y][x], 0) for x in range(4)] for y in range(3)], _new_tile)
+    rotated_bad = np.zeros_like(rotated)
+    for y in range(3):
+        for x in range(4):
+            tile = rotated[x * T:(x + 1) * T, y * T:(y + 1) * T]
+            rotated_bad[x * T:(x + 1) * T, y * T:(y + 1) * T] = np.rot90(tile, yaws[y][x], axes=(0, 1))
+    variants = assemble([[(kinds[y][x], yaws[y][x]) for x in range(4)] for y in range(3)], _new_tile)
+    seams["lake_fill_rotated_r0_tile"] = round(seam_all(rotated_bad, NEW_PAL), 3)
+    seams["lake_fill_yaw_variants"] = round(seam_all(variants, NEW_PAL), 3)
+    hstack([label(render_iso(rotated_bad, NEW_PAL, 4), f"yaw 0 tile rotated: seam {seams['lake_fill_rotated_r0_tile']}"),
+            label(render_iso(variants, NEW_PAL, 4), f"_r<yaw> variants: seam {seams['lake_fill_yaw_variants']}")]
+           ).save(out_dir / "reuse_lake_fill_yaw.png")
+    return seams
 
 
 def _self_seam(g: np.ndarray, pal, z: int) -> float:
@@ -341,13 +363,14 @@ def build_glbs(out_dir: Path) -> list:
     from srpg_terrain_builder import export_static_voxel_glb
     pal = list(W.PALETTE) + [(0, 0, 0)] * (255 - len(W.PALETTE))
     items = []
+    edges = edge_table()
     for aid, fn in W.tile_builders().items():
         g = fn()
         deep = export_static_voxel_glb(g, pal, out_dir / "vox" / f"{aid}.vox", out_dir / "glb" / f"{aid}.glb",
                                        tile_vox=T, top_z_vox=float(S), center_vox_xy=(T / 2, T / 2), ao_strength=0.24)
         shape = W.water_shape_of(aid)
         item = {"id": aid, "category": "water", "glb": f"glb/{aid}.glb", "water_shape": shape,
-                "replaces": OLD_FOR_NEW.get(aid), **GAMEPLAY,
+                "replaces": OLD_FOR_NEW.get(aid), **edges[aid], **GAMEPLAY,
                 **{k: deep[k] for k in ("triangles", "vertices", "glb_bytes", "khronos_errors", "khronos_warnings")}}
         if shape:
             item["envfx_glb"] = f"envfx/{aid}.glb"
@@ -357,7 +380,8 @@ def build_glbs(out_dir: Path) -> list:
         print(f"  {aid:36s} tris={deep['triangles']:5d} Khronos={deep['khronos_errors']}e/{deep['khronos_warnings']}w"
               f" envfx={shape}")
     (out_dir / "water_v2_manifest.json").write_text(
-        json.dumps({"tile_vox": T, "step_vox": S, "rotation_note": "_r{deg} は yaw deg で置く前提", "assets": items},
+        json.dumps({"tile_vox": T, "step_vox": S, "rotation_note": "_r{deg} は yaw deg で置く前提。sides が同じ種類の辺どうしを隣り合わせる（water_autotile.py）",
+                    "assets": items},
                    indent=2), encoding="utf-8")
     return items
 

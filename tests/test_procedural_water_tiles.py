@@ -176,7 +176,7 @@ class WaterTilesTest(unittest.TestCase):
 
     # --- 焼き込みの水面 ---------------------------------------------------
     def test_baked_water_means_follow_the_shader_means(self):
-        for k in ("lake_water_deep_v2", "lake_water_lily_v2", "lake_water_reeds_v2"):
+        for k in ("lake_water_deep_v2_r0", "lake_water_lily_v2_r0", "lake_water_reeds_v2_r0"):
             m = B.tile_metrics(self.tiles[k], PAL, True)
             self.assertLessEqual(m["water_mean_dE_to_shader_mean"], 4.0, (k, m))
         for kind in ("straight", "corner", "t_junction", "cross"):
@@ -187,7 +187,7 @@ class WaterTilesTest(unittest.TestCase):
         np.testing.assert_allclose(shares, W.LAKE_SHARES, atol=0.005)
 
     def test_deep_lake_tiles_without_seams(self):
-        self.assertLessEqual(B._self_seam(self.tiles["lake_water_deep_v2"], PAL, W.LAKE_Z), 1.0)
+        self.assertLessEqual(B._self_seam(self.tiles["lake_water_deep_v2_r0"], PAL, W.LAKE_Z), 1.0)
         # 24 周期: 右端の次は左端
         self.assertTrue((W.pnoise(np.arange(48), 0, 8, 3, 1)[:24] == W.pnoise(np.arange(48), 0, 8, 3, 1)[24:]).all())
 
@@ -200,8 +200,8 @@ class WaterTilesTest(unittest.TestCase):
             self.assertFalse(np.isin(g[ring], decor).any(), k)
 
     def test_lily_and_reed_tiles_are_rich(self):
-        lily = self.tiles["lake_water_lily_v2"]
-        reeds = self.tiles["lake_water_reeds_v2"]
+        lily = self.tiles["lake_water_lily_v2_r0"]
+        reeds = self.tiles["lake_water_reeds_v2_r0"]
         self.assertGreaterEqual(int(np.isin(lily, [W.C[n] for n in ("lily_dk", "lily_mid", "lily_hi")]).sum()), 60)
         self.assertTrue(np.isin(lily, [W.C["flower_pnk"], W.C["flower_wht"]]).any())
         self.assertGreaterEqual(int((reeds[:, :, W.LAKE_Z + 1:] == W.C["cattail"]).sum()), 3)
@@ -225,12 +225,12 @@ class WaterTilesTest(unittest.TestCase):
         self.assertFalse(any("water" in n for n in non_water))
 
     def test_envfx_shapes(self):
-        self.assertEqual(W.water_shape_of("lake_water_lily_v2"), "lake_water_deep")
+        self.assertEqual(W.water_shape_of("lake_water_lily_v2_r90"), "lake_water_deep")
         self.assertEqual(W.water_shape_of("lake_water_shore_inner_v2_r90"), "lake_water_shore_inner")
         self.assertIsNone(W.water_shape_of("lake_water_shore_outer_v2_r0"))
         self.assertIsNone(W.water_shape_of("lake_water_shore_saddle_v2_r270"))
         self.assertEqual(W.water_shape_of("river_t_junction_v2_r180"), "river_t_junction")
-        self.assertEqual(len(self.builders), 3 + 4 * 4 + 5 * 4)
+        self.assertEqual(len(self.builders), 3 * 4 + 4 * 4 + 5 * 4)
 
     def test_classify_water_faces(self):
         g = self.tiles["river_straight_v2_r0"]
