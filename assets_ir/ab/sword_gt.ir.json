@@ -1,0 +1,41 @@
+{
+  "ir_version": "1.1",
+  "asset_id": "sword_gt",
+  "description": "A/B 対象: scripts/generate_ground_truth.build_sword(64) 相当の宣言的記述（刃長・刃幅・鍔幅をパラメータ化）",
+  "space": {"density_tier": 48, "grid_shape": [64, 80, 64], "grounding": "y0"},
+  "params": {
+    "blade_len": {"type": "number", "default": 40.32, "min": 20, "max": 56, "explorable": true},
+    "blade_w": {"type": "number", "default": 6.08, "min": 3, "max": 10, "explorable": true},
+    "guard_w": {"type": "number", "default": 33.28, "min": 20, "max": 48, "explorable": true},
+    "grip_len": {"type": "number", "default": 10.24, "min": 6, "max": 16, "explorable": true},
+    "blade_thick": {"type": "number", "default": 2.0, "min": 1, "max": 6, "explorable": true}
+  },
+  "anchors": {
+    "guard": [0, "4.48 + 2.56 + grip_len + 3.84 / 2", 0]
+  },
+  "rig": {"default_bone": "Weapon_R", "bones": ["Weapon_R"], "sockets": {"grip": [0, "anchors.guard.y - 5", 0]}},
+  "palette": {
+    "steel_edge": {"hex": "#D6E0EC"}, "steel_mid": {"hex": "#92A2B6"}, "gold": {"hex": "#E8BC38"},
+    "dark_gold": {"hex": "#A87A20"}, "leather": {"hex": "#6E3824"}, "ruby": {"hex": "#C42A3A"}
+  },
+  "nodes": [
+    {"id": "pommel", "kind": "primitive", "shape": "ellipsoid", "radii": [4.8, 3.84, 3.52], "material": "gold",
+     "transform": {"translate": [0, 4.48, 0]}},
+    {"id": "ruby", "kind": "primitive", "shape": "ellipsoid", "radii": [2.24, 3.968, 2.24], "material": "ruby",
+     "transform": {"translate": [0, 4.48, 0]}, "order": 1},
+    {"id": "grip", "kind": "primitive", "shape": "box", "size": [6.4, "grip_len", 5.12], "material": "leather",
+     "transform": {"translate": [0, "7.04 + grip_len / 2", 0]}, "order": 2},
+    {"id": "guard", "kind": "primitive", "shape": "box", "size": ["guard_w", 3.84, 8.96], "material": "gold",
+     "transform": {"translate": [0, "anchors.guard.y", 0]}, "order": 3},
+    {"id": "guard_tip", "kind": "primitive", "shape": "box", "size": [3.2, 4.48, 7.68], "material": "dark_gold",
+     "transform": {"translate": ["guard_w / 2 - 0.32", "anchors.guard.y + 1.6", 0]},
+     "modifiers": [{"type": "mirror", "axes": ["x"]}], "order": 4},
+    {"id": "blade", "kind": "primitive", "shape": "extrude", "axis": "z", "depth": "blade_thick", "material": "steel_edge",
+     "polygon_2d": [["-blade_w", "anchors.guard.y + 1.92"], ["blade_w", "anchors.guard.y + 1.92"],
+                    ["blade_w * 0.842", "anchors.guard.y + 1.92 + blade_len * 0.714"],
+                    [0, "anchors.guard.y + 1.92 + blade_len"],
+                    ["-blade_w * 0.842", "anchors.guard.y + 1.92 + blade_len * 0.714"]], "order": 5},
+    {"id": "fuller", "kind": "primitive", "shape": "box", "size": [4.48, "blade_len * 0.75", 20], "material": "steel_mid",
+     "transform": {"translate": [0, "anchors.guard.y + 1.92 + blade_len * 0.375", 0]}, "paint_only": true, "order": 6}
+  ]
+}

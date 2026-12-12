@@ -1,0 +1,304 @@
+{
+ "ir_version": "1.1",
+ "asset_id": "slime_blue_body",
+ "description": "A/B 対象: procedural_slime.build_slime の形状（sweep+ブロブ）。hybrid は顔のドット絵を汎用 front_decal op で追加。ゲルの陰影バンド・コア・気泡・反射は未再現。",
+ "seed": 0,
+ "space": {
+  "density_tier": 48,
+  "grid_shape": [
+   48,
+   48,
+   48
+  ],
+  "grounding": "y0"
+ },
+ "palette": {
+  "gel_deep": {
+   "hex": "#12316A"
+  },
+  "gel_shadow": {
+   "hex": "#144F9B"
+  },
+  "gel_blue": {
+   "hex": "#1773CC"
+  },
+  "gel_clear": {
+   "hex": "#229BDF"
+  },
+  "gel_cyan": {
+   "hex": "#44C4ED"
+  },
+  "gel_light": {
+   "hex": "#7FE2F8"
+  },
+  "gel_glint": {
+   "hex": "#DEFEFF"
+  },
+  "core_deep": {
+   "hex": "#1B89C4"
+  },
+  "core_light": {
+   "hex": "#59DCE7"
+  },
+  "core_spark": {
+   "hex": "#A5FAF1"
+  },
+  "bubble_dark": {
+   "hex": "#2694D4"
+  },
+  "bubble_rim": {
+   "hex": "#7EE9F8"
+  },
+  "eye_socket": {
+   "hex": "#174683"
+  },
+  "eye_shade": {
+   "hex": "#82C5DA"
+  },
+  "eye_white": {
+   "hex": "#E7FCFF"
+  },
+  "eye_iris": {
+   "hex": "#2B7599"
+  },
+  "eye_pupil": {
+   "hex": "#131D3F"
+  },
+  "eye_glint": {
+   "hex": "#FAFFF3"
+  },
+  "lip": {
+   "hex": "#2480C0"
+  },
+  "mouth": {
+   "hex": "#1B1D46"
+  },
+  "mouth_inner": {
+   "hex": "#3E356F"
+  },
+  "tongue": {
+   "hex": "#AE67A8"
+  }
+ },
+ "nodes": [
+  {
+   "id": "body",
+   "kind": "primitive",
+   "shape": "sweep",
+   "path_3d": [
+    {
+     "pos": [
+      -0.3,
+      0,
+      -0.112
+     ],
+     "radius": 16.8
+    },
+    {
+     "pos": [
+      -0.3,
+      3,
+      -0.146
+     ],
+     "radius": 19.6
+    },
+    {
+     "pos": [
+      -0.3,
+      7,
+      -0.191
+     ],
+     "radius": 19.1
+    },
+    {
+     "pos": [
+      -0.3,
+      12,
+      -0.247
+     ],
+     "radius": 18.2
+    },
+    {
+     "pos": [
+      -0.15,
+      18,
+      -0.315
+     ],
+     "radius": 16.9
+    },
+    {
+     "pos": [
+      -0.1,
+      20,
+      -0.337
+     ],
+     "radius": 16.267
+    },
+    {
+     "pos": [
+      0.0,
+      24,
+      -0.861
+     ],
+     "radius": 15.0
+    },
+    {
+     "pos": [
+      0.444,
+      28,
+      -1.386
+     ],
+     "radius": 12.7
+    },
+    {
+     "pos": [
+      0.778,
+      31,
+      -1.779
+     ],
+     "radius": 9.1
+    },
+    {
+     "pos": [
+      0.889,
+      32,
+      -1.91
+     ],
+     "radius": 7.4
+    },
+    {
+     "pos": [
+      1.0,
+      33,
+      -1.789
+     ],
+     "radius": 5.7
+    },
+    {
+     "pos": [
+      2.2,
+      35,
+      -1.548
+     ],
+     "radius": 4.4
+    },
+    {
+     "pos": [
+      2.8,
+      36,
+      -1.427
+     ],
+     "radius": 4.55
+    },
+    {
+     "pos": [
+      3.743,
+      37,
+      -1.306
+     ],
+     "radius": 4.7
+    },
+    {
+     "pos": [
+      5.63,
+      39,
+      -1.064
+     ],
+     "radius": 3.7
+    },
+    {
+     "pos": [
+      7.8,
+      41.3,
+      -0.787
+     ],
+     "radius": 0.0
+    }
+   ],
+   "material": "gel_blue",
+   "transform": {
+    "scale": [
+     1,
+     1,
+     0.89
+    ]
+   }
+  },
+  {
+   "id": "blob0",
+   "kind": "primitive",
+   "shape": "ellipsoid",
+   "radii": [
+    7.1,
+    4.5,
+    5.8
+   ],
+   "material": "gel_blue",
+   "transform": {
+    "translate": [
+     -13.2,
+     2.8,
+     10.0
+    ]
+   },
+   "order": 1
+  },
+  {
+   "id": "blob1",
+   "kind": "primitive",
+   "shape": "ellipsoid",
+   "radii": [
+    6.4,
+    4.0,
+    6.0
+   ],
+   "material": "gel_blue",
+   "transform": {
+    "translate": [
+     11.5,
+     2.2,
+     10.8
+    ]
+   },
+   "order": 2
+  },
+  {
+   "id": "blob2",
+   "kind": "primitive",
+   "shape": "ellipsoid",
+   "radii": [
+    6.8,
+    5.2,
+    6.3
+   ],
+   "material": "gel_blue",
+   "transform": {
+    "translate": [
+     13.0,
+     3.1,
+     -6.4
+    ]
+   },
+   "order": 3
+  },
+  {
+   "id": "blob3",
+   "kind": "primitive",
+   "shape": "ellipsoid",
+   "radii": [
+    7.6,
+    4.2,
+    6.0
+   ],
+   "material": "gel_blue",
+   "transform": {
+    "translate": [
+     -6.6,
+     2.7,
+     -11.5
+    ]
+   },
+   "order": 4
+  }
+ ]
+}

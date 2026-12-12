@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Mapping, Optional, Tuple
 
-from . import backend_cpp
+from . import backend_cpp, custom_ops  # noqa: F401 - custom_op 登録のため
 from .backend_numpy import CompiledVoxels, compile_ir_numpy
 
 

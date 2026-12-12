@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .api import compile_ir
+from .api import compile_ir  # custom_ops を登録する
 from .backend_numpy import occupancy_sha256, validate_ir
 
 
