@@ -24,7 +24,18 @@ def main(argv=None) -> int:
     c.add_argument("--batch-size", type=int, default=15)
     c.add_argument("--floor", type=float, default=0.20)
     c.add_argument("--out", required=True)
+    x = sub.add_parser("export", help="Archive の Elite をレシピから再生成し、既存経路で GLB 出力＋Khronos 検証")
+    x.add_argument("--category", required=True, choices=sorted(CATEGORIES))
+    x.add_argument("--archive", required=True)
+    x.add_argument("--out", required=True)
+    x.add_argument("--limit", type=int, default=None)
     a = ap.parse_args(argv)
+    if a.cmd == "export":
+        from .export import export_archive
+        gen, _, _ = build(a.category)
+        m = export_archive(Path(a.archive), gen(), Path(a.out), a.limit)
+        print(f"exported={m['exported']} all_gates_passed={m['all_gates_passed']}")
+        return 0 if m["all_gates_passed"] else 2
 
     gen, ext, ev = build(a.category)
     seeds = [int(s) for s in a.seeds.split(",")]
