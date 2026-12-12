@@ -47,10 +47,15 @@ def local_p():
     return np.stack([(X + 0.5) / T - 0.5, 0.5 - (Y + 0.5) / T], axis=-1)
 
 
+HIGHLAND = ("tile_plateau_", "cliff_", "river_h1_", "river_waterfall_", "river_mouth_")
+
+
 class WaterTilesTest(unittest.TestCase):
+    """湖・湖岸・川（低い土地）の 48 枚。高台・崖・滝・河口は tests/test_highland_water_tiles.py。"""
+
     @classmethod
     def setUpClass(cls):
-        cls.builders = W.tile_builders()
+        cls.builders = {k: f for k, f in W.tile_builders().items() if not k.startswith(HIGHLAND)}
         cls.tiles = {k: fn() for k, fn in cls.builders.items()}
         cls.grass = GRASS_BUILDERS["tile_grass_plain_v2"]({n: W.C[n] for n in W.GRASS_V2_COLORS})
 

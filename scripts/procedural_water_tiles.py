@@ -283,8 +283,9 @@ def _bank_width(seed: int, lo: float, hi: float, edge_value: float) -> np.ndarra
 
 
 def _carve_bank(g: np.ndarray, dist: np.ndarray, width: np.ndarray, base_z: int, steps: int,
-                seed: int, beach: bool) -> np.ndarray:
-    """陸側（dist > 0）の岸を段々に削る。base_z は水面のすぐ上の段。戻り値は各列の最上段 z。"""
+                seed: int, beach: bool, only_lower: bool = False) -> np.ndarray:
+    """陸側（dist > 0）の岸を段々に削る。base_z は水面のすぐ上の段。戻り値は各列の最上段 z。
+    only_lower: すでにもっと低く削られている列（別の岸で削った所）は触らない。"""
     X, Y = _xy()
     lock = edge_lock()
     top = np.full((T, T), S - 1, dtype=int)
@@ -297,6 +298,8 @@ def _carve_bank(g: np.ndarray, dist: np.ndarray, width: np.ndarray, base_z: int,
             if dist[x, y] <= 0 or top[x, y] >= S - 1:
                 continue
             z0 = top[x, y]
+            if only_lower and g[x, y, z0] == 0:
+                continue
             g[x, y, z0 + 1:] = 0
             h = speck[x, y]
             if z0 == base_z:          # 水際の段: 濡れた砂・泥・小石
@@ -543,6 +546,260 @@ def build_river_v2(kind: str, rotation: int = 0) -> np.ndarray:
     return g
 
 
+# ---------------------------------------------------------------------------
+# 高台（h1）・崖・高台の川（源流）・滝・河口
+# ---------------------------------------------------------------------------
+# 高さの約束は srpg_terrain_builder と同じ: 1 段 = S vox（0.5 m）。高台の歩行面は z = 2S の面、
+# 高台の川面は z = RIVER_Z + S（上面 Y = +0.375 m）。高台ものの配列は HEIGHT_H の高さ。
+HIGH_Z = 2 * S - 1          # 高台の地面の最上段
+RIVER_H_Z = RIVER_Z + S     # 高台の川面のボクセル（z = 20）
+HEIGHT_H = HEIGHT + S
+CLIFF_KINDS = tuple(SHORE_SDF)          # 角の 1 = 高台。形は湖岸と同じ 4 種（直線・入隅・出隅・鞍）
+GRASS_VARIANTS = {"a": "tile_grass_plain_v2", "b": "tile_grass_plain_v2b", "c": "tile_grass_plain_v2c",
+                  "flowers": "tile_grass_flowers_v2"}
+ROCK_SEED = 8101
+
+
+def _pad(g: np.ndarray, h: int = HEIGHT_H) -> np.ndarray:
+    out = np.zeros((T, T, h), dtype=np.uint8)
+    out[:, :, :min(h, g.shape[2])] = g[:, :, :h]
+    return out
+
+
+def _grass_world(variant: str = "a") -> np.ndarray:
+    from procedural_grass_tiles import TILE_BUILDERS as GB
+    return GB[GRASS_VARIANTS[variant]]({n: C[n] for n in GRASS_V2_COLORS})
+
+
+def _soil_block(rotation: int) -> np.ndarray:
+    """高台の下に敷く土（草原 v2 の土の層。上の草の段は土に置き換える）。高さ S。"""
+    g = _unrot(_grass_world(), rotation)[:, :, :S].copy()
+    greens = [C[n] for n in GRASS_V2_COLORS if n.startswith(("grass_", "meadow_"))]
+    return np.where(np.isin(g, greens), C["dirt_mid"], g).astype(np.uint8)
+
+
+def _raise(tile: np.ndarray, rotation: int) -> np.ndarray:
+    """h0 のタイルを 1 段（S vox）持ち上げ、下に土を敷く。上の模様はそのまま（ワールドの向き）。"""
+    out = np.zeros((T, T, HEIGHT_H), dtype=np.uint8)
+    out[:, :, :S] = _soil_block(rotation)
+    h = min(tile.shape[2], HEIGHT_H - S)
+    out[:, :, S:S + h] = tile[:, :, :h]
+    return out
+
+
+def build_plateau_v2(variant: str = "a") -> np.ndarray:
+    """高台の草原。草原 v2 をそのまま 1 段上げたもの（yaw 0 で置く。隣の高台と草の模様がつながる）。"""
+    return _raise(_grass_world(variant), 0)
+
+
+def rock_face_world() -> np.ndarray:
+    """崖の岩肌（ワールドの向き、24 周期）。z ごとの地層＋うねり＋斑。HEIGHT_H の高さ。"""
+    X, Y = _xy()
+    out = np.zeros((T, T, HEIGHT_H), dtype=np.uint8)
+    warp = 2.4 * (pnoise(X, Y, 6, 6, ROCK_SEED) - 0.5) + 1.2 * (pnoise(X, Y, 3, 3, ROCK_SEED + 1) - 0.5)
+    strata = ("stone_dk", "stone_mid", "stone_dk", "dirt_dk", "stone_mid", "stone_deep")
+    for z in range(HEIGHT_H):
+        band = np.floor((z + warp) / 2.5).astype(int) % len(strata)
+        lut = np.array([C[n] for n in strata], dtype=np.uint8)
+        layer = lut[band]
+        speck = _hash(X, Y, 200 + z, ROCK_SEED)
+        layer = np.where(speck > 0.86, C["stone_hi"], np.where(speck < 0.08, C["stone_deep"], layer))
+        out[:, :, z] = layer
+    return out
+
+
+def cliff_distance(kind: str) -> np.ndarray:
+    """高台側を正とする崖線までの距離（vox）。湖岸と同じ形・同じうねり（外周では決まった形）。"""
+    return shore_distance(kind)
+
+
+def _face_rock(g: np.ndarray, high: np.ndarray, rotation: int, depth: int = 2) -> None:
+    """高台の列のうち、低い側に面した崖の肌（最上段の草と垂れ草の下）を岩肌にする。"""
+    low = ~high
+    near = np.zeros_like(high)
+    cur = low.copy()
+    for _ in range(depth):
+        grow = cur.copy()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sh = np.zeros_like(cur)
+            xs = slice(max(dx, 0), T + min(dx, 0))
+            xd = slice(max(-dx, 0), T + min(-dx, 0))
+            ys = slice(max(dy, 0), T + min(dy, 0))
+            yd = slice(max(-dy, 0), T + min(-dy, 0))
+            sh[xd, yd] = cur[xs, ys]
+            grow |= sh
+        cur = grow
+    near = cur & high
+    rock = _unrot(rock_face_world(), rotation)
+    zs = slice(S - 1, HIGH_Z - 2)      # 草の段と垂れ草（上 2 段）は残す
+    face = g[:, :, zs] > 0
+    g[:, :, zs] = np.where(near[..., None] & face, rock[:, :, zs], g[:, :, zs])
+
+
+def build_cliff_v2(kind: str, rotation: int = 0) -> np.ndarray:
+    """h0 と h1 の境の崖。角の 1 が高台（湖岸と同じマーチングスクエア）。高い側も低い側も草原 v2 のまま。"""
+    seed = {"straight": 8201, "inner": 8211, "outer": 8221, "saddle": 8231}[kind]
+    d = cliff_distance(kind)
+    high = d > 0
+    g = _pad(_land_base(rotation))
+    up = _raise(_unrot(_grass_world(), rotation), rotation)
+    g[high] = up[high]
+    _face_rock(g, high, rotation)
+    lock = edge_lock()
+    X, Y = _xy()
+    free = lock == 0
+    # 崖のへりの崩れ（内側だけ）: 1〜2 段欠けて苔の段
+    h = _hash(X, Y, 81, seed)
+    notch = free & high & (d < 1.5) & (pnoise(X, Y, 4, 4, seed) > 0.62)
+    for x, y in zip(*np.nonzero(notch)):
+        drop = 1 + int(h[x, y] > 0.6)
+        g[x, y, HIGH_Z - drop + 1:] = 0
+        g[x, y, HIGH_Z - drop] = C["moss"] if h[x, y] > 0.3 else C["stone_mid"]
+    # 崖の肌の苔の筋
+    moss = free & high & (d < 2.0) & (pnoise(X, Y, 3, 6, seed + 3) > 0.7)
+    for x, y in zip(*np.nonzero(moss)):
+        for z in range(S + 2, HIGH_Z - 2):
+            if g[x, y, z] and _hash(x, y, z, seed + 4) > 0.45:
+                g[x, y, z] = C["moss"]
+    # 崖下の崩れ石（内側だけ、低い側の 2 vox）
+    ground = np.where(high, HIGH_Z, S - 1)
+    for cx in range(4):
+        for cy in range(4):
+            x = cx * 6 + 1 + int(_hash(cx, cy, 82, seed) * 4)
+            y = cy * 6 + 1 + int(_hash(cx, cy, 83, seed) * 4)
+            if not free[x, y] or high[x, y] or d[x, y] < -2.5 or _hash(cx, cy, 84, seed) > 0.75:
+                continue
+            g[x, y, S:S + 3] = 0
+            _boulder(g, x + 0.5, y + 0.5, ground, 1.5, 1.2, 2, seed + cx * 3 + cy)
+    return g
+
+
+def build_river_h1_v2(kind: str, rotation: int = 0) -> np.ndarray:
+    """高台の川（川 v2 を 1 段上げたもの）。end は高台の源流（湧き口）。"""
+    g = _raise(build_river_v2(kind, rotation), rotation)
+    if kind == "end":
+        # 源流: 湧き口のまわりの泡と、苔むした石組み
+        sd = river_sd(RIVER_EDGES[kind])
+        X, Y = _xy()
+        r = np.hypot(X + 0.5 - 12, Y + 0.5 - 12)
+        spring = (sd < 0) & (r < 4.0) & (g[:, :, RIVER_H_Z + 1] == 0)
+        bub = _hash(X, Y, 71, 6299)
+        g[:, :, RIVER_H_Z] = np.where(spring & (bub > 0.55), C["wat_foam"],
+                                      np.where(spring & (bub > 0.3), C["wat_light"], g[:, :, RIVER_H_Z]))
+        for x, y in zip(*np.nonzero((sd > 0) & (sd * 12 < 2.5) & (Y > 12) & (edge_distance() > EDGE_KEEP + 1))):
+            top_z = int(np.nonzero(g[x, y])[0].max())
+            if top_z < HIGH_Z + 2 and _hash(x, y, 72, 6299) > 0.72:
+                g[x, y, top_z] = C["moss"]
+    return g
+
+
+WATERFALL_SEED = 8601
+CURTAIN_Y = (10, 11)        # 滝の幕（崖線 y = 12 のすぐ南の 2 列）
+
+
+def build_waterfall_v2(rotation: int = 0) -> np.ndarray:
+    """滝: 北の辺が高台の川、南の辺が低い川。崖線は y = 12（東西の辺は崖の直線と同じ）。
+
+    EnvFX の waterfall_surface（幕）は「川の水色で、水面（z = 8 / 20）以外」の面。カーテンの色は
+    voxel_lit.fs の waterfallColor と同じ考え方（縦の筋、上下 1 vox が白）。"""
+    X, Y = _xy()
+    d = Y + 0.5 - 12.0           # 滝のタイルは崖線をまっすぐにする（外周では崖の直線と同じ）
+    high = d > 0
+    up = _raise(build_river_v2("straight", rotation), rotation)
+    low = _pad(build_river_v2("straight", rotation))
+    g = np.where(high[..., None], up, low)
+    _face_rock(g, high, rotation)
+    channel = river_sd(RIVER_EDGES["straight"]) < 0
+    # 幕
+    hx = _hash(X, Y * 0, 91, WATERFALL_SEED)
+    for x, y in zip(*np.nonzero(channel & np.isin(Y, CURTAIN_Y))):
+        front = y == CURTAIN_Y[0]
+        for z in range(RIVER_Z + 1, RIVER_H_Z + 1):
+            if z == RIVER_H_Z or z == RIVER_Z + 1:
+                col = C["wat_foam"]
+            else:
+                streak = (hx[x, 0] + 0.07 * z) % 1.0
+                col = C["wat_light"] if streak > (0.55 if front else 0.4) else C["wat_mid"]
+            g[x, y, z] = col
+    # 滝の口（高台の川の最後の 2 列）は白く砕ける
+    lip = channel & (Y >= 12) & (Y <= 13)
+    g[:, :, RIVER_H_Z] = np.where(lip, np.where(_hash(X, Y, 92, WATERFALL_SEED) > 0.35, C["wat_foam"], C["wat_light"]),
+                                  g[:, :, RIVER_H_Z])
+    # 滝壺: 泡の輪と明るい水
+    r = np.hypot((X + 0.5 - 12) / 1.25, Y + 0.5 - 9.5)
+    pool = channel & (Y < CURTAIN_Y[0]) & (r < 6.5) & (edge_lock() == 0)
+    fh = _hash(X, Y, 93, WATERFALL_SEED)
+    g[:, :, RIVER_Z] = np.where(pool & (r < 3.5) & (fh > 0.25), C["wat_foam"],
+                                np.where(pool & (fh > 0.5), C["wat_light"], g[:, :, RIVER_Z]))
+    # 滝の両脇の岩（崖のへり、内側だけ）
+    ground = np.full((T, T), HIGH_Z)
+    for cx in (5.5, 18.5):
+        _boulder(g, cx, 12.8, ground, 1.4, 1.1, 2, WATERFALL_SEED + int(cx))
+    return g
+
+
+MOUTH_SEED = 8701
+
+
+def mouth_sd() -> np.ndarray:
+    """河口の水路（負が水）。北の辺は川 v2 と同じ幅で、湖に近づくと少し広がる。単位は [-1, 1]。"""
+    X, Y = _xy()
+    u, v = (X + 0.5) / T * 2 - 1, (Y + 0.5) / T * 2 - 1
+    hw = 0.5 + 0.12 * np.clip((0.4 - v) / 0.6, 0.0, 1.0)
+    return np.maximum(np.abs(u) - hw, -(v + 0.6))
+
+
+def build_mouth_v2(rotation: int = 0) -> np.ndarray:
+    """河口: 北の辺から来た川が南の湖へ注ぐ。湖側の辺は湖岸の直線と同じ（東西 L01・南 L00）。
+    川面 z = 8 と湖面 z = 7 の 1 vox の段に泡を置き、湖へ明るい水の扇が広がる。"""
+    seed = MOUTH_SEED
+    g = _land_base(rotation)
+    X, Y = _xy()
+    dist = shore_distance("straight")
+    lake = dist <= 0
+    rs = mouth_sd()
+    river = (rs < 0) & ~lake
+    lock = edge_lock()
+    # 湖
+    surface = lake_surface(np.where(lake, -dist, 99.0), rotation, seed)
+    plume_r = np.hypot((X + 0.5 - 12) / 1.6, Y + 0.5 - 12)
+    plume = lake & (plume_r < 8.0) & (lock == 0)
+    ph = _hash(X, Y, 94, seed)
+    swirl = 0.5 + 0.5 * np.sin((X - 12) * 0.9 + (Y - 12) * 0.35)
+    surface = np.where(plume & (plume_r < 4.5), np.where(swirl > 0.55, C["water_foam"], C["water_shal"]),
+                       np.where(plume & (ph > 0.55), np.where(swirl > 0.7, C["water_glint"], C["water_shal"]), surface))
+    for x, y in zip(*np.nonzero(lake)):
+        _lake_column(g, x, y, -dist[x, y])
+        g[x, y, LAKE_Z] = surface[x, y]
+    # 川
+    rsurf = river_surface("straight", seed)
+    p = np.pad(lake, 1)
+    near_lake = p[2:, 1:-1] | p[:-2, 1:-1] | p[1:-1, 2:] | p[1:-1, :-2]     # 回り込まない 4 近傍
+    for x, y in zip(*np.nonzero(river)):
+        g[x, y, RIVER_BED:RIVER_Z] = C["wat_deep"]
+        g[x, y, RIVER_Z] = C["wat_foam"] if near_lake[x, y] else rsurf[x, y]
+        g[x, y, RIVER_Z + 1:] = 0
+    # 岸: 先に川の土手、次に湖の砂浜（低く削れている所はそのまま）
+    rdist = np.where(river | lake, -1.0, rs * 12.0)
+    _carve_bank(g, rdist, _bank_width(RIVER_SEEDS["straight"], 0.6, 4.2, edge_value=2.4), RIVER_Z + 1, 2, seed, beach=False)
+    ldist = np.where(river, -1.0, dist)
+    top = _carve_bank(g, ldist, _bank_width(seed, 0.8, 6.5, edge_value=3.0), LAKE_Z + 1, 3, seed, beach=True,
+                      only_lower=True)
+    occ = g[:, :, :S] > 0
+    ground = np.where(occ.any(axis=2), S - 1 - np.argmax(occ[:, :, ::-1], axis=2), 0)
+    # 中州の葦と、川口の小石（内側だけ）
+    e = edge_distance()
+    for cx, cy, kind in ((6, 12, "reed"), (18, 13, "reed"), (8, 15, "stone"), (16, 16, "stone")):
+        x, y = cx + int(_hash(cx, cy, 95, seed) * 2), cy
+        if e[x, y] <= EDGE_KEEP + 1 or lake[x, y] or river[x, y]:
+            continue
+        if kind == "reed":
+            _reed_clump(g, x, y, ground, seed + cx, size=4)
+        else:
+            _boulder(g, x + 0.5, y + 0.5, ground, 1.2, 1.0, 1, seed + cy)
+    return g
+
+
 def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
     """書き出す全タイル（アセット ID → 生成関数）。"""
     # どのタイルも「置く yaw」ごとに 1 つ（_r<yaw>）。yaw どおりに置くと、陸の草と湖面の模様がワールドで揃う。
@@ -556,7 +813,23 @@ def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
     for kind in RIVER_EDGES:
         for r in ROTATIONS:
             out[f"river_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_river_v2(k, rr))
+    # 高台・崖・高台の川・滝・河口
+    for v in GRASS_VARIANTS:
+        out[PLATEAU_ASSET[v]] = (lambda vv=v: build_plateau_v2(vv))
+    for kind in CLIFF_KINDS:
+        for r in ROTATIONS:
+            out[f"cliff_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_cliff_v2(k, rr))
+    for kind in RIVER_EDGES:
+        for r in ROTATIONS:
+            out[f"river_h1_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_river_h1_v2(k, rr))
+    for r in ROTATIONS:
+        out[f"river_waterfall_v2_r{r}"] = (lambda rr=r: build_waterfall_v2(rr))
+        out[f"river_mouth_v2_r{r}"] = (lambda rr=r: build_mouth_v2(rr))
     return out
+
+
+PLATEAU_ASSET = {"a": "tile_plateau_grass_v2", "b": "tile_plateau_grass_v2b", "c": "tile_plateau_grass_v2c",
+                 "flowers": "tile_plateau_flowers_v2"}
 
 
 def water_shape_of(asset_id: str) -> str | None:
@@ -566,8 +839,12 @@ def water_shape_of(asset_id: str) -> str | None:
     for kind, shape in SHORE_ENVFX.items():
         if asset_id.startswith(f"lake_water_shore_{kind}_"):
             return shape
+    if asset_id.startswith("river_waterfall_"):
+        return "river_waterfall"
+    if asset_id.startswith("river_mouth_"):
+        return "lake_water_shore_straight"     # 湖の面だけ動かす（川の短い区間は焼き込み色のまま）
     for kind in RIVER_EDGES:
-        if asset_id.startswith(f"river_{kind}_"):
+        if asset_id.startswith((f"river_{kind}_", f"river_h1_{kind}_")):
             return f"river_{kind}"
     return None
 
@@ -576,14 +853,22 @@ def water_slots(prefix: str) -> List[int]:
     return [C[n] for n in WATER_V2_COLORS if n.startswith(prefix)]
 
 
-def classify_water_faces(grid: np.ndarray, centers_vox: np.ndarray, normals: np.ndarray, lake: bool) -> np.ndarray:
-    """面ごとの primitive 番号（0 = solid_bank、1 = water_surface）。
+def classify_water_faces(grid: np.ndarray, centers_vox: np.ndarray, normals: np.ndarray, lake: bool,
+                         waterfall: bool = False) -> np.ndarray:
+    """面ごとの primitive 番号（0 = solid_bank、1 = water_surface、2 = waterfall_surface）。
     centers_vox は面の中心を vox 単位・格子の原点基準で、normals は (x, y, z)=格子軸の法線。
     面の内側のボクセルの色で判定する（build_envfx_water_fixtures._water_parts と同じ考え方）。"""
     inside = np.floor(centers_vox - normals * 0.5).astype(int)
     slots = grid[inside[:, 0], inside[:, 1], inside[:, 2]]
     water = np.isin(slots, water_slots("water_" if lake else "wat_"))
-    return np.where(water & (normals[:, 2] > 0), 1, 0)
+    surface = water & (normals[:, 2] > 0)
+    if not waterfall:
+        return np.where(surface, 1, 0)
+    # 滝: 水平な上下流の水面（z = 8 / 20）と、それ以外の水の面（幕・段）を分ける（_water_parts と同じ）
+    z = inside[:, 2]
+    surface &= (z == RIVER_Z) | (z == RIVER_H_Z)
+    curtain = water & ~surface & (z > RIVER_Z)
+    return np.select((surface, curtain), (1, 2), default=0)
 
 
 __all__ = [n for n in dir() if not n.startswith("__")]

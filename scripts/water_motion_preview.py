@@ -32,7 +32,7 @@ from voxel_iso_preview import hstack, label, render_iso, vstack
 
 T = W.T
 SHAPE_INDEX = {"river_straight": 0, "river_corner": 1, "river_t_junction": 2, "river_cross": 3, "river_end": 4,
-               "lake_water_deep": 6, "lake_water_shore_straight": 7, "lake_water_shore_inner": 8}
+               "river_waterfall": 5, "lake_water_deep": 6, "lake_water_shore_straight": 7, "lake_water_shore_inner": 8}
 FLOW_SPEED = {"lake": 0.04, "river": 0.15}   # build_envfx_water_fixtures._write_sidecar の既定
 FOAM_WIDTH = 0.08
 RIVER_EDGES = ((0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0))   # N, E, S, W（p.y は南が正）
@@ -192,9 +192,27 @@ def shape_of(key: str) -> str | None:
         return "lake_water_deep"
     if kind == "shore":
         return W.SHORE_ENVFX.get(sub)
-    if kind == "river":
+    if kind in ("river", "riverh"):
         return f"river_{sub}"
+    if kind == "waterfall":
+        return "river_waterfall"
+    if kind == "mouth":
+        return "lake_water_shore_straight"    # 湖の面だけ（川の短い区間は焼き込み色）
     return None
+
+
+def waterfall_fall(elapsed: float) -> float:
+    """main.cpp: 1/24 m ずつ 8 Hz で下降し、ノイズの縦周期（16/5.5）で折り返す。"""
+    return math.fmod(math.floor(elapsed * 8.0) / 24.0, 16.0 / 5.5)
+
+
+def waterfall_color(along: np.ndarray, y_m: np.ndarray, fall: float) -> np.ndarray:
+    """waterfallColor() の移植。along = 幅方向の世界座標（m）、y_m = タイル原点からの高さ（m）。
+    白 (238, 250, 255) はパレットに無いので wat_foam で代用する。"""
+    q = np.floor(np.stack([along, y_m], axis=-1) * 24.0 + 1e-4) / 24.0
+    n = sample((q + np.array([0.0, fall])) * np.array([14.0, 5.5]) / 16.0)[..., 0]
+    white = (y_m >= 0.375 - 1 / 24) | (y_m <= -0.125 + 1 / 24) | (n >= 0.28)
+    return np.where(white | (n >= 0.12), W.C["wat_foam"], W.C["wat_light"])
 
 
 def make_recolor(layout: Sequence[Sequence[Tuple[str, int]]], elapsed: float, envfx: bool = True):
@@ -231,6 +249,16 @@ def make_recolor(layout: Sequence[Sequence[Tuple[str, int]]], elapsed: float, en
                 ax = _axis_x(k)
                 flow = lf[:, :1] * ax + lf[:, 1:] * np.array([-ax[1], ax[0]])
             out[m] = water_detail(lake, world[m], bank, flow, phase(elapsed, lake))
+        # 滝の幕（上を向いていない水の面）
+        side = ~top & np.isin(cols, list(river_slots)) & (centers[:, 2] > W.RIVER_Z + 1)
+        for (x, y) in {(a, b) for a, b in zip(tx[side], ty[side])}:
+            key, k = layout[y][x]
+            if key != "waterfall":
+                continue
+            m = side & (tx == x) & (ty == y)
+            ax = _axis_x(k)
+            along = world[m] @ ax
+            out[m] = waterfall_color(along, (centers[m, 2] - W.S) / T, waterfall_fall(elapsed))
         return out
 
     return recolor
@@ -286,6 +314,29 @@ def preview(out_dir: Path, n: int = 48, fps: float = 8.0) -> dict:
     return out
 
 
+def preview_highland(out_dir: Path, n: int = 48, fps: float = 8.0) -> dict:
+    """高台の源流 → 滝 → 川 → 河口 → 湖 の見本マップと、滝・河口の近景の GIF。"""
+    import build_srpg_water_v2 as B
+    out_dir.mkdir(parents=True, exist_ok=True)
+    layout = B.highland_layout()
+    field = B.assemble(layout, B._new_tile)
+    imgs = frames(field, layout, n, fps, 2.8)
+    save_gif(imgs, out_dir / "water_motion_highland_map.gif", fps)
+    falls = [[("plateau:a", 0), ("riverh:end", 0), ("plateau:b", 0)],
+             [("cliff:straight", 0), ("waterfall", 0), ("cliff:straight", 0)],
+             [("grass:a", 0), ("river:straight", 0), ("grass:b", 0)]][::-1]
+    mouth = [[("shore:straight", 0), ("mouth", 0), ("shore:straight", 0)],
+             [("grass:c", 0), ("river:straight", 0), ("grass:a", 0)]]
+    out = {"map": motion_stats(field, layout, 16, fps)}
+    for name, rows in (("waterfall", falls), ("mouth", mouth)):
+        g = B.assemble_rows(rows)
+        imgs = frames(g, rows, n, fps, 5.5)
+        save_gif(imgs, out_dir / f"water_motion_{name}_closeup.gif", fps)
+        out[name] = motion_stats(g, rows, 16, fps)
+    (out_dir / "water_motion_highland_stats.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=PROJECT_ROOT / "outputs" / "srpg_water_v2" / "previews" / "motion")
@@ -293,6 +344,7 @@ def main() -> None:
     ap.add_argument("--fps", type=float, default=8.0)
     args = ap.parse_args()
     print(json.dumps(preview(args.out, args.frames, args.fps), indent=2))
+    print(json.dumps(preview_highland(args.out, args.frames, args.fps), indent=2))
 
 
 if __name__ == "__main__":

@@ -8,8 +8,11 @@
 - EnvFX 用: 静的 GLB を solid_bank / water_surface の 2 primitive に分け（build_envfx_water_fixtures と同じ
   分け方。面の内側のボクセルが water_ / wat_ の色なら水面）、隣に <asset_id>.envfx.json を置く → <out>/envfx/
   湖岸の outer / saddle はシェーダーに形状が無いので静的のまま。
+- 高台・崖・高台の川・滝・河口も同じ流れで書き出す。滝は solid_bank / water_surface / waterfall_surface の
+  3 primitive と、しぶきの anchor（E4 の river_waterfall と同じ位置）。河口は湖の面だけ water_surface。
 - 比較画像: scripts/voxel_iso_preview.py の簡易クォータービュー（実機の代用。最終確認は quarter_viewer.exe）
-- マップ例: 草原 v2 の中に湖（マーチングスクエアの岸）と川（直線・曲がり・T 字・湧き口）を置いた 8x7 マス
+- マップ例: 草原 v2 の中に湖（マーチングスクエアの岸）と川（直線・曲がり・T 字・湧き口）を置いた 8x7 マス、
+  高台の源流 → 滝 → 川 → 河口 → 湖 の 10x8 マス（highland_layout）
 """
 from __future__ import annotations
 
@@ -39,6 +42,20 @@ OLD_FOR_NEW = {
 }
 OLD_RIVER_SEEDS = dict(zip(("straight", "corner", "t_junction", "cross", "end"), range(801, 806)))  # E4 fixtures と同じ
 GAMEPLAY = {"walkable": False, "move_cost": 99, "cover": "none", "blocks_los": False}
+
+
+def gameplay_of(aid: str) -> dict:
+    """マニフェストのゲーム用の値（初期版 srpg_terrain_builder の書き方に合わせる）。"""
+    if aid.startswith("tile_plateau_"):
+        return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": 1}
+    if aid.startswith("cliff_"):   # 高い側と低い側の両方を歩ける。崖そのものは登れない（登り降りは坂タイル）
+        return {"walkable": True, "move_cost": 1, "cover": "none", "blocks_los": False, "height_level": "split",
+                "step_climb": 0}
+    if aid.startswith("river_waterfall_"):
+        return {**GAMEPLAY, "open_edges": ["N_high", "S_low"], "step_drop": 1}
+    if aid.startswith("river_h1_"):
+        return {**GAMEPLAY, "height_level": 1}
+    return GAMEPLAY
 NEW_PAL = {i + 1: c for i, c in enumerate(W.PALETTE)}
 
 
@@ -85,7 +102,8 @@ def old_tiles() -> Tuple[Dict[str, np.ndarray], Dict[int, Tuple[int, int, int]]]
 # ---------------------------------------------------------------------------
 MAP_W, MAP_H = 8, 7
 # 辺の種類とタイル選び（rot_corners / pick_shore / pick_river / SHORE_BASE）は water_autotile にある
-from water_autotile import SHORE_BASE, asset_id, check, edge_table, random_layout, pick_river, pick_shore, resolve, rot_corners  # noqa: E402
+from water_autotile import (SHORE_BASE, asset_id, check, edge_table, random_layout, random_terrain, pick_river,  # noqa: E402
+                            pick_shore, resolve, rot_corners)
 
 
 RIVER_PATH = {   # (tx, ty) → ワールドで開いている辺。北端から南へ、T 字で西の湧き口と合流、曲がって東端へ
@@ -129,6 +147,45 @@ def map_layout() -> List[List[Tuple[str, int]]]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# 見本マップ 2: 高台の源流 → 滝 → 川 → 河口 → 湖（10x8 マス）
+# ---------------------------------------------------------------------------
+HL_W, HL_H = 10, 8
+
+
+def highland_vertices() -> np.ndarray:
+    """頂点 (HL_W+1)x(HL_H+1): 0 = 湖, 1 = 低い陸, 2 = 高台。北東の奥が高台、南西の手前が湖。"""
+    v = np.ones((HL_W + 1, HL_H + 1), dtype=int)
+    v[2:, 6:] = 2                     # 北の高台
+    v[6:9, 5] = 2                     # 高台の張り出し（滝の上）
+    v[0:5, 0:3] = 0                   # 南西の湖
+    v[0:2, 3] = 0
+    v[5, 0:2] = 0
+    v[6, 0] = 0
+    return v
+
+
+def _path(cells: Sequence[Tuple[int, int]], rivers: Dict[Tuple[int, int], set]) -> None:
+    """隣り合うマスの列を川でつなぐ。"""
+    for a, b in zip(cells, cells[1:]):
+        d = {(1, 0): "E", (-1, 0): "W", (0, 1): "N", (0, -1): "S"}[(b[0] - a[0], b[1] - a[1])]
+        rivers.setdefault(a, set()).add(d)
+        rivers.setdefault(b, set()).add({"E": "W", "W": "E", "N": "S", "S": "N"}[d])
+
+
+def highland_rivers() -> Dict[Tuple[int, int], set]:
+    """源流 A: 高台の東端から湧いて西へ、張り出しの滝で降り、草原を西へ。
+    源流 B: 高台の西で湧いて南へ、崖の滝で降りて A に合流（T 字）。合流した川は湖岸の河口で湖へ。"""
+    rivers: Dict[Tuple[int, int], set] = {}
+    _path([(8, 7), (7, 7), (7, 6), (7, 5), (7, 4), (7, 3), (6, 3), (5, 3), (4, 3), (3, 3), (3, 2)], rivers)
+    _path([(4, 7), (4, 6), (4, 5), (4, 4), (4, 3)], rivers)
+    return rivers
+
+
+def highland_layout() -> List[List[Tuple[str, int]]]:
+    return resolve(highland_vertices(), highland_rivers(), seed=7)
+
+
 def _new_tile(key: str, k: int) -> np.ndarray:
     kind, _, sub = key.partition(":")
     if kind == "grass":
@@ -144,6 +201,16 @@ def _new_tile(key: str, k: int) -> np.ndarray:
         return W.build_lake_reeds_v2(k * 90)
     if kind == "shore":
         return W.build_lake_shore_v2(sub, k * 90)
+    if kind == "plateau":
+        return W.build_plateau_v2(sub)
+    if kind == "cliff":
+        return W.build_cliff_v2(sub, k * 90)
+    if kind == "riverh":
+        return W.build_river_h1_v2(sub, k * 90)
+    if kind == "waterfall":
+        return W.build_waterfall_v2(k * 90)
+    if kind == "mouth":
+        return W.build_mouth_v2(k * 90)
     return W.build_river_v2(sub, k * 90)
 
 
@@ -294,14 +361,28 @@ def comparison(out_dir: Path) -> dict:
                                 "new": round(_self_seam(new["lake_water_deep_v2_r0"], NEW_PAL, W.LAKE_Z), 3)},
     }
     report["reuse"] = reuse_previews(out_dir)
+    report["highland"] = highland_previews(out_dir)
     (out_dir / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (out_dir / "water_v2_edges.json").write_text(json.dumps(edge_table(), indent=2, ensure_ascii=False), encoding="utf-8")
     return report
 
 
+DECOR_TALL = ("reed_dk", "reed_mid", "reed_tip", "cattail")
+
+
+def terrain_top(field: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """(地形の最上面の色番号, z)。低い列は z < S、高台の列（S+2 段より上に葦以外がある列）は z < 2S で見る
+    （草の房・花・葦などの飾りは数えない）。"""
+    tall = np.isin(field, [W.C[n] for n in DECOR_TALL])
+    high = ((field[:, :, S + 2:2 * S] > 0) & ~tall[:, :, S + 2:2 * S]).any(axis=2)
+    lo_col, lo_z = top_surface(field[:, :, :S])
+    hi_col, hi_z = top_surface(field[:, :, :2 * S])
+    return np.where(high, hi_col, lo_col), np.where(high, hi_z, lo_z)
+
+
 def seam_all(field: np.ndarray, pal) -> float:
-    """seam_ratio の水面込み版: 上面の輝度の、マス境界をまたぐ差 ÷ マス内の差。"""
-    col, _ = top_surface(field[:, :, :S])
+    """seam_ratio の水面込み版: 上面の輝度の、マス境界をまたぐ差 ÷ マス内の差（高台は高台の地面で見る）。"""
+    col, _ = terrain_top(field)
     lut = np.zeros(256)
     for i, c in pal.items():
         lut[i] = luminance(c)
@@ -347,6 +428,31 @@ def reuse_previews(out_dir: Path) -> dict:
     return seams
 
 
+def highland_previews(out_dir: Path) -> dict:
+    """高台・崖・滝・河口: 見本マップ、タイル一覧、近景、ランダムな地形（高さつき）。"""
+    out: dict = {}
+    layout = highland_layout()
+    field = assemble(layout, _new_tile)
+    out["map_seam_all"] = round(seam_all(field, NEW_PAL), 3)
+    render_iso(field, NEW_PAL, 3.0).save(out_dir / "highland_map.png")
+    builders = W.tile_builders()
+    row = lambda ids, sc: hstack([label(render_iso(builders[i](), NEW_PAL, sc), i.replace("_r0", "")) for i in ids])
+    vstack([row([f"cliff_{k}_v2_r0" for k in W.CLIFF_KINDS], 6),
+            row(["tile_plateau_grass_v2", "river_h1_end_v2_r0", "river_h1_straight_v2_r0", "river_h1_corner_v2_r0"], 6),
+            row(["river_waterfall_v2_r0", "river_mouth_v2_r0", "river_end_v2_r0"], 6)]).save(out_dir / "highland_tiles.png")
+    for i in ("river_waterfall_v2_r0", "river_mouth_v2_r0", "river_h1_end_v2_r0", "cliff_straight_v2_r0"):
+        render_iso(builders[i](), NEW_PAL, 14).save(out_dir / f"{i.replace('_r0', '')}_closeup.png")
+    imgs = []
+    for seed in (1, 3, 8):
+        _, _, lay = random_terrain(9, 7, seed, springs=4)
+        assert not check(lay)
+        f = assemble(lay, _new_tile)
+        out[f"random_seed{seed}_seam_all"] = round(seam_all(f, NEW_PAL), 3)
+        imgs.append(label(render_iso(f, NEW_PAL, 2.4), f"random terrain seed {seed}: seam {out[f'random_seed{seed}_seam_all']}"))
+    vstack(imgs).save(out_dir / "highland_random_terrain.png")
+    return out
+
+
 def _self_seam(g: np.ndarray, pal, z: int) -> float:
     """同じタイルを 2x2 に並べたときの、境界をまたぐ色違いの割合 ÷ タイル内の隣接色違いの割合。"""
     top = np.tile(g[:, :, z], (2, 2))
@@ -370,7 +476,7 @@ def build_glbs(out_dir: Path) -> list:
                                        tile_vox=T, top_z_vox=float(S), center_vox_xy=(T / 2, T / 2), ao_strength=0.24)
         shape = W.water_shape_of(aid)
         item = {"id": aid, "category": "water", "glb": f"glb/{aid}.glb", "water_shape": shape,
-                "replaces": OLD_FOR_NEW.get(aid), **edges[aid], **GAMEPLAY,
+                "replaces": OLD_FOR_NEW.get(aid), **edges[aid], **gameplay_of(aid),
                 **{k: deep[k] for k in ("triangles", "vertices", "glb_bytes", "khronos_errors", "khronos_warnings")}}
         if shape:
             item["envfx_glb"] = f"envfx/{aid}.glb"
@@ -405,18 +511,19 @@ def split_water_glb(src: Path, grid: np.ndarray, dst: Path, shape: str) -> None:
     n = normal[tris[:, 0]]
     cv = np.stack([centers[:, 0] * T + T / 2, T / 2 - centers[:, 2] * T, centers[:, 1] * T + S], axis=1)
     nv = np.stack([n[:, 0], -n[:, 2], n[:, 1]], axis=1)
-    parts = W.classify_water_faces(grid, cv, nv, lake=shape.startswith("lake_"))
+    waterfall = shape == "river_waterfall"
+    parts = W.classify_water_faces(grid, cv, nv, lake=shape.startswith("lake_"), waterfall=waterfall)
     buffers = []
-    for part in (0, 1):
+    for part in ((0, 1, 2) if waterfall else (0, 1)):
         verts, idx = np.unique(tris[parts == part], return_inverse=True)
         buffers.append((position[verts], normal[verts], uv[verts], idx.ravel().tolist()))
     image = glb.images[glb.textures[glb.materials[primitive.material].pbrMetallicRoughness.baseColorTexture.index].source]
     view = glb.bufferViews[image.bufferView]
     dst.parent.mkdir(parents=True, exist_ok=True)
-    semantics = ("solid_bank", "water_surface")
+    semantics = ("solid_bank", "water_surface") + (("waterfall_surface",) if waterfall else ())
     write_palette_glb(dst, buffers, semantics, blob[view.byteOffset:view.byteOffset + view.byteLength])
-    _write_sidecar(dst, shape, semantics)
-    if shape.startswith("river_"):
+    _write_sidecar(dst, shape, semantics)    # 滝は waterfall_base / waterfall_lip のしぶきも付く（E4 と同じ位置）
+    if shape.startswith("river_") and not waterfall:
         _write_sidecar(dst, shape, semantics, reverse=True)
 
 

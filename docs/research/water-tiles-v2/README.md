@@ -1,6 +1,8 @@
-# 水辺タイル v2（草原 v2 につながる湖・湖岸・川）
+# 水辺タイル v2（草原 v2 につながる湖・湖岸・川、高台の源流・滝・河口）
 
-2026-12-12。草原タイル v2（[../grass-tiles-v2/README.md](../grass-tiles-v2/README.md)）と同じブランチで追加した。初期の `lake_water_*`（`procedural_lakeside_tiles.py`）と `river_*`（`srpg_terrain_builder.py`）は残し、新 ID `*_v2*` を足した。生成は `scripts/procedural_water_tiles.py`、比較とビルドは `scripts/build_srpg_water_v2.py`、辺の種類とタイル選び（オートタイル）は `scripts/water_autotile.py`、水面の動きの参照プレビューは `scripts/water_motion_preview.py`、テストは `tests/test_procedural_water_tiles.py` と `tests/test_water_autotile.py`。
+2026-12-12。草原タイル v2（[../grass-tiles-v2/README.md](../grass-tiles-v2/README.md)）と同じブランチで追加した。初期の `lake_water_*`（`procedural_lakeside_tiles.py`）と `river_*`（`srpg_terrain_builder.py`）は残し、新 ID `*_v2*` を足した。生成は `scripts/procedural_water_tiles.py`、比較とビルドは `scripts/build_srpg_water_v2.py`、辺の種類とタイル選び（オートタイル）は `scripts/water_autotile.py`、水面の動きの参照プレビューは `scripts/water_motion_preview.py`、テストは `tests/test_procedural_water_tiles.py`・`tests/test_highland_water_tiles.py`・`tests/test_water_autotile.py`。
+
+高台（h1）・崖・高台の川・滝・河口は同じ日に追加した（§2b）。
 
 ## 1. 先に固定した評価基準
 
@@ -54,6 +56,34 @@
 - ランダムな湖岸と川網（8×6 を 8 通り、川だけの密な網を 3 通り）で辺が全部合い、継ぎ目指標（水面込み）が 1 未満
 - 合わない並びは止まる
 
+## 2b. 高台の源流 → 滝 → 川 → 河口 → 湖（48 タイル追加、計 96）
+
+「少し高めの地形に源流、そこから降る川、最後は湖へ」をつなぐための追加。高さの約束は初期版 `srpg_terrain_builder` と同じ（1 段 = S = 12 vox = 0.5 m、高台の歩行面 z = 2S の面、高台の川面 z = 20 = 上面 Y +0.375 m。GLB の原点は低い歩行面 Y = 0 のまま）。
+
+| ID | 内容 | EnvFX shape |
+|---|---|---|
+| `tile_plateau_grass_v2{,b,c}` / `tile_plateau_flowers_v2` | 高台の草原。草原 v2 をそのまま 1 段上げ、下に土を敷いたもの（yaw 0 で置く） | なし |
+| `cliff_{straight,inner,outer,saddle}_v2_r{yaw}` | 低い草原と高台の境の崖。形は湖岸と同じマーチングスクエア（角の 1 = 高台）。崖の肌は 24 周期の地層の岩、へりの崩れ・苔の筋・崖下の崩れ石（内側だけ）。高い側も低い側も草原 v2 のまま | なし |
+| `river_h1_{straight,corner,t_junction,cross,end}_v2_r{yaw}` | 高台の川（川 v2 を 1 段上げたもの）。`end` は高台の源流で、湧き口の泡と苔むした石組み | river_* |
+| `river_waterfall_v2_r{yaw}` | 滝。北の辺が高台の川、南の辺が低い川、東西は崖の直線。崖線 y = 12 の南 2 列に幕（z = 9〜20、縦の筋、上下 1 vox は白）、滝の口の白波、滝壺の泡、両脇の岩 | river_waterfall（3 primitive、しぶきの anchor は E4 と同じ位置） |
+| `river_mouth_v2_r{yaw}` | 河口。北の辺から来た川（z = 8）が南の湖（z = 7）へ 1 vox 降りる。段に泡、湖へ明るい水の扇、川口の葦と小石。湖側の辺は湖岸の直線と同じ | lake_water_shore_straight（湖の面だけ。川の短い区間は焼き込み色） |
+
+- 辺の種類を 3 つ足した: `H11`（高台の陸）、`C01` / `C10`（半分が高台の崖。数字は両端の頂点の 1 = 高台 / 0 = 低い陸）、`RH`（高台の川が開いている）。滝は `N=RH, S=R, E/W=C01`、河口は `N=R, S=L00, E/W=L01`（yaw 0）なので、崖の直線の列・湖岸の直線の列にそのまま入る。
+- `water_autotile.resolve(land, rivers)` の頂点は **0 = 湖, 1 = 低い陸, 2 = 高台**。川のマスは、全部 1 なら川、全部 2 なら高台の川、崖の直線を高い側から低い側へまっすぐ横切るなら滝、湖岸の直線に陸の側から入るなら河口（そこで川が終わる）を自動で選ぶ。
+- `water_autotile.random_terrain(w, h, seed)` は試し用の高さつき地形: 湖・草原・高台をなめらかに振り、高台の源流から川を下らせ（崖の直線では滝、湖岸の直線では河口）、`resolve` まで通す。
+- **合わせられない並び**（`resolve` が止める）: 湖と高台が同じマスに入る（湖に落ちる崖タイルは無い）、崖の角や崖に沿って川を流す、湖岸の角に河口を置く、滝の向きが逆（低い側から高い側へ）。
+- 見本マップ `highland_layout()`（10×8）: 高台の東端の源流 → 張り出しの滝 → 草原を蛇行、高台の西の源流 → 崖の滝 → T 字で合流 → 河口 → 湖。
+
+検証（`tests/test_highland_water_tiles.py`、`tests/test_water_autotile.py`）:
+- 置けるタイル 100 種（草原 4 ＋ 水辺・高台 96）の、辺の種類が合う隣り合わせ全 2,628 組で、境界の水域・高台かどうかが一致、上面の高さ差 ≤ 1、水面の高さ（湖 z=7・川 z=8・高台の川 z=20）、川面の色が両側で同じ
+- 高台の草原は草原 v2 そのもの、崖の高い側・低い側も草原 v2（全 yaw）、高台の川は川 v2 を 1 段上げたもの、滝の幕と上下の水面、河口の段の泡と湖側の外周が湖岸の直線と同じ、浮いたボクセルなし、飾りは外周に無い、三角形 ≤ 2,600
+- 滝の面が「岸・水面（z=8 / 20 の上向き）・幕」の 3 つに分かれる（E4 の `_water_parts` と同じ分け方）
+- ランダムな高さつき地形 10 通り（高台・崖・高台の川・滝・河口・川・湖岸がそろう）と、高台だけの密な川網 3 通りで辺が全部合い、継ぎ目指標が 1 未満
+
+結果: 見本マップの継ぎ目指標（水面・高台込み）0.56、ランダム地形 0.55 / 0.53 / 0.57。三角形の見積もりは高台もの 1,350〜2,150、河口 950。水面の動き（シェーダー参照、32 フレーム）: 1 フレームで色が変わる水面は見本マップ 4.5 %、滝の近景 10.1 %（幕は `waterfallColor` の移植で 1/24 m ずつ 8 Hz で落ちる）、河口の近景 4.9 %。
+
+画像: `highland_map.png`、`highland_tiles.png`、`highland_random_terrain.png`、`river_waterfall_v2_closeup.png` ほか、`motion/water_motion_highland_map.gif`・`water_motion_waterfall_closeup.gif`・`water_motion_mouth_closeup.gif`。
+
 ## 3. 使った知見
 
 - E4a の水面高さ・川と湖の 1/24 m の段差、E4b の水面シェーダー（`voxel_lit.fs` の `waterDetail` / `riverField` / `lakeBank`）
@@ -95,7 +125,10 @@
 - 水面 GIF はシェーダーの数値参照で、実機の Cel ライティング・輪郭・深度による泡は含まない。
 - 湖岸の陸は水の material に入るので、湖岸タイルの草には草の風が効かない（E4 の分割が water / bank の 2 つのため）。
 - outer / saddle の湖岸は E4 に shape が無く、水面は静的（初期版と同じ）。
-- 川と湖の合流口（河口）、滝は未作成。今は川を湖に直接つなげない（`resolve` が止める）。
+- 河口は湖岸の直線にだけ、滝は崖の直線にだけ置ける（角の版は無い）。湖に落ちる崖（高台が直接湖に面する）も無い。
+- 高台へ歩いて上がる坂タイル（草原 v2 版）は無い（崖は登れない扱い）。初期版の `tile_ramp_dirt` は見た目が草原 v2 と揃っていない。
+- 河口の川の短い区間と、湖岸の outer / saddle は EnvFX で動かない（焼き込み色）。
+- 滝の GLB 分割（3 primitive）としぶきの位置は E4 の `river_waterfall` に合わせたが、実機では未確認。
 - 川の曲がりはシェーダーの bank と水域が 2 セル違う（初期版の円弧の離散化による）。
 - 三角形は自前の見積もりで、実数と field60 の性能は未測定。
 - 既存マップはまだ初期版を参照。差し替えは採用判断の後に別の変更で行う。
