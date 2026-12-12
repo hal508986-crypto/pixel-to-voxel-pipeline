@@ -98,6 +98,11 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
   .\.venv\Scripts\python.exe scripts\build_srpg_grass_v2.py
   .\.venv\Scripts\python.exe scripts\capture_grass_v2_wind.py   # 風（明暗帯）の実機撮影。初期版と左右比較
   ```
+- **水辺タイル v2（草原 v2 につながる湖・湖岸・川, 39 タイル）**: 水域の形と高さは初期版・E4 シェーダーと同一、陸は yaw ごとの回転違い（`_r0/_r90/_r180/_r270`）で草原 v2 と一致。浜・石の段・葦・ガマ・睡蓮・川の岩と泡。EnvFX water sidecar 付き。評価基準と比較は [docs/research/water-tiles-v2/README.md](docs/research/water-tiles-v2/README.md):
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_water_v2.py                  # GLB・water 分割・sidecar（--preview-only で比較画像のみ）
+  .\.venv\Scripts\python.exe scripts\water_motion_preview.py                 # 水面の動きの参照 GIF
+  ```
   風の数値参照と簡易プレビューは `scripts/grass_wind_preview.py`（Froxel・ビューワー不要）。
 - **複数マス山岳スカルプト＆シームレスタイル自動スライス**:
   ```powershell

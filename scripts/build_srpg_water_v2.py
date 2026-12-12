@@ -1,0 +1,414 @@
+"""水辺タイル v2（湖・湖岸・川）のビルド（GLB・EnvFX 水面分割・初期版との比較画像・指標）。
+
+    .\\.venv\\Scripts\\python.exe scripts\\build_srpg_water_v2.py               # GLB + 水面分割 GLB + sidecar + 比較（Windows・Froxel）
+    python scripts/build_srpg_water_v2.py --preview-only                     # 比較画像と指標だけ（Froxel・pygltflib 不要）
+
+- 生成: scripts/procedural_water_tiles.py
+- 静的 GLB: srpg_terrain_builder.export_static_voxel_glb（Froxel → 正規化 → Khronos 検証）→ <out>/glb/
+- EnvFX 用: 静的 GLB を solid_bank / water_surface の 2 primitive に分け（build_envfx_water_fixtures と同じ
+  分け方。面の内側のボクセルが water_ / wat_ の色なら水面）、隣に <asset_id>.envfx.json を置く → <out>/envfx/
+  湖岸の outer / saddle はシェーダーに形状が無いので静的のまま。
+- 比較画像: scripts/voxel_iso_preview.py の簡易クォータービュー（実機の代用。最終確認は quarter_viewer.exe）
+- マップ例: 草原 v2 の中に湖（マーチングスクエアの岸）と川（直線・曲がり・T 字・湧き口）を置いた 8x7 マス
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+import types
+from pathlib import Path
+from typing import Dict, List, Sequence, Tuple
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _paths import PROJECT_ROOT
+import procedural_water_tiles as W
+from procedural_grass_tiles import TILE_BUILDERS as GRASS_BUILDERS, luminance
+from voxel_iso_preview import hstack, label, render_iso, vstack
+
+T, S = W.T, W.S
+OLD_FOR_NEW = {
+    "lake_water_deep_v2": "lake_water_deep",
+    "lake_water_lily_v2": "lake_water_lily",
+    "lake_water_reeds_v2": "lake_water_reeds",
+    **{f"lake_water_shore_{k}_v2_r0": f"lake_water_shore_{k}" for k in W.SHORE_SDF},
+    **{f"river_{k}_v2_r0": f"river_{k}" for k in W.RIVER_EDGES},
+}
+OLD_RIVER_SEEDS = dict(zip(("straight", "corner", "t_junction", "cross", "end"), range(801, 806)))  # E4 fixtures と同じ
+GAMEPLAY = {"walkable": False, "move_cost": 99, "cover": "none", "blocks_los": False}
+NEW_PAL = {i + 1: c for i, c in enumerate(W.PALETTE)}
+
+
+# ---------------------------------------------------------------------------
+# 初期版
+# ---------------------------------------------------------------------------
+def _import_old():
+    try:
+        import srpg_terrain_builder as tb
+    except ImportError:
+        sys.modules.setdefault("pygltflib", types.ModuleType("pygltflib"))
+        stub = types.ModuleType("run_phase6_mesh_opt")
+        stub.inspect_glb_deep = stub.run_froxel = None
+        sys.modules.setdefault("run_phase6_mesh_opt", stub)
+        import srpg_terrain_builder as tb
+    import procedural_lakeside_tiles as lk
+    return tb, lk
+
+
+LAKE_OFFSET = 100   # 初期版の湖パレットを 1 枚に混ぜるときのずらし
+
+
+def old_tiles() -> Tuple[Dict[str, np.ndarray], Dict[int, Tuple[int, int, int]]]:
+    """初期版の配列（湖畔パックは LAKE_OFFSET ずらした番号）と、混ぜたパレット。"""
+    tb, lk = _import_old()
+    pal = {i + 1: c for i, c in enumerate(tb.make_srpg_palette())}
+    pal.update({i + 1 + LAKE_OFFSET: c for i, c in enumerate(lk.make_lakeside_palette()) if i < 120})
+    shift = lambda g: np.where(g > 0, g.astype(np.int32) + LAKE_OFFSET, 0).astype(np.uint8)
+    grids = {
+        "lake_water_deep": shift(lk.build_lake_water_deep()),
+        "lake_water_lily": shift(lk.build_lake_water_lily()),
+        "lake_water_reeds": shift(lk.build_lake_water_reeds()),
+        **{f"lake_water_shore_{k}": shift(getattr(lk, f"build_lake_water_shore_{k}")()) for k in W.SHORE_SDF},
+        **{f"river_{k}": tb.build_river_tile(T, S, W.RIVER_EDGES[k], OLD_RIVER_SEEDS[k]) for k in W.RIVER_EDGES},
+        "tile_grass_plain": tb.build_grass_plain(T, S),
+        "tile_grass_flowers": tb.build_grass_flowers(T, S),
+        "lake_grass_plain": shift(lk.build_lake_grass_plain()),
+    }
+    return grids, pal
+
+
+# ---------------------------------------------------------------------------
+# マップ例（草原の中の湖と川）
+# ---------------------------------------------------------------------------
+MAP_W, MAP_H = 8, 7
+# yaw +90: N→W, W→S, S→E, E→N（build_srpg_lakeside_20x20.py の規約）
+_EDGE_ROT = {"N": "W", "W": "S", "S": "E", "E": "N"}
+
+
+def rot_corners(c: Tuple[int, int, int, int], k: int) -> Tuple[int, int, int, int]:
+    nw, ne, se, sw = c
+    for _ in range(k % 4):
+        nw, ne, se, sw = ne, se, sw, nw
+    return (nw, ne, se, sw)
+
+
+SHORE_BASE = {"straight": (1, 1, 0, 0), "inner": (1, 1, 0, 1), "outer": (1, 0, 0, 0), "saddle": (1, 0, 1, 0)}
+
+
+def pick_shore(corners) -> Tuple[str, int]:
+    for kind, base in SHORE_BASE.items():
+        for k in range(4):
+            if rot_corners(base, k) == corners:
+                return kind, k
+    raise ValueError(corners)
+
+
+def pick_river(edges: set) -> Tuple[str, int]:
+    for kind, base in W.RIVER_EDGES.items():
+        cur = set(base)
+        for k in range(4):
+            if cur == edges:
+                return kind, k
+            cur = {_EDGE_ROT[e] for e in cur}
+    raise ValueError(edges)
+
+
+RIVER_PATH = {   # (tx, ty) → ワールドで開いている辺。北端から南へ、T 字で西の湧き口と合流、曲がって東端へ
+    (6, 6): {"N", "S"}, (6, 5): {"N", "S"}, (6, 4): {"N", "S", "W"}, (5, 4): {"E"},
+    (6, 3): {"N", "S"}, (6, 2): {"N", "E"}, (7, 2): {"W", "E"},
+}
+
+
+def lake_vertices() -> np.ndarray:
+    """頂点 (MAP_W+1)x(MAP_H+1) の陸 1 / 水 0。"""
+    v = np.ones((MAP_W + 1, MAP_H + 1), dtype=int)
+    for vx in range(MAP_W + 1):
+        for vy in range(MAP_H + 1):
+            if ((vx - 2.0) / 1.7) ** 2 + ((vy - 3.4) / 2.3) ** 2 < 1.0:
+                v[vx, vy] = 0
+    v[1, 5] = 1   # 北西に小さな岬（saddle / outer を出す）
+    return v
+
+
+def map_layout() -> List[List[Tuple[str, int]]]:
+    """layout[ty][tx] = (タイル種別キー, 回転 k)。キーは 'grass:a' / 'deep' / 'lily' / 'shore:straight' / 'river:corner' など。"""
+    v = lake_vertices()
+    grass_cycle = ["grass:a", "grass:b", "grass:c", "grass:a", "grass:flowers", "grass:c", "grass:b"]
+    out = []
+    for ty in range(MAP_H):
+        row = []
+        for tx in range(MAP_W):
+            if (tx, ty) in RIVER_PATH:
+                kind, k = pick_river(RIVER_PATH[(tx, ty)])
+                row.append((f"river:{kind}", k))
+                continue
+            c = (v[tx, ty + 1], v[tx + 1, ty + 1], v[tx + 1, ty], v[tx, ty])
+            if sum(c) == 4:
+                row.append((grass_cycle[(tx * 3 + ty * 5) % len(grass_cycle)], 0))
+            elif sum(c) == 0:
+                row.append(("lily" if (tx, ty) == (2, 4) else "reeds" if (tx, ty) == (1, 2) else "deep", 0))
+            else:
+                kind, k = pick_shore(c)
+                row.append((f"shore:{kind}", k))
+        out.append(row)
+    return out
+
+
+def _new_tile(key: str, k: int) -> np.ndarray:
+    kind, _, sub = key.partition(":")
+    if kind == "grass":
+        idx = {n: W.C[n] for n in W.GRASS_V2_COLORS}
+        name = {"a": "tile_grass_plain_v2", "b": "tile_grass_plain_v2b", "c": "tile_grass_plain_v2c",
+                "flowers": "tile_grass_flowers_v2"}[sub]
+        return GRASS_BUILDERS[name](idx)
+    if kind == "deep":
+        return W.build_lake_deep_v2()
+    if kind == "lily":
+        return W.build_lake_lily_v2()
+    if kind == "reeds":
+        return W.build_lake_reeds_v2()
+    if kind == "shore":
+        return W.build_lake_shore_v2(sub, k * 90)
+    return W.build_river_v2(sub, k * 90)
+
+
+def _old_tile(key: str, old: Dict[str, np.ndarray]) -> np.ndarray:
+    kind, _, sub = key.partition(":")
+    if kind == "grass":
+        return old["tile_grass_flowers" if sub == "flowers" else "tile_grass_plain"]
+    if kind in ("deep", "lily", "reeds"):
+        return old[f"lake_water_{kind}"]
+    if kind == "shore":
+        return old[f"lake_water_shore_{sub}"]
+    return old[f"river_{sub}"]
+
+
+def assemble(layout, tile_of) -> np.ndarray:
+    """layout[ty][tx] の各マスを回転して置いた 1 枚の配列（ワールドの向き）。"""
+    tiles = {}
+    mw, mh = len(layout[0]), len(layout)
+    for ty, row in enumerate(layout):
+        for tx, (key, k) in enumerate(row):
+            tiles[(tx, ty)] = np.rot90(tile_of(key, k), k, axes=(0, 1))
+    zmax = max(t.shape[2] for t in tiles.values())
+    out = np.zeros((mw * T, mh * T, zmax), dtype=np.uint8)
+    for (tx, ty), t in tiles.items():
+        out[tx * T:(tx + 1) * T, ty * T:(ty + 1) * T, :t.shape[2]] = t
+    return out
+
+
+def assemble_rows(rows) -> np.ndarray:
+    """v2 タイルだけの小さな配置（近景・テスト用）。"""
+    return assemble(rows, _new_tile)
+
+
+def top_surface(g: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """(最上面の色番号, 最上面の z)。飾りより下の地形だけを見たいときは g を切ってから渡す。"""
+    occ = g > 0
+    z = np.where(occ.any(axis=2), g.shape[2] - 1 - np.argmax(occ[:, :, ::-1], axis=2), -1)
+    col = np.take_along_axis(g, np.clip(z, 0, None)[..., None], axis=2)[..., 0]
+    return np.where(z >= 0, col, 0), z
+
+
+def seam_ratio(field: np.ndarray, pal: Dict[int, Tuple[int, int, int]]) -> float:
+    """地面の最上面（z <= S-1）の輝度の、マス境界をまたぐ差の平均 ÷ マス内の隣接差の平均。1 に近いほど継ぎ目が見えない。"""
+    ground = field[:, :, :S].copy()
+    col, z = top_surface(ground)
+    lut = np.zeros(256)
+    for i, c in pal.items():
+        lut[i] = luminance(c)
+    lum = lut[col] + 0.0 * z
+    land = z == S - 1
+    dx = np.abs(np.diff(lum, axis=0))
+    ok = land[1:, :] & land[:-1, :]
+    seam = np.zeros_like(dx, bool)
+    seam[T - 1::T, :] = True
+    across = dx[seam & ok].mean()
+    inside = dx[~seam & ok].mean()
+    dy = np.abs(np.diff(lum, axis=1))
+    oky = land[:, 1:] & land[:, :-1]
+    seamy = np.zeros_like(dy, bool)
+    seamy[:, T - 1::T] = True
+    across = (across + dy[seamy & oky].mean()) / 2
+    inside = (inside + dy[~seamy & oky].mean()) / 2
+    return float(across / inside)
+
+
+# ---------------------------------------------------------------------------
+# 指標
+# ---------------------------------------------------------------------------
+def _lab(rgb) -> np.ndarray:
+    c = np.asarray(rgb, float) / 255.0
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    m = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = (m @ c) / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+def delta_e(a, b) -> float:
+    return float(np.linalg.norm(_lab(a) - _lab(b)))
+
+
+def water_top(g: np.ndarray, pal, lake: bool):
+    """水面（湖 z=7 / 川 z=8 の水色ボクセルで、上が空いているもの）の色番号の配列。"""
+    z = W.LAKE_Z if lake else W.RIVER_Z
+    names = W.LAKE_WATER if lake else W.RIVER_WATER
+    rgbs = {tuple(W.WATER_V2_COLORS[n]) for n in names}
+    layer, above = g[:, :, z], g[:, :, z + 1]
+    is_water = np.vectorize(lambda v: v > 0 and tuple(pal[int(v)]) in rgbs)(layer)
+    return layer[is_water & (above == 0)]
+
+
+def tile_metrics(g: np.ndarray, pal, lake: bool) -> dict:
+    surf = water_top(g, pal, lake)
+    mean = np.mean([pal[int(v)] for v in surf], axis=0) if len(surf) else np.zeros(3)
+    target = W.LAKE_MEAN if lake else W.RIVER_MEAN
+    occ = g > 0
+    return {
+        "water_cells": int(len(surf)),
+        "water_colors": int(len(np.unique(surf))),
+        "water_mean_rgb": [round(float(v), 1) for v in mean],
+        "water_mean_dE_to_shader_mean": round(delta_e(mean, target), 2) if len(surf) else None,
+        "colors_total": int(len(np.unique(g[occ]))),
+        "voxels_above_ground": int((g[:, :, S:] > 0).sum()),
+        "tris_est_color_greedy": W.estimate_greedy_triangles(g, by_color=True),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 比較画像
+# ---------------------------------------------------------------------------
+def comparison(out_dir: Path) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    old, old_pal = old_tiles()
+    builders = W.tile_builders()
+    new = {k: builders[k]() for k in OLD_FOR_NEW}
+
+    def pair(ok, nk):
+        return hstack([label(render_iso(old[ok], old_pal, 7), f"{ok} (initial)"),
+                       label(render_iso(new[nk], NEW_PAL, 7), f"{nk.replace('_r0', '')} (new)")])
+
+    lake_keys = [k for k in OLD_FOR_NEW if k.startswith("lake_")]
+    river_keys = [k for k in OLD_FOR_NEW if k.startswith("river_")]
+    vstack([pair(OLD_FOR_NEW[k], k) for k in lake_keys[:4]]).save(out_dir / "compare_lake_tiles_1.png")
+    vstack([pair(OLD_FOR_NEW[k], k) for k in lake_keys[4:]]).save(out_dir / "compare_lake_tiles_2.png")
+    vstack([pair(OLD_FOR_NEW[k], k) for k in river_keys]).save(out_dir / "compare_river_tiles.png")
+
+    layout = map_layout()
+    new_map = assemble(layout, _new_tile)
+    old_map = assemble(layout, lambda key, k: _old_tile(key, old))
+    old_img = render_iso(old_map, old_pal, 3.2)
+    new_img = render_iso(new_map, NEW_PAL, 3.2)
+    vstack([label(old_img, "initial: grass + lakeside shore + river (same layout)"),
+            label(new_img, "new: grass v2 + water v2 (rotation variants keep grass aligned)")]).save(out_dir / "compare_map.png")
+    new_img.save(out_dir / "map_v2.png")
+    for k in ("lake_water_shore_inner_v2_r0", "lake_water_lily_v2", "river_corner_v2_r0", "river_end_v2_r0",
+              "lake_water_shore_straight_v2_r0", "river_t_junction_v2_r0"):
+        render_iso(new[k] if k in new else builders[k](), NEW_PAL, 14).save(out_dir / f"{k.replace('_r0', '')}_closeup.png")
+    # 回転違い（同じ岸の形・違う草）
+    hstack([label(render_iso(builders[f"lake_water_shore_inner_v2_r{r}"](), NEW_PAL, 6), f"inner r{r}")
+            for r in W.ROTATIONS]).save(out_dir / "shore_inner_rotation_variants.png")
+
+    report = {
+        "initial": {k: tile_metrics(old[OLD_FOR_NEW[k]], old_pal, k.startswith("lake_")) for k in OLD_FOR_NEW},
+        "new": {k: tile_metrics(new[k], NEW_PAL, k.startswith("lake_")) for k in OLD_FOR_NEW},
+        "map_seam_ratio": {"initial": round(seam_ratio(old_map, old_pal), 3),
+                           "new": round(seam_ratio(new_map, NEW_PAL), 3)},
+        "deep_tile_self_seam": {"initial": round(_self_seam(old["lake_water_deep"], old_pal, W.LAKE_Z), 3),
+                                "new": round(_self_seam(new["lake_water_deep_v2"], NEW_PAL, W.LAKE_Z), 3)},
+    }
+    (out_dir / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
+def _self_seam(g: np.ndarray, pal, z: int) -> float:
+    """同じタイルを 2x2 に並べたときの、境界をまたぐ色違いの割合 ÷ タイル内の隣接色違いの割合。"""
+    top = np.tile(g[:, :, z], (2, 2))
+    diff_x = top[1:, :] != top[:-1, :]
+    seam = diff_x[T - 1, :].mean()
+    inside = np.delete(diff_x, T - 1, axis=0).mean()
+    return float(seam / max(inside, 1e-9))
+
+
+# ---------------------------------------------------------------------------
+# GLB（Windows・Froxel）
+# ---------------------------------------------------------------------------
+def build_glbs(out_dir: Path) -> list:
+    from srpg_terrain_builder import export_static_voxel_glb
+    pal = list(W.PALETTE) + [(0, 0, 0)] * (255 - len(W.PALETTE))
+    items = []
+    for aid, fn in W.tile_builders().items():
+        g = fn()
+        deep = export_static_voxel_glb(g, pal, out_dir / "vox" / f"{aid}.vox", out_dir / "glb" / f"{aid}.glb",
+                                       tile_vox=T, top_z_vox=float(S), center_vox_xy=(T / 2, T / 2), ao_strength=0.24)
+        shape = W.water_shape_of(aid)
+        item = {"id": aid, "category": "water", "glb": f"glb/{aid}.glb", "water_shape": shape,
+                "replaces": OLD_FOR_NEW.get(aid), **GAMEPLAY,
+                **{k: deep[k] for k in ("triangles", "vertices", "glb_bytes", "khronos_errors", "khronos_warnings")}}
+        if shape:
+            item["envfx_glb"] = f"envfx/{aid}.glb"
+            item["envfx_sidecar"] = f"envfx/{aid}.envfx.json"
+            split_water_glb(out_dir / "glb" / f"{aid}.glb", g, out_dir / "envfx" / f"{aid}.glb", shape)
+        items.append(item)
+        print(f"  {aid:36s} tris={deep['triangles']:5d} Khronos={deep['khronos_errors']}e/{deep['khronos_warnings']}w"
+              f" envfx={shape}")
+    (out_dir / "water_v2_manifest.json").write_text(
+        json.dumps({"tile_vox": T, "step_vox": S, "rotation_note": "_r{deg} は yaw deg で置く前提", "assets": items},
+                   indent=2), encoding="utf-8")
+    return items
+
+
+def split_water_glb(src: Path, grid: np.ndarray, dst: Path, shape: str) -> None:
+    """静的 GLB を solid_bank / water_surface に分けて書き、sidecar を添える（build_envfx_water_fixtures と同じ形式）。"""
+    from pygltflib import GLTF2
+    from build_envfx_fixtures import write_palette_glb
+    from build_envfx_water_fixtures import _write_sidecar
+    from envfx_schema import validate_envfx_sidecar  # noqa: F401  (_write_sidecar が検証する)
+    from run_phase6_mesh_opt import _read_accessor_np
+
+    glb = GLTF2().load(str(src))
+    primitive, = glb.meshes[0].primitives
+    blob = glb.binary_blob()
+    position, normal, uv = [_read_accessor_np(glb, blob, a) for a in
+                            (primitive.attributes.POSITION, primitive.attributes.NORMAL, primitive.attributes.TEXCOORD_0)]
+    tris = _read_accessor_np(glb, blob, primitive.indices).reshape(-1, 3)
+    # glTF (X, Y, Z) m → 格子 (x, y, z) vox: x = X*24 + 12, y = 12 - Z*24（北が -Z）, z = Y*24 + S
+    centers = position[tris].mean(axis=1)
+    n = normal[tris[:, 0]]
+    cv = np.stack([centers[:, 0] * T + T / 2, T / 2 - centers[:, 2] * T, centers[:, 1] * T + S], axis=1)
+    nv = np.stack([n[:, 0], -n[:, 2], n[:, 1]], axis=1)
+    parts = W.classify_water_faces(grid, cv, nv, lake=shape.startswith("lake_"))
+    buffers = []
+    for part in (0, 1):
+        verts, idx = np.unique(tris[parts == part], return_inverse=True)
+        buffers.append((position[verts], normal[verts], uv[verts], idx.ravel().tolist()))
+    image = glb.images[glb.textures[glb.materials[primitive.material].pbrMetallicRoughness.baseColorTexture.index].source]
+    view = glb.bufferViews[image.bufferView]
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    semantics = ("solid_bank", "water_surface")
+    write_palette_glb(dst, buffers, semantics, blob[view.byteOffset:view.byteOffset + view.byteLength])
+    _write_sidecar(dst, shape, semantics)
+    if shape.startswith("river_"):
+        _write_sidecar(dst, shape, semantics, reverse=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", type=Path, default=PROJECT_ROOT / "outputs" / "srpg_water_v2")
+    ap.add_argument("--preview-only", action="store_true", help="GLB を作らず比較画像と指標だけ出す")
+    args = ap.parse_args()
+    if not args.preview_only:
+        build_glbs(args.out)
+    report = comparison(args.out / "previews")
+    for side in ("initial", "new"):
+        for k, m in report[side].items():
+            print(f"{side:8s} {k:34s} {m}")
+    print("map seam ratio", report["map_seam_ratio"], "deep self seam", report["deep_tile_self_seam"])
+
+
+if __name__ == "__main__":
+    main()
