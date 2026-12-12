@@ -62,6 +62,12 @@ def gameplay_of(aid: str) -> dict:
         return {"walkable": False, "stack_only": True}
     if aid.startswith("river_waterfall_"):
         return {**GAMEPLAY, "open_edges": ["N_high", "S_low"], "step_drop": 1}
+    for kind in W.CROSSINGS:       # 橋・浅瀬: 岸の 2 辺（yaw 0 で東西）を結んで歩いて渡れる
+        if aid.startswith((f"river_{kind}_", f"river_h1_{kind}_")):
+            r = int(aid.rsplit("_r", 1)[1])
+            out = {"walkable": True, "move_cost": 1 if kind == "bridge" else 2, "cover": "none", "blocks_los": False,
+                   "span_axis": "W-E" if r in (0, 180) else "N-S", "overlay_on_river": False}
+            return {**out, "height_level": 1} if aid.startswith("river_h1_") else out
     if aid.startswith("river_h1_"):
         return {**GAMEPLAY, "height_level": 1}
     return GAMEPLAY
@@ -232,8 +238,11 @@ def levels_rivers() -> Dict[Tuple[int, int], set]:
 LEVELS_RAMPS = ((1, 5), (1, 7), (3, 4), (3, 9), (4, 6), (5, 8), (8, 3), (8, 5), (8, 7))
 
 
+LEVELS_CROSSINGS = {(6, 4): "bridge"}    # 段 1 の高台の川に橋を架けて、川の東西を 1 つの歩ける領域にする
+
+
 def levels_layout() -> List[List[Tuple[str, int, int]]]:
-    return resolve(levels_vertices(), levels_rivers(), seed=3, ramps=set(LEVELS_RAMPS))
+    return resolve(levels_vertices(), levels_rivers(), seed=3, ramps=set(LEVELS_RAMPS), crossings=LEVELS_CROSSINGS)
 
 
 def _new_tile(key: str, k: int) -> np.ndarray:
@@ -261,6 +270,8 @@ def _new_tile(key: str, k: int) -> np.ndarray:
         return W.build_ramp_v2(k * 90)
     if kind == "step":
         return W.build_step_v2(sub)
+    if sub in W.CROSSINGS:
+        return W.build_river_crossing_v2(sub, k * 90, high=kind == "riverh")
     if kind == "riverh":
         return W.build_river_h1_v2(sub, k * 90)
     if kind == "waterfall":
@@ -532,7 +543,7 @@ def walk_summary(layout) -> dict:
     out: Dict[int, set] = {}
     for (tx, ty), i in comp.items():
         key, _, base = entry(layout[ty][tx])
-        lv = f"r{base}" if key == "ramp" else str(base + (1 if key.startswith("plateau") else 0))
+        lv = f"r{base}" if key == "ramp" else str(base + (1 if key.startswith(("plateau", "riverh")) else 0))
         out.setdefault(i, set()).add(lv)
     return {"regions": len(out), "levels_per_region": sorted(sorted(v) for v in out.values())}
 

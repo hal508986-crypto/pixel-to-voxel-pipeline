@@ -150,7 +150,7 @@ class LevelLayoutTest(unittest.TestCase):
         bases = {A.entry(e)[2] for row in layout for e in row}
         self.assertEqual(bases, {0, 1, 2})
         walk = B.walk_summary(layout)
-        self.assertEqual(walk["regions"], 2)       # 川で東西に分かれる（橋はまだ無い）
+        self.assertEqual(walk["regions"], 1)       # 段 1 の高台の川に架けた橋で東西がつながる
         for region in walk["levels_per_region"]:
             self.assertTrue({"0", "1", "2", "3"} <= set(region), region)
         field = B.assemble(layout, B._new_tile)

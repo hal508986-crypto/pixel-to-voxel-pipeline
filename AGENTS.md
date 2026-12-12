@@ -98,12 +98,16 @@ SRPG 戦場マップ用の静的タイル・遮蔽プロップ・モジュラー
   .\.venv\Scripts\python.exe scripts\build_srpg_grass_v2.py
   .\.venv\Scripts\python.exe scripts\capture_grass_v2_wind.py   # 風（明暗帯）の実機撮影。初期版と左右比較
   ```
-- **水辺タイル v2（草原 v2 につながる湖・湖岸・川、高台・崖・高台の川・滝・河口、坂・2 段の崖・段違いの崖, 153 タイル）**: 水域の形と高さは初期版・E4 シェーダーと同一、全タイルが yaw ごとの版（`_r0/_r90/_r180/_r270`）を持ち、置く yaw の版を選ぶと草原 v2・湖面模様と一致。辺の種類（陸・湖・湖岸半分・川・高台・崖半分・高台の川）が同じなら任意の組み合わせで継ぎ目なし。頂点（0 湖 / v>=1 は段 v-1、何段でも）と川の辺・坂のマスから、源流 → 段ごとの滝 → 河口・坂・高い崖・段違いの崖までを `water_autotile.resolve` が選ぶ（タイルは相対の高さだけを持ち、置く段 `base` × 0.5 m 持ち上げる）。配置からタイルを選ぶのは `scripts/water_autotile.py`。浜・石の段・葦・ガマ・睡蓮・川の岩と泡。EnvFX water sidecar 付き。評価基準と比較は [docs/research/water-tiles-v2/README.md](docs/research/water-tiles-v2/README.md):
+- **水辺タイル v2（草原 v2 につながる湖・湖岸・川、高台・崖・高台の川・滝・河口、坂・2 段の崖・段違いの崖・橋・浅瀬, 169 タイル）**: 水域の形と高さは初期版・E4 シェーダーと同一、全タイルが yaw ごとの版（`_r0/_r90/_r180/_r270`）を持ち、置く yaw の版を選ぶと草原 v2・湖面模様と一致。辺の種類（陸・湖・湖岸半分・川・高台・崖半分・高台の川）が同じなら任意の組み合わせで継ぎ目なし。頂点（0 湖 / v>=1 は段 v-1、何段でも）と川の辺・坂のマスから、源流 → 段ごとの滝 → 河口・坂・高い崖・段違いの崖までを `water_autotile.resolve` が選ぶ（タイルは相対の高さだけを持ち、置く段 `base` × 0.5 m 持ち上げる）。配置からタイルを選ぶのは `scripts/water_autotile.py`。浜・石の段・葦・ガマ・睡蓮・川の岩と泡。EnvFX water sidecar 付き。評価基準と比較は [docs/research/water-tiles-v2/README.md](docs/research/water-tiles-v2/README.md):
   ```powershell
   .\.venv\Scripts\python.exe scripts\build_srpg_water_v2.py                  # GLB・water 分割・sidecar（--preview-only で比較画像のみ）
   .\.venv\Scripts\python.exe scripts\water_motion_preview.py                 # 水面の動きの参照 GIF
   ```
   風の数値参照と簡易プレビューは `scripts/grass_wind_preview.py`（Froxel・ビューワー不要）。
+- **草原の遮蔽物 v2（木・針葉樹・林・背の高い草・茂み・小岩・大岩, 10 種）**: 1 マスの歩行面に載せる上物。外周 1 vox を空け、林・茂み・小岩はユニットが立つ真ん中を空ける。背の高い草は草原 v2 の 5 色と grass sidecar で風が流れる。遊びの値は `PROP_GAMEPLAY`、地形への配置は `procedural_cover_props.place_cover`（道を切らない）。正式素体を立たせた見え方・色の比較と評価基準は [docs/research/cover-props-v2/README.md](docs/research/cover-props-v2/README.md):
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\build_srpg_cover_v2.py                  # GLB（--preview-only で比較画像と数値のみ）
+  ```
 - **複数マス山岳スカルプト＆シームレスタイル自動スライス**:
   ```powershell
   .\.venv\Scripts\python.exe scripts\mountain_slicer.py --config configs\mountain_range_example.json --out outputs\srpg_mountain

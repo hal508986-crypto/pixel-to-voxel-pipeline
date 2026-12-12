@@ -76,7 +76,7 @@ class EdgeContractTest(unittest.TestCase):
         table = A.edge_table()
         water_ids = {k for k in table if not k.startswith("tile_grass")}
         self.assertEqual(water_ids, set(W.tile_builders()))
-        self.assertEqual(len(table), 4 + 3 * 4 + 4 * 4 + 5 * 4 + 4 + 4 * 4 + 5 * 4 + 4 + 4 + 4 * 4 + 4 + 36 + 1)
+        self.assertEqual(len(table), 4 + 3 * 4 + 4 * 4 + 5 * 4 + 4 + 4 * 4 + 5 * 4 + 4 + 4 + 4 * 4 + 4 + 36 + 1 + 2 * 2 * 4)
 
     def test_sides_follow_the_tile_content(self):
         """辺の種類は、実際の境界列の水域と一致する（L00 は全部湖、L11 は水なし、R は川あり、半分は片側だけ）。"""

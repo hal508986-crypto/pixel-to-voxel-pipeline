@@ -70,6 +70,22 @@ WATER_V2_COLORS: Dict[str, Tuple[int, int, int]] = {
     "reed_mid": (98, 144, 68),
     "reed_tip": (158, 176, 92),
     "cattail": (118, 72, 46),
+    # 遮蔽物（木・茂み・橋）。末尾に足すので既存の番号は変わらない
+    "wood_deep": (62, 44, 34),
+    "wood_dk": (96, 68, 46),
+    "wood_mid": (138, 98, 64),
+    "wood_hi": (178, 136, 90),
+    "bark_dk": (56, 42, 36),
+    "bark_mid": (86, 64, 48),
+    "bark_hi": (118, 90, 64),
+    "leaf_deep": (28, 60, 54),
+    "leaf_dk": (40, 84, 64),
+    "leaf_mid": (60, 112, 70),
+    "leaf_hi": (96, 146, 80),
+    "leaf_sun": (142, 178, 94),
+    "pine_dk": (24, 54, 52),
+    "pine_mid": (36, 76, 62),
+    "pine_hi": (60, 104, 74),
 }
 LAKE_WATER = ("water_deep", "water_mid", "water_teal", "water_shal", "water_glint", "water_foam")
 RIVER_WATER = ("wat_deep", "wat_mid", "wat_light", "wat_foam")
@@ -730,6 +746,105 @@ def build_river_h1_v2(kind: str, rotation: int = 0) -> np.ndarray:
     return g
 
 
+# ---------------------------------------------------------------------------
+# 川を渡る所（橋・浅瀬）: 川の直線と同じ辺（N / S が川、E / W が陸）。yaw 0 で東西に渡る。
+# ---------------------------------------------------------------------------
+CROSSINGS = ("bridge", "ford")
+DECK_Y = (6, 18)            # 橋の幅（y = 6 と 17 は欄干の列）。0.5 m
+DECK_X = (2, 22)            # 外周 2 vox は川の直線と同じ草のまま（隣のマスとの継ぎ目を変えない）
+FORD_Y = (5, 19)
+
+
+def _bridge(g: np.ndarray, rotation: int, z0: int) -> None:
+    """東西に渡る板橋（タイルのローカルの向き。川 v2 は置く yaw によらずローカルでは南北に流れる）。
+    z0 は歩行面の最上段（平地 S-1、高台 2S-1）。
+    板は歩行面と同じ高さ（草原から段差なしで渡れる）、欄干は 0.25 m の低い柵、川の中に橋脚 2 対。"""
+    w = g
+    y0, y1 = DECK_Y
+    x0, x1 = DECK_X
+    w[x0:x1, y0:y1, z0 + 1:] = 0                     # 板の上の草・葦・川の岩をどける
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            plank = (x - x0) // 2
+            tone = ("wood_hi", "wood_mid", "wood_mid", "wood_dk")[int(_hash(plank, 0, 81, 9101) * 4)]
+            if (x - x0) % 2 == 1 and _hash(plank, y // 4, 82, 9101) > 0.7:
+                tone = "wood_dk"                     # 板の継ぎ目
+            w[x, y, z0] = C[tone]
+            if y in (y0, y0 + 1, y1 - 2, y1 - 1):    # 板の下の桁（2 本）
+                w[x, y, z0 - 1] = C["wood_deep"]
+    # 岸の石の台（板の両端の下）
+    for xs in (range(x0, x0 + 3), range(x1 - 3, x1)):
+        for x in xs:
+            for y in range(y0 - 1, y1 + 1):
+                for z in range(max(0, z0 - 3), z0):
+                    if w[x, y, z] == 0 or z == z0 - 1:
+                        w[x, y, z] = C["stone_mid"] if (x + y + z) % 3 else C["stone_dk"]
+    # 欄干: 柱 4 対と手すり（板の端から 2 vox 内側まで）
+    for y in (y0, y1 - 1):
+        for x in (x0 + 1, x0 + 7, x1 - 8, x1 - 2):
+            w[x, y, z0 + 1:z0 + 6] = C["wood_dk"]
+        w[x0 + 1:x1 - 1, y, z0 + 5] = C["wood_mid"]
+        w[x0 + 1:x1 - 1, y, z0 + 6] = C["wood_hi"]
+        w[x0 + 1, y, z0 + 6] = w[x1 - 2, y, z0 + 6] = C["wood_dk"]
+    # 橋脚（川の中）
+    wz = z0 - (S - 1) + RIVER_Z
+    for x in (8, 15):
+        for y in (y0 + 1, y1 - 2):
+            w[x:x + 2, y, z0 - (S - 1) + RIVER_BED:z0] = C["wood_deep"]
+            for dx, dy in ((-1, 0), (2, 0), (0, -1), (1, -1), (0, 1), (1, 1)):
+                xx, yy = x + dx, y + dy
+                if np.isin(w[xx, yy, wz], water_slots("wat_")) and w[xx, yy, wz + 1] == 0:
+                    w[xx, yy, wz] = C["wat_foam"]
+
+
+def _ford(g: np.ndarray, rotation: int, z0: int) -> None:
+    """東西に渡る浅瀬: 川底を水面のすぐ下まで上げ、平たい飛び石を水面から 1 vox 出す。
+    水面の形・高さは川の直線と同じ（N / S の辺の継ぎ目は変わらない）。"""
+    w = g
+    lift = z0 - (S - 1)
+    wz = lift + RIVER_Z
+    y0, y1 = FORD_Y
+    water = np.isin(w[:, :, wz], water_slots("wat_")) & (w[:, :, wz + 1] == 0)
+    X, Y = _xy()
+    band = (Y >= y0) & (Y < y1)
+    # 飛び石（2 列を互い違いに、歩幅 0.13 m）
+    stones = [(6.0, 11.0, 1.4), (9.0, 13.5, 1.5), (12.0, 10.5, 1.5), (15.0, 13.0, 1.4), (17.5, 10.8, 1.1)]
+    reeds = np.isin(w, [C[n] for n in ("reed_dk", "reed_mid", "reed_tip", "cattail")])
+    w[band[..., None] & reeds] = 0                       # 渡る帯の岸の葦はどける
+    for x in range(T):
+        for y in range(T):
+            if not (band[x, y] and water[x, y]):
+                continue
+            w[x, y, lift + RIVER_BED:wz - 1] = C["sand_wet"]      # 浅い砂利の床
+            w[x, y, wz - 1] = C["pebble_warm"] if _hash(x, y, 86, 9201) > 0.6 else C["sand_wet"]
+            edge = min(y - y0, y1 - 1 - y)
+            ripple = _hash(x, y // 2, 88, 9201)
+            w[x, y, wz] = (C["wat_foam"] if (edge == 0 and (x + y) % 2) or ripple > 0.86
+                           else C["wat_light"] if ripple > 0.3 else C["wat_mid"])
+    for sx, sy, r in stones:
+        for x in range(int(sx - r) - 1, int(sx + r) + 2):
+            for y in range(int(sy - r) - 1, int(sy + r) + 2):
+                d = math.hypot(x + 0.5 - sx, (y + 0.5 - sy) * 1.15)
+                if not (0 <= x < T and 0 <= y < T) or not water[x, y] or d > r + 0.6:
+                    continue
+                if d > r - 0.4:                          # 石のまわりの白い波
+                    w[x, y, wz] = C["wat_foam"]
+                    continue
+                w[x, y, wz] = C["stone_dk"]
+                w[x, y, wz + 1] = C["stone_hi"] if _hash(x, y, 87, 9201) > 0.5 else C["stone_mid"]
+
+
+def build_river_crossing_v2(kind: str, rotation: int = 0, high: bool = False) -> np.ndarray:
+    """川の直線の上に橋（bridge）か浅瀬（ford）を足したタイル。high なら高台の川（1 段上）。
+    辺は川の直線とまったく同じ（外周 2 vox は手を付けない）ので、川・高台の川の直線と同じ置き方で入れ替えられる。"""
+    if kind not in CROSSINGS:
+        raise KeyError(kind)
+    g = build_river_h1_v2("straight", rotation) if high else build_river_v2("straight", rotation)
+    z0 = (2 * S - 1) if high else (S - 1)
+    (_bridge if kind == "bridge" else _ford)(g, rotation, z0)
+    return g
+
+
 WATERFALL_SEED = 8601
 CURTAIN_Y = (10, 11)        # 滝の幕（崖線 y = 12 のすぐ南の 2 列）
 
@@ -1028,6 +1143,10 @@ def tile_builders() -> Dict[str, Callable[[], np.ndarray]]:
         out[f"ramp_grass_v2_r{r}"] = (lambda rr=r: build_ramp_v2(rr))
     for code in STEP_CODES:
         out[f"cliff_step_{code}_v2"] = (lambda c=code: build_step_v2(c))
+    for kind in CROSSINGS:
+        for r in ROTATIONS:
+            out[f"river_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_river_crossing_v2(k, rr))
+            out[f"river_h1_{kind}_v2_r{r}"] = (lambda k=kind, rr=r: build_river_crossing_v2(k, rr, high=True))
     out[FILL_ASSET] = build_fill_v2
     return out
 
@@ -1050,6 +1169,9 @@ def water_shape_of(asset_id: str) -> str | None:
         return "river_waterfall"
     if asset_id.startswith("river_mouth_"):
         return "lake_water_shore_straight"     # 湖の面だけ動かす（川の短い区間は焼き込み色のまま）
+    for kind in CROSSINGS:          # 橋・浅瀬は川の直線の形（板・飛び石は水色でないので岸の primitive に入る）
+        if asset_id.startswith((f"river_{kind}_", f"river_h1_{kind}_")):
+            return "river_straight"
     for kind in RIVER_EDGES:
         if asset_id.startswith((f"river_{kind}_", f"river_h1_{kind}_")):
             return f"river_{kind}"

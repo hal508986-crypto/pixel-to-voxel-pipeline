@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Sequence, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from procedural_water_tiles import CLIFF_KINDS, FILL_ASSET, PLATEAU_ASSET, RIVER_EDGES, SHORE_SDF, STEP_CODES, _hash
+from procedural_water_tiles import CLIFF_KINDS, CROSSINGS, FILL_ASSET, PLATEAU_ASSET, RIVER_EDGES, SHORE_SDF, STEP_CODES, _hash
 
 SIDES = ("N", "E", "S", "W")
 OPP = {"N": "S", "S": "N", "E": "W", "W": "E"}
@@ -100,7 +100,7 @@ def sides(key: str, k: int) -> Dict[str, str]:
     """置いたタイルの各辺の種類（ワールドの向き）。"""
     kind, _, sub = key.partition(":")
     if kind in ("river", "riverh"):
-        open_ = rot_edges(RIVER_EDGES[sub], k)
+        open_ = rot_edges(RIVER_EDGES["straight" if sub in CROSSINGS else sub], k)   # 橋・浅瀬は直線と同じ辺
         lvl = "RH" if kind == "riverh" else "R"
         return {s: (lvl if s in open_ else ("H11" if kind == "riverh" else "L11")) for s in SIDES}
     if kind == "plateau":
@@ -181,6 +181,7 @@ def all_keys() -> List[Key]:
     out += [(f"cliff2:{c}", k) for c in CLIFF_KINDS for k in range(4)]
     out += [("ramp", k) for k in range(4)]
     out += [(f"step:{c}", 0) for c in STEP_CODES]
+    out += [(f"{lv}:{c}", k) for lv in ("river", "riverh") for c in CROSSINGS for k in range(4)]
     return out
 
 
@@ -291,12 +292,14 @@ def classify_land_cell(c: Tuple[int, int, int, int], ramp: bool = False) -> Key:
 def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None, seed: int = 0,
             grass: Sequence[str] = ("a", "b", "c", "a", "flowers", "c", "b"),
             lake_mix: Tuple[float, float] = (0.12, 0.10),
-            ramps: Iterable[Tuple[int, int]] | None = None) -> List[List[Key]]:
+            ramps: Iterable[Tuple[int, int]] | None = None,
+            crossings: Mapping[Tuple[int, int], str] | None = None) -> List[List[Key]]:
     """頂点（0 = 湖, 1 = 段 0 の陸, 2 = 段 1 …）と川の開いた辺・坂のマスから、各マスのタイルと yaw と段を選ぶ。
 
     - 川のマスは classify_river_cell のどれか（川・高台の川・滝・河口）であること。開いた辺の先が地図の外で
       なければ、隣も同じ辺を開いていること。
     - 坂のマスは差 1 の崖の直線であること（川とは重ねない）。
+    - crossings（マス → "bridge" / "ford"）は川・高台の川の直線のマスを橋・浅瀬にする（辺は直線と同じ）。
     - 湖の内側は深水を基本に、睡蓮・葦を lake_mix の割合で混ぜ、yaw も散らす（湖面はワールドの向きなので模様は崩れない）。
     - 草原・高台の草原は yaw 0 で grass の順に回す。段 L（1 以上）の平らなマスは base L-1 の高台の草原。
     - 湖と段 1 以上が同じマス、3 つの段が同じマス、差 3 段以上のマスは止める。
@@ -336,6 +339,15 @@ def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None,
     for c in ramps:
         if not (0 <= c[0] < mw and 0 <= c[1] < mh):
             errors.append(f"ramp cell {c} is outside the map")
+    for c, kind in (crossings or {}).items():
+        c = tuple(c)
+        got = fixed.get(c)
+        if kind not in CROSSINGS:
+            errors.append(f"crossing {c}: unknown kind {kind!r}")
+        elif got is None or got[0] not in ("river:straight", "riverh:straight"):
+            errors.append(f"crossing {c}: a bridge or ford goes on a straight river cell (got {got})")
+        else:
+            fixed[c] = (got[0].split(":")[0] + ":" + kind,) + tuple(got[1:])
     if errors:
         raise EdgeMismatch("; ".join(errors))
     out: List[List[Key]] = []
@@ -496,7 +508,7 @@ def place_ramps(land, rivers, rng=None, cells=None, carve: bool = False) -> Set[
 
 
 def walk_regions(layout) -> Dict[Tuple[int, int], int]:
-    """歩ける平らなマス（草原・高台・坂）の 4 近傍のつながり。マス → 番号。
+    """歩ける平らなマス（草原・高台・坂・橋・浅瀬）の 4 近傍のつながり。マス → 番号。
     隣と共有する辺がどちらも ("G", L, L)（同じ段の平らな陸）のときだけ歩いて渡れる。坂は低い側と高い側の辺が
     それぞれ下と上の段の平らな辺なので、ここで段がつながる。崖マスの上下の縁・川・湖は数えない（控えめな見積もり）。"""
     mh, mw = len(layout), len(layout[0])
@@ -504,8 +516,8 @@ def walk_regions(layout) -> Dict[Tuple[int, int], int]:
     for ty in range(mh):
         for tx in range(mw):
             key, k, base = entry(layout[ty][tx])
-            if key == "ramp" or key.split(":")[0] in ("grass", "plateau"):
-                walk[(tx, ty)] = world_sides(key, k, base)
+            if key == "ramp" or key.split(":")[0] in ("grass", "plateau") or key.partition(":")[2] in CROSSINGS:
+                walk[(tx, ty)] = world_sides(key, k, base)   # 橋・浅瀬は岸側の 2 辺（陸の辺）でつながる
     comp: Dict[Tuple[int, int], int] = {}
     n = 0
     for c in sorted(walk):

@@ -18,6 +18,7 @@ from tests.test_procedural_water_tiles import DECOR, HIGHLAND, connected_to_grou
 
 T, S = W.T, W.S
 LEVELS = ("cliff_tall_", "cliff_step_")
+CROSS = tuple(f"river_{h}{c}_" for h in ("", "h1_") for c in W.CROSSINGS)   # 橋・浅瀬は tests/test_cover_props.py
 IDX = {n: W.C[n] for n in W.GRASS_V2_COLORS}
 GRASS = GRASS_BUILDERS["tile_grass_plain_v2"](IDX)
 RIVER = W.water_slots("wat_")
@@ -32,12 +33,13 @@ class HighlandTilesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.builders = {k: f for k, f in W.tile_builders().items()
-                        if k.startswith(HIGHLAND) and not k.startswith(LEVELS)}
+                        if k.startswith(HIGHLAND) and not k.startswith(LEVELS + CROSS)}
         cls.tiles = {k: f() for k, f in cls.builders.items()}
 
     def test_catalogue(self):
         self.assertEqual(len(self.tiles), 4 + 4 * 4 + 5 * 4 + 4 + 4)
-        self.assertEqual(len(W.tile_builders()), 96 + 16 + 4 + 36 + 1)   # 坂・高い崖・段違いの崖・下埋めは test_levels_ramps
+        self.assertEqual(len(W.tile_builders()), 96 + 16 + 4 + 36 + 1 + 16)   # 坂・高い崖・段違いの崖・下埋めは test_levels_ramps、
+        # 橋・浅瀬（平地・高台 x 4 yaw）は test_cover_props
 
     def test_nothing_floats_and_heights(self):
         for k, g in self.tiles.items():
