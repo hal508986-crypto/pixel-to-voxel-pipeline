@@ -66,11 +66,13 @@ def test_injection_text_includes_do_not_apply_and_token_estimate_is_labeled():
 
 def test_staleness_detects_missing_and_changed_files(tmp_path):
     import subprocess
-    run = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)  # noqa: E731
+    import os
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # 他テストが設定した GIT_* に影響されない
+    run = lambda *a: subprocess.run(["git", "-c", "commit.gpgsign=false", *a], cwd=tmp_path, check=True, capture_output=True, env=env)  # noqa: E731
     run("init", "-q"); run("config", "user.email", "t@t"); run("config", "user.name", "t")
     (tmp_path / "a.txt").write_text("1"); (tmp_path / "b.txt").write_text("1")
     run("add", "."); run("commit", "-qm", "c1")
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True, env=env).stdout.strip()
     (tmp_path / "a.txt").write_text("2"); run("commit", "-qam", "c2")
     r = _rec("S", related_files=["a.txt", "b.txt", "gone.txt"], evidence={"source": "x", "spec_commit_sha": sha})
     st = rf.check_staleness(r, tmp_path)
