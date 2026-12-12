@@ -53,3 +53,12 @@ class VgridTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeneratedHeaderTest(unittest.TestCase):
+    def test_cpp_materials_header_is_in_sync_with_json(self):
+        import subprocess, sys
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        r = subprocess.run([sys.executable, str(root / "scripts" / "gen_r13_materials_header.py"), "--check"])
+        self.assertEqual(r.returncode, 0, "viewer/src/destructible_materials_gen.h が古い: scripts/gen_r13_materials_header.py を実行")
