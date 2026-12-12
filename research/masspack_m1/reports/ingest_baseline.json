@@ -1,0 +1,31 @@
+{
+  "recorded_at_local": "2026-12-12",
+  "repository": {
+    "head_commit": "6aecfcbd43cee0aaa90e8e72d576753023acba22",
+    "head_tree": "1af2259cff7b2659be14be5723b9e8cefa31bf0b",
+    "initial_worktree": "clean",
+    "push_performed": false
+  },
+  "source_zip": {
+    "file_name": "character_creator_masspack_m1.zip",
+    "size_bytes": 11197017,
+    "sha256": "ba475dd480b0633f98ad0018552ec63ec698b50263c076e20ffcd3ffd58b5f3f",
+    "entry_count": 481,
+    "uncompressed_bytes": 56958739,
+    "path_traversal_entries": 0,
+    "symlink_entries": 0,
+    "duplicate_normalized_paths": 0,
+    "baseline_copy": "outputs/masspack_m1_work/baseline/character_creator_masspack_m1"
+  },
+  "host": {
+    "os": "Windows 11 Home 10.0.26100",
+    "cpu": "Intel Core i7-10700, 8 cores / 16 logical processors",
+    "memory_bytes": 34171817984,
+    "gpu": "NVIDIA GeForce RTX 3070",
+    "gpu_driver": "610.88",
+    "python": "3.12.10",
+    "node": "26.13.1",
+    "gpu_memory_mib": 8192,
+    "notes": "Win32_VideoController reports a truncated AdapterRAM value; VRAM is recorded from nvidia-smi."
+  }
+}

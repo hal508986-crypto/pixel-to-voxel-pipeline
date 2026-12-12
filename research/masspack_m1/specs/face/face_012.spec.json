@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_012",
+  "category": "face",
+  "slot": "face",
+  "display_name": "凛々しい衛兵顔 / Resolute Guard Face",
+  "display_name_en": "Resolute Guard",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "focused_sharp",
+    "brow_style": "resolute_slope",
+    "mouth_style": "stern_line",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "resolute",
+    "guard",
+    "stern",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "sharp_eye",
+    "stern_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "adventurer",
+    "artisan"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "視線の強い切れ長瞳と凛々しい傾斜眉で衛兵・熟練冒険者の引き締まった印象を実現。",
+    "rejected_summary": "眉間を完全に繋いだ案は不自然だったため1vox間隔を空けて緊張感を維持。"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "samples": 5648,
+  "counts": {
+    "Idle": 40,
+    "Walk": 24,
+    "Dash": 16,
+    "Guard": 32,
+    "Thrust": 20,
+    "Lunge": 30,
+    "Sweep": 32,
+    "Heavy": 39,
+    "Combo": 41,
+    "JumpStart": 18,
+    "JumpAttack": 46,
+    "Land": 15
+  },
+  "flagged": []
+}

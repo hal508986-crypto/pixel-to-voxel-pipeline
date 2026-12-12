@@ -1,0 +1,24 @@
+﻿style,clip,preparation_f,release_to_first_f,markers_f,hold_ranges_f,return_start_f,end_f,return_f,return_ms,source,keys
+M,Martial_Punch,5,2,7,7-9,9,19,10,416.6666666666667,data/final_poses.json,0ready 5load 7cross 9cross 12carry 19ready
+M,Martial_PalmStrike,7,4,11,11-14,14,27,13,541.6666666666666,data/final_poses.json,0ready 7open 11palm 14palm 17push 27ready
+M,Martial_Uppercut,6,4,10,10-12,12,25,13,541.6666666666666,data/final_poses.json,0ready 6dip 8scoop 10rise 12rise 15upperhold 25ready
+M,Martial_FrontKick,6,3,9,9-11,11,22,11,458.3333333333333,data/final_poses.json,0ready 6coil 9front 11front 15fold 22ready
+M,Martial_HighKick,8,3,11,11-14,14,27,13,541.6666666666666,data/final_poses.json,0ready 4squat 8knee 11high 14high 17cut 20fold 27ready
+M,Martial_RoundhouseKick,10,4,14,14-16,16,31,15,625.0,data/final_poses.json,0ready 6wind 10arc 12fan 14wheel 16wheel 19sweep 24fold 31ready
+M,Martial_Combo,3,2,5|11|20,5-6|11-13|20-23,23,34,11,458.3333333333333,data/final_poses.json,0ready 3open 5jab 6jab 9load 11cross 13cross 17knee 20finish 23finish 27fold 34ready
+M,Martial_AerialCombo,9,3,12|18|26,12-13|18-20|26-28,28,43,15,625.0,data/final_poses.json,0ready 5squat 9lift 12airjab 13airjab 16switch 18aircross 20aircross 23turn 26airfoot 28airfoot 31down 35land 43ready
+M,Martial_DiveKick,18,3,21|24,,24,38,14,583.3333333333334,data/final_poses.json,0ready 5squat 9lift 15apex 18aim 21dive 24heel 26recoil 28impact 30land 38ready
+P,Spear_Thrust,6,3,9,9-11,11,20,9,375.0,data/final_poses.json,0ready 6coil 9point 11point 14pull 20ready
+P,Spear_Lunge,7,6,13,13-16,16,30,14,583.3333333333334,data/final_poses.json,0ready 7sink 10stride 13line 16line 19brake 24back 30ready
+P,Spear_Sweep,8,7,15,15-17,17,32,15,625.0,data/final_poses.json,0ready 8open 12arc 15wide 17wide 21turn 32ready
+P,Spear_Heavy,18,5,23,23-26,26,39,13,541.6666666666666,data/final_poses.json,0ready 9high 13peak 18peak 23drop 26drop 30low 39ready
+P,Spear_Combo,4,3,7|18|27,7-8|18-20|27-30,30,41,11,458.3333333333333,data/final_poses.json,0ready 4coil 7point 8point 10crossback 12open 15arc 18wide 20wide 22toss 24stride 27line 30line 34back 41ready
+P,Spear_JumpAttack,22,9,31,,31,46,15,625.0,data/final_poses.json,0ready 6fold 9spring 13climb 18hang 22hang 26aim 29fall 31hit 34catch 37crush 46ready
+S,Sword_Slash_01,8,3,11,14-17,17,26,9,375.0,data/final_poses.json,0ready 6coil 8coil 11cut 14end 17end 21pull 26ready
+S,Sword_Slash_02,6,3,9,12-15,15,24,9,375.0,data/final_poses.json,0ready 6low 9rise 12sky 15sky 24ready
+S,Sword_Slash_03,7,4,11,14-17,17,27,10,416.6666666666667,data/final_poses.json,0ready 7open 11arc 14wide 17wide 21curl 27ready
+S,Sword_Thrust,6,5,11,11-14,14,23,9,375.0,data/final_poses.json,0ready 6load 8step 11drive 14drive 17back 22ready 23ready
+S,Sword_Combo,5,3,8|17|28,19-21|31-35,35,43,8,333.3333333333333,data/final_poses.json,0ready 5coil 8cut 10end 14low 17rise 19sky 21sky 24open 28arc 31wide 35wide 38curl 43ready
+S,Swordsman_Heavy,16,5,21,24-29,29,42,13,541.6666666666666,data/final_poses.json,0ready 10tower 16tower 21hammer 24earth 29earth 34pull 42ready
+S,Swordsman_JumpSlash,16,5,21,26-29,29,38,9,375.0,data/final_poses.json,0ready 5fold 13air 16air 21dive 26land 29land 38ready
+S,Swordsman_DashSlash,5,4,9,12-13,13,22,9,375.0,data/final_poses.json,0run 5open 9arc 12wide 13wide 17curl 22ready

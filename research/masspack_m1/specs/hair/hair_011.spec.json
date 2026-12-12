@@ -1,0 +1,57 @@
+{
+  "asset_id": "hair_011",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "ストレートロング / Straight Long Hair",
+  "display_name_en": "Straight Long",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 2,
+    "part_x": 48,
+    "bangs_style": "straight",
+    "side_style": "long_side",
+    "back_style": "long_straight",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "long",
+    "classic",
+    "calm",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "long_drape",
+    "wide_back_silhouette"
+  ],
+  "interference_tags": [
+    "back_drape_long",
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "hairpin",
+    "ribbon",
+    "circlet",
+    "glasses"
+  ],
+  "incompatible_with": [
+    "acc_004",
+    "acc_014",
+    "back_pack"
+  ],
+  "recommended_jobs": [
+    "villager",
+    "cleric",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "背中z=56まで落ちる王道ストレートロング。背負い荷物との干渉を明示非互換化して破綻ゼロ。",
+    "rejected_summary": "z=44まで伸ばした案は腰回転時に背中と大きく乖離したためz=56のHead追従安全域に設定。"
+  }
+}

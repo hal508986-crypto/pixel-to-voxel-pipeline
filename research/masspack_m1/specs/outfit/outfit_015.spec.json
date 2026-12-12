@@ -1,0 +1,48 @@
+{
+  "asset_id": "outfit_015",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "巡回兵のタバード軍服 / Patrol Guard Tabard",
+  "display_name_en": "Guard Tabard",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "stand_collar",
+    "torso_layer": "heraldic_tabard",
+    "sleeve": "mail_long",
+    "belt": "metal_belt",
+    "hem": "tabard_front_back",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "guard",
+    "tabard",
+    "faction_recolor",
+    "martial"
+  ],
+  "silhouette_tags": [
+    "front_emblem_tabard",
+    "chainmail_sleeves"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "PrimaryClothの紋章タバード＋Metal鎖帷子袖で色替えだけで領地別衛兵を量産可能。",
+    "rejected_summary": "前垂れを膝下まで伸ばした案は歩行時に脚と交差したためPelvis下端z=34止めに調整。"
+  }
+}

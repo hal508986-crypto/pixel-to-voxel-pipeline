@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_artisan",
+  "display_name": "M1 職人 / Artisan",
+  "parts": {
+    "face": "face_002",
+    "hair": "hair_003",
+    "upper": "outfit_006",
+    "lower": "lower_work_pants",
+    "feet": "feet_boots",
+    "headwear": "acc_006",
+    "back": "acc_013"
+  },
+  "colors": {
+    "Skin": "#DCA47C",
+    "Hair": "#3E2C24",
+    "Eye": "#C88228",
+    "PrimaryCloth": "#5A626E",
+    "SecondaryCloth": "#3A3E46",
+    "Accent": "#C88A3C",
+    "Leather": "#7A4C2E",
+    "Metal": "#929CA8"
+  }
+}

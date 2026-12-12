@@ -1,0 +1,982 @@
+{
+  "errors": [
+    "Dash/contact",
+    "Guard/body",
+    "Thrust/hold",
+    "Thrust/body",
+    "Lunge/hold",
+    "Lunge/floor",
+    "Lunge/body",
+    "Lunge/subframe",
+    "Sweep/body",
+    "Heavy/body",
+    "Combo/hold",
+    "Combo/body",
+    "Combo/subframe",
+    "JumpStart/hold",
+    "JumpStart/floor",
+    "JumpStart/body",
+    "JumpStart/subframe",
+    "JumpAttack/hold",
+    "JumpAttack/floor",
+    "JumpAttack/body",
+    "JumpAttack/subframe"
+  ],
+  "clips": {
+    "Idle": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": true,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 6.528816556824565e-05,
+      "angle_deg": 3.106610012989557e-05,
+      "min_y": -1.0624815642646153e-05,
+      "prop_min_y": 41.32309891140358,
+      "tip_min_y": 59.134727104197566,
+      "butt_min_y": 43.876383680191324,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.4424906541753444e-15,
+      "support": {
+        "Foot_L[0, 40]": [
+          5.977205398703608e-06,
+          5.8775126508329095e-06
+        ],
+        "Foot_R[0, 40]": [
+          1.0624815642646153e-05,
+          6.028477288122922e-06
+        ]
+      },
+      "contacts": [],
+      "axis_inside": {
+        "Forearm_R": [
+          2,
+          0.0
+        ]
+      },
+      "step": 0.07586409202814057,
+      "max_projection": 0.0
+    },
+    "Walk": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": true,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.0006660041617520637,
+      "angle_deg": 0.0006830888161459204,
+      "min_y": 0.0019969184417087263,
+      "prop_min_y": 47.03530349279721,
+      "tip_min_y": 65.8489690659668,
+      "butt_min_y": 49.61914696374883,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[3, 8]": [
+          0.043404925278811964,
+          0.09315389141192025
+        ],
+        "Foot_R[15, 20]": [
+          0.04340565047355855,
+          0.09315627902313249
+        ]
+      },
+      "contacts": [],
+      "axis_inside": {
+        "Forearm_R": [
+          1,
+          0.0
+        ]
+      },
+      "step": 0.6036268852154372,
+      "max_projection": 0.0
+    },
+    "Dash": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": false,
+        "body": true,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.00012412891165600168,
+      "angle_deg": 0.0004011146350251755,
+      "min_y": 0.001974579938117671,
+      "prop_min_y": 44.79581987015471,
+      "tip_min_y": 50.592910276083515,
+      "butt_min_y": 60.358814670102824,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[0, 2]": [
+          0.4451696260012782,
+          0.20786990413611572
+        ],
+        "Foot_L[15, 16]": [
+          0.17301447034371992,
+          0.13818597229437082
+        ],
+        "Foot_R[7, 10]": [
+          0.4451695124478009,
+          0.1381859515077846
+        ]
+      },
+      "contacts": [
+        [
+          6.47,
+          "Forearm_R",
+          "Spine",
+          2.25,
+          52
+        ],
+        [
+          4.56,
+          "Shin_R",
+          "Pelvis",
+          1.0,
+          82
+        ],
+        [
+          4.56,
+          "Shin_L",
+          "Pelvis",
+          9.0,
+          82
+        ],
+        [
+          2.36,
+          "Forearm_L",
+          "Spine",
+          0.0,
+          19
+        ]
+      ],
+      "axis_inside": {},
+      "step": 1.1342601056907238,
+      "max_projection": 2.9485410758498736
+    },
+    "Guard": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.009346781999329961,
+      "angle_deg": 0.024465704632239335,
+      "min_y": -0.0011870133002793229,
+      "prop_min_y": 25.867780110624718,
+      "tip_min_y": 63.36062137892452,
+      "butt_min_y": 27.563876623947845,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[0, 32]": [
+          0.0006153155464897168,
+          0.0004001024867438243
+        ],
+        "Foot_R[0, 32]": [
+          0.0011870133002793229,
+          0.00043271605784127526
+        ]
+      },
+      "contacts": [
+        [
+          26.0,
+          "Forearm_L",
+          "Head",
+          15.0,
+          209
+        ],
+        [
+          24.77,
+          "Hand_L",
+          "Head",
+          15.0,
+          107
+        ],
+        [
+          0.39,
+          "Shin_L",
+          "Pelvis",
+          13.5,
+          7
+        ],
+        [
+          0.25,
+          "Forearm_R",
+          "Spine",
+          27.75,
+          2
+        ]
+      ],
+      "axis_inside": {
+        "Forearm_L": [
+          1,
+          13.5
+        ],
+        "Forearm_R": [
+          12,
+          2.25
+        ]
+      },
+      "step": 1.54646456815163,
+      "max_projection": 0.0
+    },
+    "Thrust": {
+      "gates": {
+        "hold": false,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.547044256808482,
+      "angle_deg": 1.1689660532742034,
+      "min_y": -0.003077140051696458,
+      "prop_min_y": 41.32309891140357,
+      "tip_min_y": 49.262043313341955,
+      "butt_min_y": 43.87638368019132,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.4424906541753444e-15,
+      "support": {
+        "Foot_L[0, 23]": [
+          0.003077140051696458,
+          0.00029952399763674323
+        ],
+        "Foot_R[0, 23]": [
+          0.0018825318771827448,
+          0.0017291062002232818
+        ]
+      },
+      "contacts": [
+        [
+          37.31,
+          "Forearm_L",
+          "Spine",
+          6.0,
+          300
+        ],
+        [
+          3.48,
+          "Forearm_R",
+          "Spine",
+          10.0,
+          28
+        ],
+        [
+          3.01,
+          "Hand_R",
+          "UpperArm_R",
+          7.0,
+          13
+        ],
+        [
+          0.78,
+          "Shin_L",
+          "Pelvis",
+          7.0,
+          14
+        ],
+        [
+          0.23,
+          "Hand_L",
+          "Spine",
+          5.25,
+          1
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          9,
+          4.5
+        ],
+        "Forearm_R": [
+          14,
+          8.5
+        ]
+      },
+      "step": 13.15418268211817,
+      "max_projection": 1.6703339026989252
+    },
+    "Lunge": {
+      "gates": {
+        "hold": false,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": false,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": false
+      },
+      "grip_vox": 47.83952760550163,
+      "angle_deg": 157.28046887313408,
+      "min_y": -40.19393046892187,
+      "prop_min_y": -40.19393046892187,
+      "tip_min_y": -39.593490198669485,
+      "butt_min_y": 32.109835742008656,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 3.1086244689504383e-15,
+      "support": {
+        "Foot_L[0, 7]": [
+          0.0004892058726267061,
+          0.00034632691401016594
+        ],
+        "Foot_L[15, 22]": [
+          0.00017947530509371013,
+          7.052773684143066e-05
+        ],
+        "Foot_R[0, 32]": [
+          0.0019505826352054607,
+          0.0013923437771587851
+        ]
+      },
+      "contacts": [
+        [
+          89.93,
+          "Forearm_L",
+          "Spine",
+          7.0,
+          723
+        ],
+        [
+          9.33,
+          "Forearm_R",
+          "Spine",
+          15.0,
+          75
+        ],
+        [
+          8.33,
+          "Hand_L",
+          "Spine",
+          7.0,
+          36
+        ],
+        [
+          3.06,
+          "Shin_L",
+          "Pelvis",
+          10.5,
+          55
+        ],
+        [
+          0.37,
+          "Forearm_L",
+          "UpperArm_R",
+          6.5,
+          3
+        ],
+        [
+          0.36,
+          "Thigh_L",
+          "Spine",
+          14.75,
+          6
+        ],
+        [
+          0.11,
+          "Shin_R",
+          "Pelvis",
+          6.75,
+          2
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          11,
+          6.75
+        ],
+        "Forearm_R": [
+          16,
+          4.75
+        ]
+      },
+      "step": 39.378870218510365,
+      "max_projection": 1.8815074511622183
+    },
+    "Sweep": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.02119770229601259,
+      "angle_deg": 0.04958704641464289,
+      "min_y": -0.0012541737198661534,
+      "prop_min_y": 33.08623725832413,
+      "tip_min_y": 52.732465885948145,
+      "butt_min_y": 34.97727448029262,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[0, 34]": [
+          0.0005426294202007666,
+          0.000607138851233123
+        ],
+        "Foot_R[0, 34]": [
+          0.0012541737198661534,
+          0.0003076273275747023
+        ]
+      },
+      "contacts": [
+        [
+          14.81,
+          "Hand_R",
+          "UpperArm_R",
+          21.5,
+          64
+        ],
+        [
+          8.21,
+          "Forearm_R",
+          "Spine",
+          18.75,
+          66
+        ],
+        [
+          7.18,
+          "Hand_R",
+          "Spine",
+          18.75,
+          31
+        ],
+        [
+          0.39,
+          "Shin_L",
+          "Pelvis",
+          22.25,
+          7
+        ],
+        [
+          0.37,
+          "Forearm_L",
+          "Spine",
+          7.25,
+          3
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          12,
+          21.5
+        ],
+        "Forearm_R": [
+          15,
+          16.25
+        ]
+      },
+      "step": 3.8333455741247873,
+      "max_projection": 6.369979315695186
+    },
+    "Heavy": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.006070789047381206,
+      "angle_deg": 0.010747306642498063,
+      "min_y": -0.0005136283751477,
+      "prop_min_y": 5.579305323750098,
+      "tip_min_y": 6.72973148550944,
+      "butt_min_y": 18.278693642979533,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[0, 43]": [
+          0.0005136283751477,
+          0.00020524351707921774
+        ],
+        "Foot_R[0, 43]": [
+          0.00039899441180717246,
+          0.00046796421064648313
+        ]
+      },
+      "contacts": [
+        [
+          14.81,
+          "Hand_R",
+          "Spine",
+          12.0,
+          64
+        ],
+        [
+          6.47,
+          "Forearm_R",
+          "Spine",
+          14.25,
+          52
+        ],
+        [
+          3.33,
+          "Shin_L",
+          "Pelvis",
+          31.75,
+          60
+        ],
+        [
+          0.62,
+          "Forearm_L",
+          "Spine",
+          5.75,
+          5
+        ],
+        [
+          0.12,
+          "Thigh_L",
+          "Spine",
+          30.25,
+          2
+        ]
+      ],
+      "axis_inside": {
+        "Forearm_R": [
+          13,
+          39.25
+        ]
+      },
+      "step": 1.614505837234715,
+      "max_projection": 10.42744353852903
+    },
+    "Combo": {
+      "gates": {
+        "hold": false,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": false
+      },
+      "grip_vox": 0.9445915103338696,
+      "angle_deg": 2.0523882167953897,
+      "min_y": -0.00546911961172706,
+      "prop_min_y": 35.120383424114294,
+      "tip_min_y": 41.95166045701299,
+      "butt_min_y": 37.241704004994034,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.6645352591003757e-15,
+      "support": {
+        "Foot_L[0, 24]": [
+          0.00546911961172706,
+          0.0009489474598825434
+        ],
+        "Foot_L[34, 37]": [
+          1.252707460568148e-06,
+          1.2659278458214514e-07
+        ],
+        "Foot_R[0, 49]": [
+          0.0033439116181888545,
+          0.003076582189058385
+        ]
+      },
+      "contacts": [
+        [
+          37.31,
+          "Forearm_L",
+          "Spine",
+          4.0,
+          300
+        ],
+        [
+          15.28,
+          "Hand_R",
+          "UpperArm_R",
+          26.25,
+          66
+        ],
+        [
+          10.65,
+          "Hand_R",
+          "Spine",
+          25.5,
+          46
+        ],
+        [
+          9.33,
+          "Forearm_R",
+          "Spine",
+          34.0,
+          75
+        ],
+        [
+          3.17,
+          "Shin_L",
+          "Pelvis",
+          27.75,
+          57
+        ],
+        [
+          0.36,
+          "Thigh_L",
+          "Spine",
+          33.75,
+          6
+        ],
+        [
+          0.23,
+          "Hand_L",
+          "Spine",
+          3.5,
+          1
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          10,
+          22.75
+        ],
+        "Forearm_R": [
+          15,
+          21.75
+        ]
+      },
+      "step": 17.426325515047008,
+      "max_projection": 6.369979315695186
+    },
+    "JumpStart": {
+      "gates": {
+        "hold": false,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": false,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": false
+      },
+      "grip_vox": 44.3238770378597,
+      "angle_deg": 122.67243870317805,
+      "min_y": -46.88956893886555,
+      "prop_min_y": -46.88956893886555,
+      "tip_min_y": -46.52094059291213,
+      "butt_min_y": 41.05950033925022,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.55351295663786e-15,
+      "support": {
+        "Foot_L[0, 6]": [
+          0.00032300320231811185,
+          0.0005799446592380402
+        ],
+        "Foot_R[0, 6]": [
+          0.00032217093925580165,
+          0.0003011668994485207
+        ]
+      },
+      "contacts": [
+        [
+          72.76,
+          "Forearm_L",
+          "Spine",
+          6.0,
+          585
+        ],
+        [
+          10.52,
+          "UpperArm_L",
+          "Head",
+          21.0,
+          117
+        ],
+        [
+          3.67,
+          "Shin_L",
+          "Pelvis",
+          20.0,
+          66
+        ],
+        [
+          3.47,
+          "Hand_L",
+          "Spine",
+          6.0,
+          15
+        ],
+        [
+          0.5,
+          "Forearm_R",
+          "Spine",
+          20.25,
+          4
+        ],
+        [
+          0.42,
+          "Thigh_L",
+          "Foot_L",
+          19.0,
+          7
+        ],
+        [
+          0.11,
+          "Shin_R",
+          "Pelvis",
+          5.5,
+          2
+        ],
+        [
+          0.06,
+          "Thigh_L",
+          "Spine",
+          5.25,
+          1
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          10,
+          5.75
+        ],
+        "Forearm_R": [
+          14,
+          3.0
+        ]
+      },
+      "step": 34.39150614152287,
+      "max_projection": 4.630861205520508
+    },
+    "JumpAttack": {
+      "gates": {
+        "hold": false,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": false,
+        "contact": true,
+        "body": false,
+        "shaft": true,
+        "subframe": false
+      },
+      "grip_vox": 44.3238770378597,
+      "angle_deg": 122.67243870317805,
+      "min_y": -46.88956893886555,
+      "prop_min_y": -46.88956893886555,
+      "tip_min_y": -46.52094059291213,
+      "butt_min_y": 41.05950033925022,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 3.3306690738754696e-15,
+      "support": {
+        "Foot_L[0, 6]": [
+          0.00032300320231811185,
+          0.0005799446592380402
+        ],
+        "Foot_L[40, 53]": [
+          0.0004664661401463366,
+          0.001498100271077345
+        ],
+        "Foot_R[0, 6]": [
+          0.00032217093925580165,
+          0.0003011668994485207
+        ],
+        "Foot_R[40, 53]": [
+          0.0005274260240648876,
+          0.00039568537691681867
+        ]
+      },
+      "contacts": [
+        [
+          72.76,
+          "Forearm_L",
+          "Spine",
+          6.0,
+          585
+        ],
+        [
+          10.52,
+          "UpperArm_L",
+          "Head",
+          21.0,
+          117
+        ],
+        [
+          7.83,
+          "Shin_L",
+          "Pelvis",
+          30.25,
+          141
+        ],
+        [
+          4.08,
+          "Thigh_L",
+          "Spine",
+          30.5,
+          68
+        ],
+        [
+          3.47,
+          "Hand_L",
+          "Spine",
+          6.0,
+          15
+        ],
+        [
+          0.93,
+          "Hand_R",
+          "UpperArm_R",
+          26.5,
+          4
+        ],
+        [
+          0.78,
+          "Thigh_L",
+          "Foot_L",
+          30.0,
+          13
+        ],
+        [
+          0.5,
+          "Forearm_R",
+          "Spine",
+          20.25,
+          4
+        ],
+        [
+          0.11,
+          "Shin_R",
+          "Pelvis",
+          5.5,
+          2
+        ]
+      ],
+      "axis_inside": {
+        "UpperArm_R": [
+          10,
+          5.75
+        ],
+        "Forearm_R": [
+          15,
+          25.25
+        ]
+      },
+      "step": 34.39150614152287,
+      "max_projection": 5.35971583871502
+    },
+    "Land": {
+      "gates": {
+        "hold": true,
+        "contract": true,
+        "restored": true,
+        "shear": true,
+        "floor": true,
+        "contact": true,
+        "body": true,
+        "shaft": true,
+        "subframe": true
+      },
+      "grip_vox": 0.003147543716952384,
+      "angle_deg": 0.0057410732698797125,
+      "min_y": -0.0005274260011041113,
+      "prop_min_y": 3.8111903234060094,
+      "tip_min_y": 4.469658693038795,
+      "butt_min_y": 43.876383680191324,
+      "shoulder": 0.0,
+      "violation": 0.0,
+      "scale": 1.0,
+      "shear": 2.4424906541753444e-15,
+      "support": {
+        "Foot_L[4, 17]": [
+          0.00046646607099774123,
+          0.0014980879037084641
+        ],
+        "Foot_R[4, 17]": [
+          0.0005274260011041113,
+          0.00039567713138418233
+        ]
+      },
+      "contacts": [
+        [
+          5.5,
+          "Shin_L",
+          "Pelvis",
+          7.0,
+          99
+        ],
+        [
+          1.14,
+          "Thigh_L",
+          "Spine",
+          7.0,
+          19
+        ]
+      ],
+      "axis_inside": {
+        "Forearm_R": [
+          5,
+          0.0
+        ]
+      },
+      "step": 0.8251216099594314,
+      "max_projection": 2.2994488789837417
+    }
+  },
+  "rigid": true,
+  "finite": true,
+  "bind": true,
+  "common": true,
+  "hz": 768,
+  "collision_hz": 96
+}

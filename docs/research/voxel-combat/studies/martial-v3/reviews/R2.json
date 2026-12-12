@@ -1,0 +1,991 @@
+{
+  "errors": [
+    "Idle/nonadjacent",
+    "Dash/support",
+    "Punch/floor",
+    "Punch/nonadjacent",
+    "Punch/support",
+    "PalmStrike/nonadjacent",
+    "Uppercut/floor",
+    "Uppercut/nonadjacent",
+    "FrontKick/nonadjacent",
+    "HighKick/nonadjacent",
+    "RoundhouseKick/nonadjacent",
+    "RoundhouseKick/subframe",
+    "Combo/floor",
+    "Combo/nonadjacent",
+    "Combo/support",
+    "AerialCombo/nonadjacent",
+    "DiveKick/floor",
+    "DiveKick/nonadjacent",
+    "Guard/nonadjacent"
+  ],
+  "clips": {
+    "Idle": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 2.220446049250313e-15,
+      "floor": -7.725320539434362e-06,
+      "support": {
+        "Foot_L 0-40.0": {
+          "vertical": 3.545605508260192e-06,
+          "horizontal": 5.487832111233714e-06
+        },
+        "Foot_R 0-40.0": {
+          "vertical": 7.725320539434362e-06,
+          "horizontal": 1.7457804369183485e-06
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          17.59,
+          "Hand_R",
+          "Spine",
+          11.5,
+          76
+        ],
+        [
+          6.72,
+          "Forearm_R",
+          "Spine",
+          15.25,
+          54
+        ]
+      ],
+      "peak_degrees_per_384s": 0.053171977405941664,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "Dash": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": false,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": 0.001974579938117671,
+      "support": {
+        "Foot_L 0-2": {
+          "vertical": 0.4451696260012782,
+          "horizontal": 0.20786990413611572
+        },
+        "Foot_L 15-16": {
+          "vertical": 0.17301447034371992,
+          "horizontal": 0.13818597229437082
+        },
+        "Foot_R 7-10": {
+          "vertical": 0.4451695124478009,
+          "horizontal": 0.1381859515077846
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          4.56,
+          "Shin_R",
+          "Pelvis",
+          1.0,
+          82
+        ],
+        [
+          4.56,
+          "Shin_L",
+          "Pelvis",
+          9.0,
+          82
+        ]
+      ],
+      "peak_degrees_per_384s": 2.267916618485101,
+      "return_residual": 9.91980261488834e-06
+    },
+    "Punch": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": false,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": false,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000002925409076,
+        "max_scale": 1.25
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.8011916556489941,
+      "support": {
+        "Foot_L 0-18.0": {
+          "vertical": 0.04580183566449892,
+          "horizontal": 0.03759416250014275
+        },
+        "Foot_R 0-18.0": {
+          "vertical": 0.8011916556489941,
+          "horizontal": 0.27276707287295276
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          82.41,
+          "Hand_R",
+          "Spine",
+          5.0,
+          356
+        ],
+        [
+          38.89,
+          "Hand_L",
+          "Spine",
+          12.0,
+          168
+        ],
+        [
+          30.72,
+          "Forearm_L",
+          "Spine",
+          12.0,
+          247
+        ],
+        [
+          13.06,
+          "Forearm_R",
+          "Spine",
+          5.75,
+          105
+        ]
+      ],
+      "peak_degrees_per_384s": 11.98376399650769,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "PalmStrike": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000001173933039,
+        "max_scale": 1.25
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.042649363512067814,
+      "support": {
+        "Foot_L 0-27.0": {
+          "vertical": 0.042649363512067814,
+          "horizontal": 0.0087106498098886
+        },
+        "Foot_R 0-27.0": {
+          "vertical": 0.01829942774280802,
+          "horizontal": 0.021042298212251995
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          15.28,
+          "Hand_R",
+          "Spine",
+          0.0,
+          66
+        ],
+        [
+          6.25,
+          "Hand_L",
+          "Spine",
+          6.0,
+          27
+        ],
+        [
+          5.09,
+          "Hand_L",
+          "Pelvis",
+          8.5,
+          22
+        ],
+        [
+          4.1,
+          "Forearm_R",
+          "Spine",
+          0.0,
+          33
+        ],
+        [
+          0.46,
+          "Hand_L",
+          "Thigh_L",
+          9.0,
+          2
+        ],
+        [
+          0.33,
+          "Shin_L",
+          "Pelvis",
+          8.75,
+          6
+        ]
+      ],
+      "peak_degrees_per_384s": 5.781334550085571,
+      "return_residual": 2.1316282072803006e-14
+    },
+    "Uppercut": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": false,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000001298042353,
+        "max_scale": 1.25
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.07726373257858468,
+      "support": {
+        "Foot_L 0-25.0": {
+          "vertical": 0.01477502019150213,
+          "horizontal": 0.01956199825618007
+        },
+        "Foot_R 0-25.0": {
+          "vertical": 0.07726373257858468,
+          "horizontal": 0.02994252877127317
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          19.53,
+          "Forearm_R",
+          "Spine",
+          5.25,
+          157
+        ],
+        [
+          15.97,
+          "Hand_L",
+          "Spine",
+          8.0,
+          69
+        ],
+        [
+          15.28,
+          "Hand_R",
+          "Spine",
+          0.0,
+          66
+        ],
+        [
+          8.33,
+          "Hand_R",
+          "Pelvis",
+          6.0,
+          36
+        ],
+        [
+          1.62,
+          "Hand_L",
+          "Pelvis",
+          10.0,
+          7
+        ],
+        [
+          0.94,
+          "Shin_L",
+          "Pelvis",
+          5.5,
+          17
+        ],
+        [
+          0.42,
+          "Thigh_L",
+          "Spine",
+          5.75,
+          7
+        ]
+      ],
+      "peak_degrees_per_384s": 4.907612240679943,
+      "return_residual": 2.1316282072803006e-14
+    },
+    "FrontKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000000325936817,
+        "max_scale": 1.25
+      },
+      "shear": 2.220446049250313e-15,
+      "floor": -0.010544066721129692,
+      "support": {
+        "Foot_L 0-22.0": {
+          "vertical": 0.010544066721129692,
+          "horizontal": 0.016884214202072746
+        },
+        "Foot_R 0-0": {
+          "vertical": 1.0689971463423236e-06,
+          "horizontal": 0.0
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          15.28,
+          "Hand_R",
+          "Spine",
+          0.0,
+          66
+        ],
+        [
+          5.47,
+          "Forearm_R",
+          "Spine",
+          1.75,
+          44
+        ],
+        [
+          2.11,
+          "Forearm_L",
+          "Spine",
+          9.0,
+          17
+        ],
+        [
+          1.06,
+          "Shin_R",
+          "Pelvis",
+          6.0,
+          19
+        ]
+      ],
+      "peak_degrees_per_384s": 7.326898751572516,
+      "return_residual": 3.163225676949821e-07
+    },
+    "HighKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000000919408468,
+        "max_scale": 1.25
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.03148929635861993,
+      "support": {
+        "Foot_L 0-27.0": {
+          "vertical": 0.03148929635861993,
+          "horizontal": 0.026319795736986045
+        },
+        "Foot_R 0-4": {
+          "vertical": 0.00565280153699641,
+          "horizontal": 0.003320922207928324
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          34.72,
+          "Hand_R",
+          "Spine",
+          3.75,
+          150
+        ],
+        [
+          33.33,
+          "Forearm_L",
+          "Spine",
+          15.75,
+          268
+        ],
+        [
+          9.26,
+          "Hand_L",
+          "Spine",
+          11.0,
+          40
+        ],
+        [
+          5.1,
+          "Forearm_R",
+          "Spine",
+          1.25,
+          41
+        ],
+        [
+          2.72,
+          "Shin_R",
+          "Pelvis",
+          8.0,
+          49
+        ],
+        [
+          2.31,
+          "Hand_L",
+          "Shin_L",
+          2.25,
+          10
+        ],
+        [
+          1.61,
+          "Shin_L",
+          "Pelvis",
+          4.0,
+          29
+        ],
+        [
+          0.25,
+          "Forearm_L",
+          "Pelvis",
+          11.0,
+          2
+        ]
+      ],
+      "peak_degrees_per_384s": 7.735840015409638,
+      "return_residual": 2.842170943040401e-14
+    },
+    "RoundhouseKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": false
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.900000170635345,
+        "max_scale": 1.25
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.01367379003335754,
+      "support": {
+        "Foot_L 0-30.0": {
+          "vertical": 0.01367379003335754,
+          "horizontal": 0.03806292000297201
+        },
+        "Foot_R 0-6": {
+          "vertical": 0.004127984417248907,
+          "horizontal": 0.0017194613109457056
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          54.86,
+          "Hand_L",
+          "Pelvis",
+          20.25,
+          237
+        ],
+        [
+          18.53,
+          "Forearm_L",
+          "Spine",
+          21.25,
+          149
+        ],
+        [
+          15.28,
+          "Hand_R",
+          "Spine",
+          0.0,
+          66
+        ],
+        [
+          7.97,
+          "Thigh_R",
+          "Shin_L",
+          18.0,
+          133
+        ],
+        [
+          5.47,
+          "Forearm_L",
+          "Pelvis",
+          20.5,
+          44
+        ],
+        [
+          4.98,
+          "Thigh_L",
+          "Thigh_R",
+          18.0,
+          83
+        ],
+        [
+          4.63,
+          "Hand_L",
+          "Spine",
+          21.0,
+          20
+        ],
+        [
+          4.23,
+          "Forearm_R",
+          "Spine",
+          29.75,
+          34
+        ],
+        [
+          1.83,
+          "Shin_L",
+          "Shin_R",
+          18.0,
+          33
+        ],
+        [
+          0.93,
+          "Hand_R",
+          "Pelvis",
+          9.75,
+          4
+        ],
+        [
+          0.93,
+          "Hand_L",
+          "Thigh_L",
+          20.5,
+          4
+        ],
+        [
+          0.28,
+          "Shin_L",
+          "Pelvis",
+          4.75,
+          5
+        ],
+        [
+          0.22,
+          "Shin_R",
+          "Pelvis",
+          22.75,
+          4
+        ],
+        [
+          0.06,
+          "Thigh_R",
+          "Spine",
+          11.25,
+          1
+        ]
+      ],
+      "peak_degrees_per_384s": 16.09001601811795,
+      "return_residual": 2.842170943040401e-14
+    },
+    "Combo": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": false,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": false,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000002925409076,
+        "max_scale": 1.25
+      },
+      "shear": 2.886579864025407e-15,
+      "floor": -0.8011916703418885,
+      "support": {
+        "Foot_L 0-34.0": {
+          "vertical": 0.0895404633520165,
+          "horizontal": 0.050918393821422436
+        },
+        "Foot_R 0-13": {
+          "vertical": 0.8011916703418885,
+          "horizontal": 0.2727670226866705
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          82.41,
+          "Hand_R",
+          "Spine",
+          9.0,
+          356
+        ],
+        [
+          30.1,
+          "Forearm_L",
+          "Spine",
+          20.0,
+          242
+        ],
+        [
+          13.06,
+          "Forearm_R",
+          "Spine",
+          9.75,
+          105
+        ],
+        [
+          6.25,
+          "Hand_L",
+          "Pelvis",
+          3.75,
+          27
+        ],
+        [
+          6.02,
+          "Hand_L",
+          "Spine",
+          2.5,
+          26
+        ],
+        [
+          2.72,
+          "Shin_R",
+          "Pelvis",
+          17.0,
+          49
+        ],
+        [
+          1.16,
+          "Hand_L",
+          "Thigh_L",
+          4.0,
+          5
+        ],
+        [
+          0.3,
+          "Thigh_L",
+          "Thigh_R",
+          24.25,
+          5
+        ]
+      ],
+      "peak_degrees_per_384s": 11.983729710902631,
+      "return_residual": 2.1316282072803006e-14
+    },
+    "AerialCombo": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.9000000179166292,
+        "max_scale": 1.25
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.0036348400542483817,
+      "support": {
+        "Foot_L 0-5": {
+          "vertical": 0.0009386158426611874,
+          "horizontal": 0.0030658992965679204
+        },
+        "Foot_L 36-44.0": {
+          "vertical": 0.0008703287671216122,
+          "horizontal": 0.0009606808651241752
+        },
+        "Foot_R 0-5": {
+          "vertical": 0.0036348400542483817,
+          "horizontal": 0.0021139306781010224
+        },
+        "Foot_R 36-44.0": {
+          "vertical": 0.000948769984295219,
+          "horizontal": 0.0009978760367609432
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          61.34,
+          "Hand_R",
+          "Spine",
+          12.0,
+          265
+        ],
+        [
+          43.41,
+          "Forearm_L",
+          "Spine",
+          27.0,
+          349
+        ],
+        [
+          39.81,
+          "Hand_L",
+          "Spine",
+          36.0,
+          172
+        ],
+        [
+          5.22,
+          "Forearm_R",
+          "Spine",
+          2.25,
+          42
+        ],
+        [
+          3.94,
+          "Hand_L",
+          "Shin_L",
+          3.0,
+          17
+        ],
+        [
+          2.28,
+          "Shin_L",
+          "Pelvis",
+          35.25,
+          41
+        ],
+        [
+          1.28,
+          "Shin_R",
+          "Pelvis",
+          22.0,
+          23
+        ],
+        [
+          1.16,
+          "Hand_L",
+          "Pelvis",
+          22.5,
+          5
+        ],
+        [
+          0.12,
+          "Forearm_L",
+          "Pelvis",
+          22.5,
+          1
+        ]
+      ],
+      "peak_degrees_per_384s": 7.764498752282504,
+      "return_residual": 7.569534190565719e-07
+    },
+    "DiveKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": false,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 1.900000167315146,
+        "max_scale": 1.25
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.709807241260318,
+      "support": {
+        "Foot_L 0-5": {
+          "vertical": 0.0009386158426611874,
+          "horizontal": 0.0030658992965679204
+        },
+        "Foot_L 26-37.0": {
+          "vertical": 0.003777662586356358,
+          "horizontal": 0.0022634887551896137
+        },
+        "Foot_R 0-5": {
+          "vertical": 0.0036348400542483817,
+          "horizontal": 0.0021139306781010224
+        },
+        "Foot_R 26-37.0": {
+          "vertical": 0.007675063749927851,
+          "horizontal": 0.0031746873973504345
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          53.7,
+          "Hand_R",
+          "Spine",
+          8.5,
+          232
+        ],
+        [
+          39.81,
+          "Hand_L",
+          "Spine",
+          28.0,
+          172
+        ],
+        [
+          24.5,
+          "Forearm_L",
+          "Spine",
+          24.0,
+          197
+        ],
+        [
+          5.22,
+          "Forearm_R",
+          "Spine",
+          2.25,
+          42
+        ],
+        [
+          3.94,
+          "Hand_L",
+          "Shin_L",
+          3.0,
+          17
+        ],
+        [
+          2.08,
+          "Hand_R",
+          "Pelvis",
+          11.0,
+          9
+        ],
+        [
+          2.0,
+          "Shin_L",
+          "Pelvis",
+          28.0,
+          36
+        ],
+        [
+          1.56,
+          "Shin_R",
+          "Pelvis",
+          17.25,
+          28
+        ]
+      ],
+      "peak_degrees_per_384s": 11.673090701710516,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "Guard": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": false,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 1.9984014443252818e-15,
+      "floor": -0.005870931008098373,
+      "support": {
+        "Foot_L 0-31.0": {
+          "vertical": 0.0021831577954226477,
+          "horizontal": 0.0016312928800909592
+        },
+        "Foot_R 0-31.0": {
+          "vertical": 0.005870931008098373,
+          "horizontal": 0.004227349861775203
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          15.28,
+          "Hand_R",
+          "Spine",
+          0.0,
+          66
+        ],
+        [
+          6.22,
+          "Forearm_R",
+          "Spine",
+          1.25,
+          50
+        ],
+        [
+          1.85,
+          "Hand_R",
+          "Head",
+          17.25,
+          8
+        ],
+        [
+          0.61,
+          "Shin_L",
+          "Pelvis",
+          14.0,
+          11
+        ]
+      ],
+      "peak_degrees_per_384s": 1.2650007910346663,
+      "return_residual": 1.4210854715202004e-14
+    }
+  },
+  "base_prefix_equal": true,
+  "bind": true,
+  "rigid": true,
+  "finite": true,
+  "hz": 384,
+  "collision_hz": 96
+}
