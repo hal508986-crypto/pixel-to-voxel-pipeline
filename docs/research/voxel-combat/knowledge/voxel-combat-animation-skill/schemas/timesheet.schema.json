@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "局所制御点の原画。先頭0、時刻単調増加、曲線数は原画数−1をbakeでも確認する。",
+  "type": "object",
+  "required": [
+    "keys",
+    "curves",
+    "marker",
+    "hz"
+  ],
+  "properties": {
+    "hz": {
+      "type": "integer",
+      "minimum": 24,
+      "multipleOf": 24
+    },
+    "marker": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "f",
+          "control"
+        ],
+        "properties": {
+          "f": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "control": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "curves": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "smooth",
+          "snap",
+          "burst",
+          "limb",
+          "cross",
+          "late",
+          "exit",
+          "arc",
+          "fall",
+          "land",
+          "spring",
+          "early",
+          "climb",
+          "power",
+          "step"
+        ]
+      }
+    }
+  }
+}

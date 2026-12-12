@@ -1,0 +1,190 @@
+{
+  "M": {
+    "clip": "Martial_Punch",
+    "contract": {
+      "units": "vox",
+      "fps": 24,
+      "offset_windows": [
+        {
+          "clip": "Martial_Punch",
+          "joint": "UpperArm_R",
+          "start_f": 5,
+          "end_f": 12,
+          "max_vox": 1.752
+        },
+        {
+          "clip": "Martial_Punch",
+          "joint": "Forearm_R",
+          "start_f": 5,
+          "end_f": 12,
+          "max_vox": 0.384
+        },
+        {
+          "clip": "Martial_Punch",
+          "joint": "Hand_R",
+          "start_f": 5,
+          "end_f": 12,
+          "max_vox": 0.264
+        }
+      ],
+      "restore_frames": [
+        0,
+        5,
+        12,
+        19
+      ],
+      "allow_scale": [
+        {
+          "clip": "Martial_Punch",
+          "joint": "Hand_R",
+          "start_f": 5,
+          "end_f": 12,
+          "max_scale": 1.36
+        }
+      ]
+    },
+    "violations": [],
+    "without_permissions": [
+      {
+        "joint": "UpperArm_R",
+        "kind": "offset",
+        "frame": 7.0,
+        "excess": 1.7519999359544987
+      },
+      {
+        "joint": "Forearm_R",
+        "kind": "offset",
+        "frame": 7.0,
+        "excess": 0.38399988137638186
+      },
+      {
+        "joint": "Hand_R",
+        "kind": "offset",
+        "frame": 7.0,
+        "excess": 0.263999833138341
+      },
+      {
+        "joint": "Hand_R",
+        "kind": "scale",
+        "frame": 7.0,
+        "excess": 0.36000001430511475
+      }
+    ]
+  },
+  "P": {
+    "clip": "Spear_Thrust",
+    "contract": {
+      "units": "vox",
+      "fps": 24,
+      "offset_windows": [
+        {
+          "clip": "Spear_Thrust",
+          "joint": "UpperArm_R",
+          "start_f": 6,
+          "end_f": 14,
+          "max_vox": 2.688
+        },
+        {
+          "clip": "Spear_Thrust",
+          "joint": "Forearm_R",
+          "start_f": 6,
+          "end_f": 14,
+          "max_vox": 0.512
+        },
+        {
+          "clip": "Spear_Thrust",
+          "joint": "UpperArm_L",
+          "start_f": 6,
+          "end_f": 14,
+          "max_vox": 2.688
+        },
+        {
+          "clip": "Spear_Thrust",
+          "joint": "Forearm_L",
+          "start_f": 6,
+          "end_f": 14,
+          "max_vox": 0.512
+        }
+      ],
+      "restore_frames": [
+        0,
+        6,
+        14,
+        20
+      ],
+      "allow_scale": []
+    },
+    "violations": [],
+    "without_permissions": [
+      {
+        "joint": "UpperArm_L",
+        "kind": "offset",
+        "frame": 11.0625,
+        "excess": 2.688000417142485
+      },
+      {
+        "joint": "Forearm_L",
+        "kind": "offset",
+        "frame": 8.8125,
+        "excess": 0.512000387853467
+      },
+      {
+        "joint": "UpperArm_R",
+        "kind": "offset",
+        "frame": 9.0,
+        "excess": 1.6277565838926835
+      },
+      {
+        "joint": "Forearm_R",
+        "kind": "offset",
+        "frame": 9.0,
+        "excess": 0.3100485426416597
+      }
+    ]
+  },
+  "S": {
+    "clip": "Sword_Slash_01",
+    "contract": {
+      "units": "vox",
+      "fps": 24,
+      "offset_windows": [
+        {
+          "clip": "Sword_Slash_01",
+          "joint": "UpperArm_R",
+          "start_f": 8,
+          "end_f": 21,
+          "max_vox": 2.916
+        },
+        {
+          "clip": "Sword_Slash_01",
+          "joint": "Forearm_R",
+          "start_f": 8,
+          "end_f": 21,
+          "max_vox": 0.684
+        }
+      ],
+      "restore_frames": [
+        0,
+        8,
+        21,
+        26
+      ],
+      "allow_scale": []
+    },
+    "violations": [],
+    "without_permissions": [
+      {
+        "joint": "UpperArm_R",
+        "kind": "offset",
+        "frame": 11.0,
+        "excess": 2.9159995567416788
+      },
+      {
+        "joint": "Forearm_R",
+        "kind": "offset",
+        "frame": 11.0,
+        "excess": 0.6840000474133169
+      }
+    ]
+  }
+}

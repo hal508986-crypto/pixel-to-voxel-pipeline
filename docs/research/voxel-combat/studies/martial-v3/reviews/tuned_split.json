@@ -1,0 +1,683 @@
+{
+  "errors": [],
+  "clips": {
+    "Idle": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 2.220446049250313e-15,
+      "floor": -7.725320539434362e-06,
+      "support": {
+        "Foot_L 0-40.0": {
+          "vertical": 3.545605508260192e-06,
+          "horizontal": 5.487832111233714e-06
+        },
+        "Foot_R 0-40.0": {
+          "vertical": 7.725320539434362e-06,
+          "horizontal": 1.7457804369183485e-06
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [],
+      "peak_degrees_per_384s": 0.053171977405941664,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "Dash": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 2.220446049250313e-15,
+      "floor": 0.05731837660180217,
+      "support": {
+        "Foot_L 0-2": {
+          "vertical": 0.07201468094521768,
+          "horizontal": 0.20786990413611964
+        },
+        "Foot_L 15-16": {
+          "vertical": 0.060001652616805734,
+          "horizontal": 0.13818597228632765
+        },
+        "Foot_R 7-10": {
+          "vertical": 0.0720143013025338,
+          "horizontal": 0.13818595150769222
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          4.56,
+          "Shin_R",
+          "Pelvis",
+          1.0,
+          82
+        ],
+        [
+          4.56,
+          "Shin_L",
+          "Pelvis",
+          9.0,
+          82
+        ]
+      ],
+      "peak_degrees_per_384s": 2.267913403667223,
+      "return_residual": 9.919769439648007e-06
+    },
+    "Punch": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0399995808674567,
+        "max_scale": 1.0
+      },
+      "shear": 1.9984014443252818e-15,
+      "floor": -0.029371233665232605,
+      "support": {
+        "Foot_L 0-19.0": {
+          "vertical": 0.004903236824749885,
+          "horizontal": 0.0037433677863642264
+        },
+        "Foot_R 0-19.0": {
+          "vertical": 0.029371233665232605,
+          "horizontal": 0.003923114764567116
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          0.93,
+          "Hand_L",
+          "Spine",
+          11.75,
+          4
+        ],
+        [
+          0.62,
+          "Forearm_L",
+          "Spine",
+          12.0,
+          5
+        ]
+      ],
+      "peak_degrees_per_384s": 8.180726798025649,
+      "return_residual": 1.8909562360391874e-07
+    },
+    "PalmStrike": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0399997077663157,
+        "max_scale": 1.0
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.005903298284591313,
+      "support": {
+        "Foot_L 0-27.0": {
+          "vertical": 0.005903298284591313,
+          "horizontal": 0.0005876875617024098
+        },
+        "Foot_R 0-27.0": {
+          "vertical": 0.0019392346870717098,
+          "horizontal": 0.002847869167406773
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          0.33,
+          "Shin_L",
+          "Pelvis",
+          8.5,
+          6
+        ]
+      ],
+      "peak_degrees_per_384s": 4.453827780549854,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "Uppercut": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0400001772563896,
+        "max_scale": 1.0
+      },
+      "shear": 3.1086244689504383e-15,
+      "floor": -0.017337815117078444,
+      "support": {
+        "Foot_L 0-25.0": {
+          "vertical": 0.0037598227162763745,
+          "horizontal": 0.004956639806570228
+        },
+        "Foot_R 0-25.0": {
+          "vertical": 0.017337815117078444,
+          "horizontal": 0.004879149927349556
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          0.94,
+          "Shin_L",
+          "Pelvis",
+          5.5,
+          17
+        ],
+        [
+          0.62,
+          "Forearm_R",
+          "Spine",
+          6.0,
+          5
+        ],
+        [
+          0.42,
+          "Thigh_L",
+          "Spine",
+          5.75,
+          7
+        ]
+      ],
+      "peak_degrees_per_384s": 4.915326689381736,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "FrontKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0400000909065628,
+        "max_scale": 1.0
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.0014823823829108892,
+      "support": {
+        "Foot_L 0-22.0": {
+          "vertical": 0.0014823823829108892,
+          "horizontal": 0.0023484646135063696
+        },
+        "Foot_R 0-0": {
+          "vertical": 1.068997144821084e-06,
+          "horizontal": 0.0
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          2.11,
+          "Forearm_L",
+          "Spine",
+          9.0,
+          17
+        ],
+        [
+          1.49,
+          "Forearm_R",
+          "Spine",
+          5.0,
+          12
+        ],
+        [
+          1.06,
+          "Shin_R",
+          "Pelvis",
+          6.0,
+          19
+        ]
+      ],
+      "peak_degrees_per_384s": 5.16463137611651,
+      "return_residual": 3.6187549046218237e-07
+    },
+    "HighKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0399999769329313,
+        "max_scale": 1.0
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.003241044272171589,
+      "support": {
+        "Foot_L 0-27.0": {
+          "vertical": 0.003241044272171589,
+          "horizontal": 0.0035613531181940988
+        },
+        "Foot_R 0-4": {
+          "vertical": 0.0014204999159101504,
+          "horizontal": 0.0008318195533150601
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          2.72,
+          "Shin_R",
+          "Pelvis",
+          8.0,
+          49
+        ],
+        [
+          1.61,
+          "Shin_L",
+          "Pelvis",
+          4.0,
+          29
+        ],
+        [
+          0.25,
+          "Forearm_L",
+          "Spine",
+          20.0,
+          2
+        ]
+      ],
+      "peak_degrees_per_384s": 5.913037515529569,
+      "return_residual": 2.1316282072803006e-14
+    },
+    "RoundhouseKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0400000711754003,
+        "max_scale": 1.0
+      },
+      "shear": 2.220446049250313e-15,
+      "floor": -0.0023342186219239237,
+      "support": {
+        "Foot_L 0-31.0": {
+          "vertical": 0.0023342186219239237,
+          "horizontal": 0.003109847068966681
+        },
+        "Foot_R 0-6": {
+          "vertical": 0.0010321229599755096,
+          "horizontal": 0.0004299402579393617
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          7.87,
+          "Hand_L",
+          "Pelvis",
+          21.5,
+          34
+        ],
+        [
+          2.64,
+          "Thigh_L",
+          "Thigh_R",
+          19.0,
+          44
+        ],
+        [
+          2.49,
+          "Forearm_L",
+          "Spine",
+          22.25,
+          20
+        ],
+        [
+          1.62,
+          "Thigh_R",
+          "Shin_L",
+          19.0,
+          27
+        ],
+        [
+          0.69,
+          "Hand_R",
+          "Shin_R",
+          10.5,
+          3
+        ],
+        [
+          0.28,
+          "Shin_L",
+          "Pelvis",
+          4.75,
+          5
+        ],
+        [
+          0.23,
+          "Hand_L",
+          "Spine",
+          21.75,
+          1
+        ],
+        [
+          0.22,
+          "Shin_R",
+          "Pelvis",
+          23.75,
+          4
+        ],
+        [
+          0.12,
+          "Thigh_R",
+          "Spine",
+          11.0,
+          2
+        ]
+      ],
+      "peak_degrees_per_384s": 8.560089571466538,
+      "return_residual": 2.1316282072803006e-14
+    },
+    "Combo": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.040000526147397,
+        "max_scale": 1.0
+      },
+      "shear": 2.4424906541753444e-15,
+      "floor": -0.029371233932265442,
+      "support": {
+        "Foot_L 0-34.0": {
+          "vertical": 0.013493009661096586,
+          "horizontal": 0.005983777484151194
+        },
+        "Foot_R 0-13": {
+          "vertical": 0.029371233932265442,
+          "horizontal": 0.008855243488236735
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          2.72,
+          "Shin_R",
+          "Pelvis",
+          17.0,
+          49
+        ],
+        [
+          0.25,
+          "Forearm_L",
+          "Spine",
+          27.0,
+          2
+        ],
+        [
+          0.12,
+          "Thigh_L",
+          "Thigh_R",
+          24.5,
+          2
+        ]
+      ],
+      "peak_degrees_per_384s": 8.598617425307015,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "AerialCombo": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0400003667810447,
+        "max_scale": 1.0
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.0009089557848283346,
+      "support": {
+        "Foot_L 0-5": {
+          "vertical": 0.00023560774551517106,
+          "horizontal": 0.000768262203086031
+        },
+        "Foot_L 35-43.0": {
+          "vertical": 0.00021729888735855186,
+          "horizontal": 0.00024213401119936836
+        },
+        "Foot_R 0-5": {
+          "vertical": 0.0009089557848283346,
+          "horizontal": 0.0005314280296172672
+        },
+        "Foot_R 35-43.0": {
+          "vertical": 0.00023727631244597472,
+          "horizontal": 0.0002501215957604694
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          2.39,
+          "Shin_L",
+          "Pelvis",
+          5.5,
+          43
+        ],
+        [
+          1.28,
+          "Shin_R",
+          "Pelvis",
+          21.25,
+          23
+        ]
+      ],
+      "peak_degrees_per_384s": 7.762136079183206,
+      "return_residual": 1.4210854715202004e-14
+    },
+    "DiveKick": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 3.0400001650843618,
+        "max_scale": 1.0
+      },
+      "shear": 2.6645352591003757e-15,
+      "floor": -0.00273946842599741,
+      "support": {
+        "Foot_L 0-5": {
+          "vertical": 0.00023560774551517106,
+          "horizontal": 0.000768262203086031
+        },
+        "Foot_L 28-38.0": {
+          "vertical": 0.000980941910235531,
+          "horizontal": 0.0011478971480134207
+        },
+        "Foot_R 0-5": {
+          "vertical": 0.0009089557848283346,
+          "horizontal": 0.0005314280296172672
+        },
+        "Foot_R 28-38.0": {
+          "vertical": 0.00273946842599741,
+          "horizontal": 0.0011523792876569296
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          2.39,
+          "Shin_L",
+          "Pelvis",
+          5.5,
+          43
+        ],
+        [
+          1.56,
+          "Shin_R",
+          "Pelvis",
+          17.25,
+          28
+        ],
+        [
+          1.24,
+          "Forearm_L",
+          "Spine",
+          28.25,
+          10
+        ]
+      ],
+      "peak_degrees_per_384s": 8.146963358247177,
+      "return_residual": 4.2613869766228163e-07
+    },
+    "Guard": {
+      "status": {
+        "contract": true,
+        "shear": true,
+        "floor": true,
+        "return_pose": true,
+        "nonadjacent": true,
+        "support": true,
+        "subframe": true
+      },
+      "contract": {
+        "offset_ok": true,
+        "leaf_ok": true,
+        "restored": true,
+        "max_offset_vox": 0.0,
+        "max_scale": 1.0
+      },
+      "shear": 1.9984014443252818e-15,
+      "floor": -0.005870931008098373,
+      "support": {
+        "Foot_L 0-31.0": {
+          "vertical": 0.0021831577954226477,
+          "horizontal": 0.0016312928800909592
+        },
+        "Foot_R 0-31.0": {
+          "vertical": 0.005870931008098373,
+          "horizontal": 0.004227349861775203
+        }
+      },
+      "nonadjacent_percent_pair_frame_vox": [
+        [
+          1.85,
+          "Hand_R",
+          "Head",
+          17.25,
+          8
+        ],
+        [
+          1.12,
+          "Forearm_R",
+          "Spine",
+          13.75,
+          9
+        ],
+        [
+          0.61,
+          "Shin_L",
+          "Pelvis",
+          14.0,
+          11
+        ],
+        [
+          0.46,
+          "Hand_R",
+          "Spine",
+          29.0,
+          2
+        ]
+      ],
+      "peak_degrees_per_384s": 1.3295272587065115,
+      "return_residual": 1.4210854715202004e-14
+    }
+  },
+  "base_prefix_equal": true,
+  "bind": true,
+  "rigid": true,
+  "finite": true,
+  "hz": 384,
+  "collision_hz": 96
+}

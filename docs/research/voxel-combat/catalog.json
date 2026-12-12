@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "drive_path": "VoxelAssets/Base3H_Combat",
+  "approved": {
+    "base": {
+      "name": "voxel_base3h_ref.glb",
+      "bytes": 855032,
+      "sha256": "1b5c7b4305480a4ded5e560e2b8f3a74f88b58aff3c6028421863d84140e9b05"
+    },
+    "M": {
+      "name": "voxel_base3h_martial_artist_v3.glb",
+      "bytes": 1728052,
+      "sha256": "1f3ed6a65613030b1a6b1ca4055e50b4eb8122134ebc35cc716137052893b617"
+    },
+    "P": {
+      "name": "voxel_base3h_spearman_v2.glb",
+      "bytes": 2156848,
+      "sha256": "b1b8e2b125c5eea0c591308062c88685451d67e8febaca2afc5f97e4f0532412"
+    },
+    "S": {
+      "name": "voxel_base3h_swordsman_v2.glb",
+      "bytes": 2211288,
+      "sha256": "883151eab98aaecfdf8e683c787183ef488b7a357c6481f49faac6badeedd456"
+    }
+  },
+  "research": {
+    "knowledge": {
+      "name": "voxel_combat_animation_knowledge_distillation",
+      "archives": [
+        {
+          "name": "voxel_combat_animation_knowledge_distillation.zip",
+          "bytes": 2418611,
+          "sha256": "231701ddcab94c9e5b97a1bfdc68e048498f927dfe5bf20b1e92577c10058be1"
+        },
+        {
+          "name": "voxel-combat-animation-skill.zip",
+          "bytes": 115180,
+          "sha256": "20333556ad22e50a92562909d62777a89566aebbe0e0c64e182bc827efba9474"
+        }
+      ]
+    },
+    "S": {
+      "name": "voxel_base3h_swordsman_v2_astra_independent",
+      "archives": [
+        {
+          "name": "voxel_base3h_swordsman_v2_astra_independent.zip",
+          "bytes": 340538152,
+          "sha256": "e6309497b72fa3a376728ca05be0f1c782fe7ea090bdd77952f9d3b47930985a"
+        }
+      ]
+    },
+    "P": {
+      "name": "voxel_base3h_spearman_v2_astra_independent",
+      "archives": [
+        {
+          "name": "voxel_base3h_spearman_v2_astra_independent.zip",
+          "bytes": 200304240,
+          "sha256": "312382c9222d3ad31fe111c1cb8c91f810c614e9bfb75a7dcabe7f71c9782222"
+        }
+      ]
+    },
+    "M": {
+      "name": "voxel_base3h_martial_artist_astra_independent",
+      "archives": [
+        {
+          "name": "voxel_base3h_martial_artist_astra_independent.zip",
+          "bytes": 79074745,
+          "sha256": "af7f83ec890d3f6139aa0608213d23bff3adf56b237fef32ab1478cbac4ccc00"
+        }
+      ]
+    }
+  }
+}

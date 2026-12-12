@@ -1,0 +1,42 @@
+{
+  "asset_id": "acc_013",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "職人の作業用ツールベルト / Artisan Tool Belt",
+  "display_name_en": "Tool Belt",
+  "compose_mode": "overlay",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "tool_belt"
+  },
+  "style_tags": [
+    "artisan",
+    "workwear",
+    "belt",
+    "practical"
+  ],
+  "silhouette_tags": [
+    "hanging_hammer_tools"
+  ],
+  "interference_tags": [
+    "pelvis_overlay"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "artisan",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "腰背面に小型木槌・工具ホルダーを下げ、通常シャツに組み合わせるだけで職人化可能。",
+    "rejected_summary": "長い鋸を垂らした案は脚と干渉したためz>=34のコンパクト工具に調整。"
+  }
+}

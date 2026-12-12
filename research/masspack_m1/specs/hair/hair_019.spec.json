@@ -1,0 +1,58 @@
+{
+  "asset_id": "hair_019",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "ツインお団子 / Twin Side Buns",
+  "display_name_en": "Twin Buns",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": 48,
+    "bangs_style": "wispy",
+    "side_style": "cheek_lock",
+    "back_style": "twin_bun",
+    "ahoge": false,
+    "tie": true
+  },
+  "style_tags": [
+    "bun",
+    "youth",
+    "active",
+    "tied",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "twin_top_ears",
+    "strong_front_silhouette"
+  ],
+  "interference_tags": [
+    "hat_high_volume",
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "glasses",
+    "back_pack"
+  ],
+  "incompatible_with": [
+    "acc_002",
+    "acc_003",
+    "acc_004",
+    "acc_008",
+    "headwear_cloth_cap"
+  ],
+  "recommended_jobs": [
+    "villager",
+    "merchant",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "左右対称のツイン団子が正面64pxでも抜群のシルエット差別化を発揮。",
+    "rejected_summary": "団子を真横に付けた案は耳と紛らわしかったため斜め上(z=107)配置に改善。"
+  }
+}

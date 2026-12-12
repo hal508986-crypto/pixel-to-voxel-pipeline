@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_018",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "見習い戦士の革胸当て服 / Novice Fighter Leather Cuirass",
+  "display_name_en": "Leather Cuirass",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "open_v",
+    "torso_layer": "leather_breastplate",
+    "sleeve": "asym_shoulder_pad",
+    "belt": "leather_buckle",
+    "hem": "short_vest",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "adventurer",
+    "fighter",
+    "leather",
+    "active"
+  ],
+  "silhouette_tags": [
+    "asymmetric_shoulder",
+    "leather_chest"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "adventurer",
+    "guard",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "片側のみ革肩当ての非対称シルエットで軽快な見習い戦士・傭兵を差別化。",
+    "rejected_summary": "両肩大型化案は衛兵胸甲と輪郭が被ったため片肩パッドに差別化。"
+  }
+}

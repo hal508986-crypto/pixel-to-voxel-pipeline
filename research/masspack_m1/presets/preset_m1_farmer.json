@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_farmer",
+  "display_name": "M1 農民 / Farmer",
+  "parts": {
+    "face": "face_008",
+    "hair": "hair_021",
+    "upper": "outfit_004",
+    "lower": "lower_work_pants",
+    "feet": "feet_villager_shoes",
+    "headwear": "acc_003",
+    "back": null
+  },
+  "colors": {
+    "Skin": "#DCA47C",
+    "Hair": "#3E2C24",
+    "Eye": "#6E4A32",
+    "PrimaryCloth": "#5C7C54",
+    "SecondaryCloth": "#D8C28A",
+    "Accent": "#D8B458",
+    "Leather": "#68442C",
+    "Metal": "#8C949C"
+  }
+}

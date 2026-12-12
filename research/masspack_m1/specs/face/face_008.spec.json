@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_008",
+  "category": "face",
+  "slot": "face",
+  "display_name": "朴訥な顔 / Simple Honest Face",
+  "display_name_en": "Simple Honest",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "dot_sturdy",
+    "brow_style": "thick_honest",
+    "mouth_style": "plain_line",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "rustic",
+    "honest",
+    "plain",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "compact_eye",
+    "thick_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "farmer",
+    "artisan",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "丸みのある素朴な瞳としっかり眉で農民・木工職人に馴染む朴訥さを実現。",
+    "rejected_summary": "白目を完全省略したドット目案はパレット瞳色が活かされないため白目1列を保持。"
+  }
+}

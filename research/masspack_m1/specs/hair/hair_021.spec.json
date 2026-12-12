@@ -1,0 +1,58 @@
+{
+  "asset_id": "hair_021",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "お下げツイン三つ編み / Twin Braids",
+  "display_name_en": "Twin Braids",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": 48,
+    "bangs_style": "straight",
+    "side_style": "ear_tuck",
+    "back_style": "twin_braid",
+    "ahoge": false,
+    "tie": true
+  },
+  "style_tags": [
+    "braid",
+    "villager",
+    "farmer",
+    "youth",
+    "tied",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "twin_side_braids",
+    "front_visible_braids"
+  ],
+  "interference_tags": [
+    "hat_friendly",
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "acc_003",
+    "headwear_cloth_cap",
+    "glasses",
+    "back_pack"
+  ],
+  "incompatible_with": [
+    "acc_004"
+  ],
+  "recommended_jobs": [
+    "villager",
+    "farmer",
+    "cleric",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "両肩手前に垂れるツイン三つ編み＋Accent結び目で農民・村娘に高い汎用性。麦わら帽と好相性。",
+    "rejected_summary": "真後ろに垂らした案は正面から見えなかったため耳後ろ〜側面前寄りへ移動。"
+  }
+}

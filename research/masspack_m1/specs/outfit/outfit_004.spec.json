@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_004",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "農民の腰エプロン服 / Farmer Waist Apron",
+  "display_name_en": "Farmer Apron",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "open_v",
+    "torso_layer": "plain_shirt",
+    "sleeve": "short_sleeve",
+    "belt": "waist_apron_cloth",
+    "hem": "short_shirt",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "farmer",
+    "apron",
+    "villager",
+    "workwear"
+  ],
+  "silhouette_tags": [
+    "waist_apron_front",
+    "short_sleeves"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "farmer",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "半袖＋腰布前掛けで農民・市場の売り子に即識別可能な実用シルエット。",
+    "rejected_summary": "胸当て付き案は鍛冶エプロンと重複したため腰巻き前掛けに分離。"
+  }
+}

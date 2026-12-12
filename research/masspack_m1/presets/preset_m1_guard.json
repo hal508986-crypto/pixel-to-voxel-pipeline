@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_guard",
+  "display_name": "M1 衛兵 / Town Guard",
+  "parts": {
+    "face": "face_012",
+    "hair": "hair_024",
+    "upper": "outfit_015",
+    "lower": "lower_trousers",
+    "feet": "feet_boots",
+    "headwear": null,
+    "back": "acc_016"
+  },
+  "colors": {
+    "Skin": "#DCA47C",
+    "Hair": "#282D3C",
+    "Eye": "#5E6E82",
+    "PrimaryCloth": "#A6343C",
+    "SecondaryCloth": "#30343C",
+    "Accent": "#D8A638",
+    "Leather": "#3E2A20",
+    "Metal": "#B4C2D6"
+  }
+}
