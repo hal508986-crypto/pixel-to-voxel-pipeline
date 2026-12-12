@@ -65,3 +65,17 @@ def world_mesh(gltf: GLTF2, blob: bytes) -> tuple[np.ndarray, np.ndarray]:
     if not vs:
         return np.zeros((0, 3)), np.zeros((0, 3), dtype=np.int64)
     return np.vstack(vs), np.vstack(ts)
+
+
+def estimate_vox_per_meter(gltf: GLTF2, blob: bytes):
+    """メッシュローカル頂点（回転前）が整列する既知の vox 密度のうち最小を返す。該当なしは None。"""
+    import sys
+    from pathlib import Path
+    sc = str(Path(__file__).resolve().parents[1])
+    if sc not in sys.path:
+        sys.path.insert(0, sc)
+    import gltf_rig_eval as gre
+    pts = [read_accessor(gltf, blob, p.attributes.POSITION).astype(np.float64) for m in gltf.meshes for p in m.primitives]
+    if not pts:
+        return None
+    return gre.estimate_vox_per_meter(np.vstack(pts))

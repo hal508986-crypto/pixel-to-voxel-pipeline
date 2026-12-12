@@ -11,7 +11,9 @@ MIXEL_RESIDUAL_VOX = 0.08
 
 
 def mixel_stats(verts: np.ndarray, tris: np.ndarray, vox_per_meter: float) -> dict:
-    """各三角形の短い 2 辺（ボクセル面の直交 2 辺）が整数 vox 長からずれる割合。回転しても値は変わらない。"""
+    """各三角形の短い 2 辺（ボクセル面の直交 2 辺）が整数 vox 長からずれる割合。回転しても値は変わらない（リグ付き用）。
+
+    斜面（脚長 √2・√5 …）を含む静的形状では偽陽性になるため、静的プロップは `lattice_alignment_stats` を使う。"""
     empty = {"expected_vox_per_meter": vox_per_meter, "mixel_ratio": 0.0, "p95_residual_vox": 0.0,
              "max_residual_vox": 0.0, "off_grid_edges": 0, "edges_measured": 0}
     if len(verts) == 0 or len(tris) == 0:
@@ -28,6 +30,24 @@ def mixel_stats(verts: np.ndarray, tris: np.ndarray, vox_per_meter: float) -> di
     return {"expected_vox_per_meter": vox_per_meter, "mixel_ratio": round(float(off.mean()), 4),
             "p95_residual_vox": round(float(np.percentile(res, 95)), 4), "max_residual_vox": round(float(res.max()), 4),
             "off_grid_edges": int(off.sum()), "edges_measured": int(len(legs))}
+
+
+def lattice_alignment_stats(verts: np.ndarray, vox_per_meter: float) -> dict:
+    """頂点が vox 格子へ整列しているか（静的・非回転メッシュ用。斜面は頂点が格子上にあれば正常）。回転した部位があると偽陽性になる。"""
+    if len(verts) == 0:
+        return {"mixel_ratio": 0.0, "p95_residual_vox": 0.0, "max_residual_vox": 0.0, "off_grid_vertices": 0, "vertices_measured": 0}
+    g = verts * vox_per_meter
+    worst = np.zeros(len(g))
+    for a in range(3):
+        f = np.mod(g[:, a], 1.0)
+        hist, edges = np.histogram(f, bins=50, range=(0.0, 1.0))
+        phase = (np.argmax(hist) + 0.5) / 50.0  # 最頻位相（頂点の大半が格子上にある前提）
+        d = f - phase
+        d -= np.round(d)
+        worst = np.maximum(worst, np.abs(d))
+    off = worst > MIXEL_RESIDUAL_VOX
+    return {"mixel_ratio": round(float(off.mean()), 4), "p95_residual_vox": round(float(np.percentile(worst, 95)), 4),
+            "max_residual_vox": round(float(worst.max()), 4), "off_grid_vertices": int(off.sum()), "vertices_measured": int(len(g))}
 
 
 def _label_components(n: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -84,7 +104,9 @@ def evaluate(verts: np.ndarray, tris: np.ndarray, profile: dict):
         lvl = grounding_level(min_y, tol_ok=0.015, tol_fail=0.05)
         if lvl != "ok":
             fs.append(Finding("L1_GROUNDING", L, "shadow", f"min_y={min_y:.4f} m（{lvl}）", min_y, 0.05))
-    mx = mixel_stats(verts, tris, vpm)
+    mode = profile.get("mixel_mode", "leg")
+    mx = lattice_alignment_stats(verts, vpm) if mode == "lattice" else mixel_stats(verts, tris, vpm)
+    mx["mode"] = mode
     if mx["mixel_ratio"] > float(profile.get("max_mixel_ratio", 0.05)):
         fs.append(Finding("L1_MIXEL", L, "shadow", f"{vpm:g} vox/m 格子から外れた辺 {mx['mixel_ratio']*100:.1f}%", mx["mixel_ratio"], profile.get("max_mixel_ratio", 0.05)))
     comp = lattice_components(verts, tris, vpm)

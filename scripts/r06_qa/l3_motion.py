@@ -97,9 +97,15 @@ def evaluate(glb: Path, profile: dict, *, audit=None) -> LayerResult:
     import audit_animation as aa
     airborne = [c.name for c in rig.clips] if "*" in profile.get("airborne_clips", []) else list(profile.get("airborne_clips", []))
     rep = (audit or aa.audit_glb)(glb, vox_per_meter=float(profile["vox_per_meter"]), airborne_clips=airborne)
-    fs = audit_findings(rep) if profile.get("existing_audit_hard", True) else []
+    t_audit = time.perf_counter() - t0
+    fs = audit_findings(rep)
+    if not profile.get("existing_audit_hard", True):
+        # 既存 audit は人型前提。種族契約が未確定のプロファイルでは hard にせず warn へ降格する（生の error は metrics に残す）
+        fs = [Finding(f.code, f.layer, "warn" if f.tier == "hard" else f.tier, f.message, f.value, f.threshold) for f in fs]
     metrics: dict = {"audit_errors": rep["summary"]["errors"], "audit_warnings": rep["summary"]["warnings"],
-                     "audit_unverified": rep["unverified"], "clips": {}}
+                     "audit_error_codes": sorted({f["metric"] for f in rep["findings"] if f["severity"] == "error"}),
+                     "audit_unverified": rep["unverified"], "audit_ms": round(t_audit * 1000, 1), "clips": {}}
+    t_motion = time.perf_counter()
     bands = profile.get("motion_band_table")
     for clip in rig.clips:
         name = clip.name or f"clip_{clip.index}"
@@ -108,6 +114,7 @@ def evaluate(glb: Path, profile: dict, *, audit=None) -> LayerResult:
         metrics["clips"][name] = mi
         if bands:
             fs += band_findings(name, mi, bands)
+    metrics["motion_ms"] = round((time.perf_counter() - t_motion) * 1000, 1)
     if not bands:
         metrics["motion_bands"] = "このプロファイルには校正済みの運動強度帯が無いため未評価"
     return LayerResult(L, findings=fs, metrics=metrics, elapsed_ms=(time.perf_counter() - t0) * 1000)

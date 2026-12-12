@@ -78,3 +78,37 @@ def test_khronos_failure_is_hard(ref_glb):
            "triangles": 1, "vertices": 1, "glb_bytes": 1, "draw_calls": 1, "animations": []}
     r = evaluate_asset(ref_glb, "humanoid_3h", inspector=lambda p: bad)
     assert r["overall_pass"] is False and r["hard_failures"][0]["code"] == "L0_KHRONOS"
+
+
+def _fake_audit(report_errors):
+    def run(glb, **kw):
+        return {"summary": {"errors": len(report_errors), "warnings": 0}, "unverified": ["foot_slip: 未検証"],
+                "findings": [{"severity": "error", "metric": m, "clip": "Walk", "observed": 2.0} for m in report_errors]}
+    return run
+
+
+def test_existing_audit_error_is_hard_for_humanoid_but_warn_for_non_humanoid(ref_glb):
+    # 既存 audit は人型前提。非人型プロファイルでは種族契約が未確定のため warn に降格し、生の error コードは metrics に残す
+    h = m.evaluate(ref_glb, load_profile("humanoid_3h"), audit=_fake_audit(["ground_penetration"]))
+    assert [f.tier for f in h.findings if f.code.startswith("L3_AUDIT_")] == ["hard"]
+    mon = m.evaluate(ref_glb, load_profile("monster_grounded"), audit=_fake_audit(["ground_penetration"]))
+    assert [f.tier for f in mon.findings if f.code.startswith("L3_AUDIT_")] == ["warn"]
+    assert mon.metrics["audit_error_codes"] == ["ground_penetration"]
+    assert mon.metrics["audit_unverified"] == ["foot_slip: 未検証"]
+    assert "audit_ms" in mon.metrics and "motion_ms" in mon.metrics
+
+
+def test_vpm_override_changes_mixel_judgement(ref_glb):
+    from scripts.r06_qa.gate import evaluate_asset
+    r = evaluate_asset(ref_glb, "humanoid_3h", run_khronos=False, vox_per_meter=60.0)
+    assert r["layers"]["L1"]["metrics"]["mixel"]["expected_vox_per_meter"] == 60.0
+    assert r["vox_per_meter_used"] == 60.0
+
+
+def test_estimate_vpm_never_returns_wrong_density_on_ref(ref_glb):
+    from pygltflib import GLTF2
+    from scripts.r06_qa import glb_io
+    g = GLTF2().load(str(ref_glb))
+    # 正式素体はメッシュローカル頂点が既定の整列判定に乗らず None（その場合はプロファイル既定値へフォールバック）。
+    # 70 以外を誤って返さないことだけを固定する。
+    assert glb_io.estimate_vox_per_meter(g, g.binary_blob()) in (None, 70.0)

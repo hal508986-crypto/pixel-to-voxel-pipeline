@@ -58,3 +58,23 @@ def test_grounding_levels():
     assert g.grounding_level(0.0, tol_ok=0.015, tol_fail=0.05) == "ok"
     assert g.grounding_level(0.03, tol_ok=0.015, tol_fail=0.05) == "drift"
     assert g.grounding_level(-0.2, tol_ok=0.015, tol_fail=0.05) == "violation"
+
+
+def test_leg_mode_flags_sloped_faces_but_lattice_mode_accepts_them():
+    # 45° 斜面（頂点は格子上）。リグ付き用の脚長方式は偽陽性になるため、静的プロップは lattice 方式を使う
+    vpm = 24.0
+    v = np.array([[0, 0, 0], [1, 1, 0], [0, 0, 1], [2, 1, 0], [0, 0, 0], [0, 0, 1]], dtype=float) / vpm
+    t = np.array([[0, 1, 2], [4, 3, 5]])
+    assert g.mixel_stats(v, t, vpm)["mixel_ratio"] > 0.0
+    assert g.lattice_alignment_stats(v, vpm)["mixel_ratio"] == 0.0
+
+
+def test_lattice_mode_detects_scale_mismatch_on_static_mesh():
+    v, t = voxels_to_mesh(_box(0, 0, 0, 5, 8, 3) | _box(5, 0, 0, 2, 2, 2), VPM)
+    assert g.lattice_alignment_stats(v, VPM)["mixel_ratio"] == 0.0
+    assert g.lattice_alignment_stats(v * 1.37, VPM)["mixel_ratio"] > 0.3
+
+
+def test_lattice_mode_tolerates_half_voxel_origin_offset():
+    v, _ = voxels_to_mesh(_box(0, 0, 0, 4, 4, 4), VPM)
+    assert g.lattice_alignment_stats(v + 0.5 / VPM, VPM)["mixel_ratio"] == 0.0
