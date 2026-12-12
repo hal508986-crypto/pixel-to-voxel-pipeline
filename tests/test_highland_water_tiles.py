@@ -37,8 +37,8 @@ class HighlandTilesTest(unittest.TestCase):
         cls.tiles = {k: f() for k, f in cls.builders.items()}
 
     def test_catalogue(self):
-        self.assertEqual(len(self.tiles), 4 + 4 * 4 + 5 * 4 + 4 + 4)
-        self.assertEqual(len(W.tile_builders()), 96 + 16 + 4 + 36 + 1 + 16)   # 坂・高い崖・段違いの崖・下埋めは test_levels_ramps、
+        self.assertEqual(len(self.tiles), 12 + 4 * 4 + 5 * 4 + 4 + 4)
+        self.assertEqual(len(W.tile_builders()), 96 + 8 + 16 + 4 + 36 + 1 + 16)   # 高台の草原の変種 +8   # 坂・高い崖・段違いの崖・下埋めは test_levels_ramps、
         # 橋・浅瀬（平地・高台 x 4 yaw）は test_cover_props
 
     def test_nothing_floats_and_heights(self):

@@ -117,6 +117,10 @@
 
 `river_{bridge,ford}_v2_r{yaw}` と高台の川の `river_h1_{bridge,ford}_v2_r{yaw}`。外周 2 vox は川の直線と同じなので辺の種類も同じ。`resolve(..., crossings={(tx, ty): "bridge" | "ford"})` で川の直線のマスを差し替える。見本マップの (6, 4) に橋を置いた。詳しくは [docs/research/cover-props-v2/README.md](../cover-props-v2/README.md)。
 
+## 2e. 高台の草原の変種（8 タイル追加、計 177）
+
+草原 v2 の変種 8 種（平地 d/e/f・クローバー・小石・土・枯れ草・花 b）の高台版 `tile_plateau_grass_v2d` / `_v2e` / `_v2f`、`tile_plateau_{clover,pebbles,bare,dry}_v2`、`tile_plateau_flowers_v2b`。辺の種類は高台と同じ。`resolve` は高台の草原も `pick_grass` で選ぶ。
+
 ## 3. 使った知見
 
 - E4a の水面高さ・川と湖の 1/24 m の段差、E4b の水面シェーダー（`voxel_lit.fs` の `waterDetail` / `riverField` / `lakeBank`）

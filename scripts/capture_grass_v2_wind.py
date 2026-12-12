@@ -28,7 +28,10 @@ WIND_DIRECTIONS_8 = {"E": 0.0, "SE": 45.0, "S": 90.0, "SW": 135.0, "W": 180.0, "
 SETS = {
     "initial": ("outputs/srpg_terrain/glb", ("tile_grass_flowers", "tile_grass_plain", "tile_meadow_h1")),
     "v2": ("outputs/srpg_grass_v2/glb", ("tile_grass_flowers_v2", "tile_grass_plain_v2", "tile_grass_plain_v2b",
-                                         "tile_grass_plain_v2c", "tile_meadow_h1_v2")),
+                                         "tile_grass_plain_v2c", "tile_meadow_h1_v2",
+                                         "tile_grass_plain_v2d", "tile_grass_plain_v2e", "tile_grass_plain_v2f",
+                                         "tile_grass_clover_v2", "tile_grass_pebbles_v2", "tile_grass_bare_v2",
+                                         "tile_grass_dry_v2", "tile_grass_flowers_v2b")),
 }
 
 

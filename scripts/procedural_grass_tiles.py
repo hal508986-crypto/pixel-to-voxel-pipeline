@@ -68,6 +68,9 @@ ENVFX_GRASS_SHADES = {
     "tile_grass_plain_v2c": LOW_GRASS,
     "tile_grass_flowers_v2": LOW_GRASS,
     "tile_meadow_h1_v2": HIGH_GRASS,
+    **{f"tile_grass_{n}_v2": LOW_GRASS for n in ("clover", "pebbles", "bare", "dry")},
+    "tile_grass_plain_v2d": LOW_GRASS, "tile_grass_plain_v2e": LOW_GRASS, "tile_grass_plain_v2f": LOW_GRASS,
+    "tile_grass_flowers_v2b": LOW_GRASS,
 }
 
 
@@ -241,7 +244,8 @@ def _grass_tile(c: Dict[str, int], shades: Sequence[str], seed: int, density: fl
 # 3 種のタイル
 # ---------------------------------------------------------------------------
 PLAIN_SEED = 4101
-PLAIN_VARIANTS = {"a": None, "b": 4111, "c": 4121}   # 同じ外周・側面で内側の模様だけ違う（並べたときの繰り返し対策）
+PLAIN_VARIANTS = {"a": None, "b": 4111, "c": 4121,   # 同じ外周・側面で内側の模様だけ違う（並べたときの繰り返し対策）
+                  "d": 4171, "e": 4141, "f": 4191}
 
 
 def build_grass_plain_v2(c: Dict[str, int], variant: str = "a") -> np.ndarray:
@@ -313,12 +317,149 @@ def build_meadow_h1_v2(c: Dict[str, int]) -> np.ndarray:
     return g
 
 
+# ---------------------------------------------------------------------------
+# 飾りの変種（どれも平地の変種の上に内側だけ足す。外周 2 vox・側面・風の 5 色は平地と同じ）
+# ---------------------------------------------------------------------------
+INNER = (3, T - 3)   # 飾りを置いてよい範囲（外周 3 vox は平地のまま）
+
+
+def _inner_mask() -> np.ndarray:
+    X, Y = _xy()
+    return (X >= INNER[0]) & (X < INNER[1]) & (Y >= INNER[0]) & (Y < INNER[1])
+
+
+def _clear_above(g: np.ndarray, x: int, y: int, r: int = 0) -> None:
+    g[x - r:x + r + 1, y - r:y + r + 1, S:] = 0
+
+
+def _off_walk(x: float, y: float, extra: float = 1.0) -> bool:
+    return np.hypot(x + 0.5 - T / 2, y + 0.5 - T / 2) >= WALK_RADIUS + extra
+
+
+def build_grass_clover_v2(c: Dict[str, int]) -> np.ndarray:
+    """クローバーの群落: 暗い 3 つ葉のロゼットが 3 か所に低く広がり、白い花がぽつぽつ。"""
+    seed = 4211
+    g = build_grass_plain_v2(c, "e")
+    X, Y = _xy()
+    inner = _inner_mask()
+    for k, (cx, cy, r) in enumerate(((6.5, 16.5, 3.2), (17.0, 7.0, 2.8), (16.5, 17.5, 2.4))):
+        d = np.hypot(X + 0.5 - cx, Y + 0.5 - cy) + 0.9 * (periodic_noise(X, Y, 3, seed + k) - 0.5)
+        leaf = inner & (d < r)
+        g[:, :, S - 1] = np.where(leaf, np.where((X + Y + k) % 3 == 0, c["grass_mid"], c["grass_dk"]), g[:, :, S - 1])
+        g[:, :, S:] = np.where(leaf[:, :, None], 0, g[:, :, S:])
+        bump = leaf & (_hash(X, Y, 40 + k, seed) > 0.62) & (d < r - 0.6)       # 葉が 1 段持ち上がる所
+        g[:, :, S] = np.where(bump, c["grass_deep"], g[:, :, S])
+        for j in range(3):                                                     # 白い花（芯は黄）
+            fx = int(cx + (_hash(k, j, 50, seed) - 0.5) * r * 1.4)
+            fy = int(cy + (_hash(k, j, 51, seed) - 0.5) * r * 1.4)
+            if inner[fx, fy] and _off_walk(fx, fy):
+                g[fx, fy, S] = c["grass_dk"]
+                g[fx, fy, S + 1] = c["flower_wht"] if j else c["flower_yel"]
+    return g
+
+
+def build_grass_pebbles_v2(c: Dict[str, int]) -> np.ndarray:
+    """地面から小石が覗く草地: 2〜4 vox の平たい石が 5 個、日の当たる側が明るく、根元に土の陰。"""
+    seed = 4221
+    g = build_grass_plain_v2(c, "f")
+    stones = ((5, 6, 3, 2), (16, 4, 2, 2), (18, 15, 3, 3), (7, 17, 2, 2), (12, 19, 2, 1))
+    for i, (x0, y0, w, h) in enumerate(stones):
+        g[x0 - 1:x0 + w + 1, y0 - 1:y0 + h + 1, S:] = 0
+        g[x0 - 1, y0:y0 + h, S - 1] = c["dirt_dk"]                      # 西の陰
+        g[x0:x0 + w, y0 - 1, S - 1] = c["grass_deep"]                   # 南の陰
+        g[x0:x0 + w, y0:y0 + h, S - 1] = c["stone_dk"]
+        raised = (w * h >= 4) and _off_walk(x0 + w / 2, y0 + h / 2, 0.0)
+        if raised:
+            g[x0:x0 + w, y0:y0 + h, S] = c["stone_mid"]
+            g[x0 + w - 1, y0 + h - 1, S] = c["stone_hi"]                # 北東の角が光る
+            if _hash(i, 0, 60, seed) > 0.5:
+                g[x0, y0 + h - 1, S] = c["grass_hi"]                    # 石の上に草がかかる
+        else:
+            g[x0:x0 + w, y0:y0 + h, S - 1] = c["stone_mid"]
+            g[x0 + w - 1, y0 + h - 1, S - 1] = c["stone_hi"]
+    return g
+
+
+def build_grass_bare_v2(c: Dict[str, int]) -> np.ndarray:
+    """踏み跡の草地: 小さな土の露出（上面の 1 割未満）とその縁の短い草、小石 2 つ。"""
+    seed = 4231
+    g = build_grass_plain_v2(c, "b")
+    X, Y = _xy()
+    d = np.hypot((X + 0.5 - 14.5) / 1.25, Y + 0.5 - 10.0) + 1.6 * (periodic_noise(X, Y, 3, seed) - 0.5)
+    soil = _inner_mask() & (d < 3.1)
+    rim = _inner_mask() & (d >= 3.1) & (d < 4.2)
+    dither = (X + 2 * Y) % 3 == 0
+    g[:, :, S - 1] = np.where(soil, np.where(dither, c["dirt_hi"], c["dirt_mid"]), g[:, :, S - 1])
+    g[:, :, S - 1] = np.where(rim, c["grass_deep"], g[:, :, S - 1])
+    g[:, :, S:] = np.where((soil | rim)[:, :, None], 0, g[:, :, S:])
+    for x, y in ((13, 9), (16, 11)):
+        if soil[x, y]:
+            g[x, y, S - 1] = c["stone_mid"]
+    for x, y in np.argwhere(rim & (_hash(X, Y, 70, seed) > 0.72)):     # 縁に短い草
+        if _off_walk(x, y, 0.0):
+            g[x, y, S] = c["grass_hi"]
+    return g
+
+
+def build_grass_dry_v2(c: Dict[str, int]) -> np.ndarray:
+    """枯れ草まじり: 黄みの枯れ草の房 6 つと、その足元の色あせた地面。"""
+    seed = 4241
+    g = build_grass_plain_v2(c, "c")
+    X, Y = _xy()
+    spots = ((5, 5), (18, 5), (4, 13), (19, 13), (8, 19), (16, 19))
+    for i, (x, y) in enumerate(spots):
+        d = np.hypot(X - x, Y - y)
+        faded = _inner_mask() & (d < 1.8) & (_hash(X, Y, 80 + i, seed) > 0.35)
+        g[:, :, S - 1] = np.where(faded, c["grass_hi"], g[:, :, S - 1])
+        _clear_above(g, x, y, 1)
+        g[x, y, S] = c["straw_dk"]
+        g[x, y, S + 1] = c["straw_hi"]
+        dx, dy = ((1, 0), (0, 1), (-1, 0), (0, -1))[int(_hash(i, 0, 81, seed) * 4)]
+        g[x + dx, y + dy, S] = c["straw_hi"]                       # 1 本倒れる（箱に見えないように）
+    return g
+
+
+def build_grass_flowers_v2b(c: Dict[str, int]) -> np.ndarray:
+    """花の散る草地: 群生ではなく白・青・桃の小花が 1 本ずつ散る（flowers_v2 と並べても同じ模様にならない）。"""
+    seed = 4251
+    g = build_grass_plain_v2(c, "d")
+    kinds = ("daisy_s", "blue", "pink", "daisy_s", "blue", "yellow", "daisy_s", "pink", "blue")
+    n = 0
+    for cx in range(4):
+        for cy in range(4):
+            if n >= len(kinds) or _hash(cx, cy, 90, seed) > 0.85:
+                continue
+            x = INNER[0] + 1 + cx * 4 + int(_hash(cx, cy, 91, seed) * 3)
+            y = INNER[0] + 1 + cy * 4 + int(_hash(cx, cy, 92, seed) * 3)
+            if not (INNER[0] + 1 <= x < INNER[1] - 1 and INNER[0] + 1 <= y < INNER[1] - 1) or not _off_walk(x, y):
+                continue
+            kind = kinds[n]
+            n += 1
+            _clear_above(g, x, y, 1)
+            if kind == "daisy_s":
+                g[x, y, S] = c["grass_dk"]
+                g[x, y, S + 1] = c["flower_wht"]
+                g[x + 1, y, S] = c["flower_wht_sh"]
+            else:
+                _flower(g, c, x, y, kind)
+            g[x, y, S - 1] = c["grass_dk"]
+    return g
+
+
 TILE_BUILDERS: Dict[str, Callable[[Dict[str, int]], np.ndarray]] = {
     "tile_grass_plain_v2": build_grass_plain_v2,
     "tile_grass_plain_v2b": lambda c: build_grass_plain_v2(c, "b"),
     "tile_grass_plain_v2c": lambda c: build_grass_plain_v2(c, "c"),
     "tile_grass_flowers_v2": build_grass_flowers_v2,
     "tile_meadow_h1_v2": build_meadow_h1_v2,
+    "tile_grass_plain_v2d": lambda c: build_grass_plain_v2(c, "d"),
+    "tile_grass_plain_v2e": lambda c: build_grass_plain_v2(c, "e"),
+    "tile_grass_plain_v2f": lambda c: build_grass_plain_v2(c, "f"),
+    "tile_grass_clover_v2": build_grass_clover_v2,
+    "tile_grass_pebbles_v2": build_grass_pebbles_v2,
+    "tile_grass_bare_v2": build_grass_bare_v2,
+    "tile_grass_dry_v2": build_grass_dry_v2,
+    "tile_grass_flowers_v2b": build_grass_flowers_v2b,
 }
 
 

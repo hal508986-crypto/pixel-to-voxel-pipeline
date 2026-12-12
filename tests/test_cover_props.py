@@ -26,7 +26,9 @@ class PropsTest(unittest.TestCase):
 
     def test_catalogue(self):
         self.assertEqual(set(P.PROP_BUILDERS), set(P.PROP_GAMEPLAY))
-        self.assertEqual(len(P.PROP_BUILDERS), 10)
+        self.assertEqual(len(P.PROP_BUILDERS), 19)
+        fam = [p for ps in P.PROP_FAMILIES.values() for p in ps]
+        self.assertEqual(sorted(fam), sorted(P.PROP_BUILDERS))                 # どの上物もどれか 1 つの種類に入る
         self.assertTrue(set(P.GRASS_ENVFX_PROPS) <= set(P.PROP_BUILDERS))
 
     def test_inside_the_cell_and_grounded(self):
@@ -40,7 +42,7 @@ class PropsTest(unittest.TestCase):
     def test_middle_is_clear_where_units_stand(self):
         X, Y = np.meshgrid(np.arange(T) + 0.5, np.arange(T) + 0.5, indexing="ij")
         mid = np.hypot(X - 12, Y - 12) < P.CLEAR_R
-        for k in ("prop_forest_v2", "prop_forest_v2b", "prop_bush_v2", "prop_rocks_small_v2"):
+        for k in P.PROP_FAMILIES["forest"] + P.PROP_FAMILIES["bush"] + P.PROP_FAMILIES["rocks_small"]:
             self.assertFalse((self.props[k][mid] > 0).any(), k)
         feet = np.hypot(X - 12, Y - 12) < 4.0
         for k in P.GRASS_ENVFX_PROPS:   # 背の高い草はユニットが立つ真ん中を 0.33 m 以下に抑える
@@ -71,6 +73,21 @@ class PropsTest(unittest.TestCase):
         self.assertTrue(P.PROP_GAMEPLAY["prop_forest_v2"]["walkable"])
         self.assertEqual(P.PROP_GAMEPLAY["prop_forest_v2"]["move_cost"], 2)
         self.assertEqual(P.PROP_GAMEPLAY["prop_rock_large_v2"]["cover"], "full")
+
+    def test_variants_share_gameplay_and_look_different(self):
+        for fam, ids in P.PROP_FAMILIES.items():
+            if fam == "tree":
+                self.assertTrue(all(P.PROP_GAMEPLAY[i] == P.BLOCK for i in ids))
+            else:
+                self.assertEqual(len({json.dumps(P.PROP_GAMEPLAY[i], sort_keys=True) for i in ids}), 1, fam)
+            for i, a in enumerate(ids):
+                for b in ids[i + 1:]:
+                    pa, pb = self.props[a], self.props[b]
+                    h = max(pa.shape[2], pb.shape[2])
+                    pa = np.pad(pa, ((0, 0), (0, 0), (0, h - pa.shape[2])))
+                    pb = np.pad(pb, ((0, 0), (0, 0), (0, h - pb.shape[2])))
+                    union = (pa > 0) | (pb > 0)
+                    self.assertGreater((pa != pb)[union].mean(), 0.55, (a, b))   # 形か色が半分以上違う
 
     def test_deterministic(self):
         for k, f in P.PROP_BUILDERS.items():
@@ -181,6 +198,30 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(P.surface_z(1), 2 * S)
 
 
+    def test_variants_avoid_the_same_look_next_to_each_other(self):
+        lay = B.levels_layout()
+        props = P.place_cover(lay, seed=1, forest=0.2, trees=0.1, tall=0.2, bush=0.1, rocks=0.1)
+        same = sum(1 for (x, y), p in props.items() for d in ((1, 0), (0, 1), (1, 1), (1, -1))
+                   if props.get((x + d[0], y + d[1])) == p)
+        self.assertEqual(same, 0)
+        self.assertGreaterEqual(len(set(props.values())), 10)
+
+    def test_grass_variants_never_repeat_next_to_each_other(self):
+        for seed in range(3):
+            lay = A.resolve(np.ones((15, 12), int), seed=seed)
+            subs = {(x, y): A.entry(c)[0] for y, row in enumerate(lay) for x, c in enumerate(row)}
+            for (x, y), s in subs.items():
+                for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
+                    self.assertNotEqual(subs.get((x + dx, y + dy)), s, (seed, x, y))
+                for dx, dy in ((1, 0), (0, 1)):
+                    t = subs.get((x + dx, y + dy))
+                    self.assertFalse(t and s.split(":")[1] in A.FEATURED and t.split(":")[1] in A.FEATURED,
+                                     (seed, x, y))
+            self.assertEqual(len(set(subs.values())), len(A.GRASS_ASSET), seed)
+        old = A.resolve(np.ones((15, 12), int), grass=("a", "b", "c", "a", "flowers", "c", "b"))
+        self.assertEqual(A.entry(old[0][0])[0], "grass:a")                     # 旧い回し方も渡せば使える
+
+
 class VisibilityTest(unittest.TestCase):
     def test_unit_is_the_reference_body_at_tile_scale(self):
         unit, pal = CB.unit_grid()
@@ -194,7 +235,8 @@ class VisibilityTest(unittest.TestCase):
         pal = {**B.NEW_PAL, **upal}
         f, _, z = CB.scene({}, "grass")
         ref = CB.measure(CB.put_unit(np.zeros_like(f), 1, 1, z, unit), pal, list(upal))["pixels"]
-        want = {"prop_tallgrass_v2": 0.75, "prop_forest_v2": 0.8, "prop_bush_v2": 0.85, "prop_rocks_small_v2": 0.95}
+        want = {**{p: 0.75 for p in P.PROP_FAMILIES["tall"]}, **{p: 0.8 for p in P.PROP_FAMILIES["forest"]},
+                **{p: 0.85 for p in P.PROP_FAMILIES["bush"]}, **{p: 0.95 for p in P.PROP_FAMILIES["rocks_small"]}}
         for pid, low in want.items():
             f, _, z = CB.scene({(1, 1): pid}, "grass")
             m = CB.measure(CB.put_unit(f, 1, 1, z, unit), pal, list(upal))

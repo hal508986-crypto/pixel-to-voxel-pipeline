@@ -126,6 +126,9 @@ def comparison(out_dir: Path) -> dict:
             label(render_iso(new_field, new_pal, 5), "new: plain a/b/c + flowers, 4x4")]).save(out_dir / "compare_field_4x4.png")
     for k, g in new.items():
         render_iso(g, new_pal, 14).save(out_dir / f"{k}_closeup.png")
+    # 草原の変種の一覧（1 枚ずつ）。高地の草原は別の段に置くので除く
+    sheet = [label(render_iso(g, new_pal, 7), k) for k, g in new.items() if k.startswith("tile_grass_")]
+    vstack([hstack(sheet[i:i + 6]) for i in range(0, len(sheet), 6)]).save(out_dir / "grass_variants.png")
 
     report = {"initial": {k: metrics(g, old_pal) for k, g in old.items()},
               "new": {k: metrics(g, new_pal) for k, g in new.items()}}

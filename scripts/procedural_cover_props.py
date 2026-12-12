@@ -127,7 +127,8 @@ def _paint_tree(g: np.ndarray, crown: np.ndarray, trunk: np.ndarray, leaves: Seq
 
 def build_tree_broad(variant: str = "a") -> np.ndarray:
     """単木（広葉樹）。高さ約 1.9 m、樹冠は直径 0.85 m・縦 1.2 m 前後でマスに収まる（幹は 0.6〜0.7 m 見える）。"""
-    seed, h, r, ch, cx, cy = {"a": (9301, 46, 10.2, 30, 12.0, 12.4), "b": (9311, 42, 9.6, 27, 11.6, 12.0)}[variant]
+    seed, h, r, ch, cx, cy = {"a": (9301, 46, 10.2, 30, 12.0, 12.4), "b": (9311, 42, 9.6, 27, 11.6, 12.0),
+                              "c": (9321, 37, 10.0, 22, 12.2, 11.8)}[variant]   # c: 低く横に広い丸い木
     g = np.zeros((T, T, 48), np.uint8)
     crown, trunk, cz = _broadleaf(g.shape, cx, cy, h, r, seed, crown_h=ch)
     _paint_tree(g, crown, trunk, LEAF, seed, cz - ch / 4)
@@ -208,22 +209,31 @@ def build_forest(variant: str = "a") -> np.ndarray:
 # 茂み
 # ---------------------------------------------------------------------------
 BUSHES = [(17.0, 17.0, 5.2, 4.8, 13.0), (6.0, 18.0, 4.2, 3.8, 10.0), (18.4, 6.0, 4.0, 3.8, 9.0), (6.0, 6.2, 3.0, 2.8, 6.0)]
+# 変種: (seed, 塊, 葉の 5 色, 花・実の色, 花・実の割合)
+BUSH_VARIANTS = {
+    "a": (9501, BUSHES, LEAF, "flower_pnk_dk", 0.9),                                        # 赤い実
+    "b": (9511, [(17.4, 17.6, 4.8, 4.6, 12.0), (5.8, 17.2, 3.4, 3.8, 9.0), (17.6, 6.0, 3.0, 2.8, 7.0)],
+          LEAF, "flower_wht", 0.8),                                                              # 白い花の丸い茂み 3 つ
+    "c": (9521, [(5.4, 17.5, 3.6, 4.4, 6.0), (11.0, 19.6, 4.0, 2.6, 5.0), (18.0, 17.0, 4.4, 4.6, 7.0),
+                 (19.2, 9.0, 3.2, 4.4, 6.0), (17.5, 4.0, 3.0, 2.4, 4.0)], PINE, "flower_yel_dk", 0.93),  # 低く這う常緑の低木
+}
 
 
-def build_bush() -> np.ndarray:
-    """茂み 4 つ（奥ほど高い。真ん中は空ける）。高さ 0.25〜0.55 m。赤い実が少し。"""
-    seed = 9501
+def build_bush(variant: str = "a") -> np.ndarray:
+    """茂み（奥ほど高い。真ん中は空ける）。a: 4 つ・高さ 0.25〜0.55 m・赤い実、b: 白い花の丸い茂み 3 つ、
+    c: 低く這う常緑の低木 5 つ（0.35 m 以下）・黄色い実。"""
+    seed, bushes, leaves, fruit, cut = BUSH_VARIANTS[variant]
     g = np.zeros((T, T, 16), np.uint8)
     X, Y = np.meshgrid(np.arange(T) + 0.5, np.arange(T) + 0.5, indexing="ij")
     clear = (np.hypot(X - 12, Y - 12) < CLEAR_R)[:, :, None]
     blob = np.zeros(g.shape, bool)
-    for i, (x, y, rx, ry, h) in enumerate(BUSHES):
+    for i, (x, y, rx, ry, h) in enumerate(bushes):
         blob |= _bush_blob(g.shape, x, y, rx, ry, h, seed + i)
     blob &= ~clear
-    _paint_tree(g, blob, np.zeros_like(blob), LEAF, seed, 0)
+    _paint_tree(g, blob, np.zeros_like(blob), leaves, seed, 0)
     shade, nz = _shade(blob, 1)
-    berry = blob & (nz > 0.2) & (_hash_noise(g.shape, 1.0, seed + 3) > 0.9)
-    g[berry] = C["flower_pnk_dk"]
+    berry = blob & (nz > 0.2) & (_hash_noise(g.shape, 1.0, seed + 3) > cut)
+    g[berry] = C[fruit]
     return _connected_to_ground(g)
 
 
@@ -231,23 +241,34 @@ def build_bush() -> np.ndarray:
 # 背の高い草（草原 v2 の 5 色。grass の sidecar で風が流れる）
 # ---------------------------------------------------------------------------
 TALL_CLUMPS = 22
+# 変種: (seed, 株の数, 外の株の高さ (最小, 幅), 株の半径 (最小, 幅), 株を置く範囲の条件)
+TALL_VARIANTS = {
+    "a": (9601, 22, (9, 5), (1.6, 1.2), None),
+    "b": (9611, 22, (9, 5), (1.6, 1.2), None),
+    "c": (9621, 13, (11, 4), (1.3, 0.9), None),                                   # まばらで背の高い穂
+    "d": (9631, 18, (8, 5), (1.8, 1.2), lambda x, y: (x - 12) + (y - 12) > -5.0),   # 奥（北東）に寄った茂り、手前は低い草だけ
+}
 
 
 def build_tall_grass(variant: str = "a") -> np.ndarray:
     """株ごとに穂を束ねた草むら。株の真ん中が高く外へ低くなる。高さ 0.25〜0.55 m。ユニットが立つ真ん中
     （半径 4 vox）は 0.33 m 以下に抑えて、腰から上が見えるようにする。根元が暗く先が明るい草原 v2 の 5 帯。"""
-    seed = {"a": 9601, "b": 9611}[variant]
+    seed, clumps, (h0, hw), (r0, rw), where = TALL_VARIANTS[variant]
     rng = np.random.default_rng(seed)
     g = np.zeros((T, T, 15), np.uint8)
     pts = []
-    while len(pts) < TALL_CLUMPS:
+    tries = 0
+    while len(pts) < clumps and tries < 5000:
+        tries += 1
         x, y = rng.uniform(RIM + 1.5, T - RIM - 1.5, 2)
+        if where is not None and not where(x, y):
+            continue
         if all(math.hypot(x - a, y - b) > 3.2 for a, b in pts):
             pts.append((x, y))
     for i, (cx, cy) in enumerate(pts):
         inner = math.hypot(cx - 12, cy - 12) < CLEAR_R + 1
-        top = (5 + 3 * rng.random()) if inner else (9 + 5 * rng.random())
-        rad = 1.6 + 1.2 * rng.random()
+        top = (5 + 3 * rng.random()) if inner else (h0 + hw * rng.random())
+        rad = r0 + rw * rng.random()
         for x in range(int(cx - rad) - 1, int(cx + rad) + 2):
             for y in range(int(cy - rad) - 1, int(cy + rad) + 2):
                 if not (RIM <= x < T - RIM and RIM <= y < T - RIM):
@@ -288,36 +309,50 @@ def _rock_mass(shape, rocks: Iterable[Tuple[float, float, float, float, float]],
     return m & _inside()[:, :, None]
 
 
-def _paint_rock(g: np.ndarray, mass: np.ndarray, seed: int) -> None:
+def _paint_rock(g: np.ndarray, mass: np.ndarray, seed: int, moss_cut: float = 0.58) -> None:
     shade, nz = _shade(mass, 1)
     s = shade + (_hash_noise(g.shape, 1.5, seed + 3) - 0.5) * 0.25
     rock = _bands(s, (-0.1, 0.25, 0.55), STONE)
     top = np.zeros_like(mass)
     top[:, :, :-1] = mass[:, :, :-1] & ~mass[:, :, 1:]
-    moss = top & (nz > 0.55) & (_hash_noise(g.shape, 2.5, seed + 7) > 0.58)
+    moss = top & (nz > 0.55) & (_hash_noise(g.shape, 2.5, seed + 7) > moss_cut)
     rock = np.where(moss, C["moss"], rock)
     g[mass] = rock[mass]
 
 
-def build_rocks_small() -> np.ndarray:
-    """小岩の群れ（腰より低い 0.15〜0.35 m。真ん中は空けて歩ける）。"""
-    seed = 9701
+ROCKS_SMALL = {   # (seed, 岩 (x, y, rx, ry, 高さ) の列, 苔の多さ)
+    "a": (9701, [(17.0, 16.5, 4.6, 3.8, 8.0), (7.0, 17.8, 3.2, 2.8, 5.0), (17.6, 7.0, 2.8, 2.6, 4.0),
+                 (13.0, 19.6, 2.0, 1.8, 3.0)], 0.58),
+    "b": (9721, [(6.0, 16.0, 4.4, 3.2, 3.2), (17.5, 17.5, 3.8, 4.2, 3.6), (18.6, 9.0, 3.0, 3.6, 2.6),
+                 (10.0, 20.0, 2.6, 1.8, 2.2), (5.0, 7.0, 2.6, 2.2, 2.4)], 0.42),      # 苔むした平たい石の並び
+    "c": (9731, [(16.5, 16.0, 4.0, 4.0, 7.0), (6.5, 6.0, 1.6, 1.4, 2.0), (4.8, 11.5, 1.4, 1.2, 1.6),
+                 (11.5, 4.2, 1.4, 1.4, 1.8), (19.8, 9.5, 1.5, 1.3, 2.0), (8.0, 19.5, 1.3, 1.3, 1.6),
+                 (13.5, 20.0, 1.2, 1.2, 1.4)], 0.66),                                 # 中くらいの岩 1 つと小石
+}
+ROCK_LARGE = {
+    "a": (9711, [(12.5, 13.0, 9.2, 8.4, 20.0), (7.0, 7.5, 4.6, 4.2, 9.0), (18.0, 17.5, 4.4, 4.6, 13.0)], 0.58),
+    "b": (9741, [(9.5, 13.0, 6.0, 8.2, 22.0), (16.5, 11.5, 5.4, 7.6, 18.0), (12.0, 5.5, 4.0, 3.0, 6.0)], 0.62),  # 縦に割れた 2 つの岩
+    "c": (9751, [(12.0, 12.5, 10.0, 9.6, 12.0), (18.5, 6.5, 3.6, 3.2, 7.0), (5.5, 18.0, 3.4, 3.6, 6.0)], 0.40),  # 平たい苔の大岩
+}
+
+
+def build_rocks_small(variant: str = "a") -> np.ndarray:
+    """小岩の群れ（腰より低い 0.1〜0.35 m。真ん中は空けて歩ける）。"""
+    seed, rocks, moss = ROCKS_SMALL[variant]
     g = np.zeros((T, T, 10), np.uint8)
     X, Y = np.meshgrid(np.arange(T) + 0.5, np.arange(T) + 0.5, indexing="ij")
-    mass = _rock_mass(g.shape, [(17.0, 16.5, 4.6, 3.8, 8.0), (7.0, 17.8, 3.2, 2.8, 5.0), (17.6, 7.0, 2.8, 2.6, 4.0),
-                                (13.0, 19.6, 2.0, 1.8, 3.0)], seed)
+    mass = _rock_mass(g.shape, rocks, seed)
     mass &= ~(np.hypot(X - 12, Y - 12) < CLEAR_R)[:, :, None]
-    _paint_rock(g, mass, seed)
+    _paint_rock(g, mass, seed, moss)
     return _connected_to_ground(g)
 
 
-def build_rock_large() -> np.ndarray:
-    """大岩（1 マスをふさぐ。高さ 0.85 m）。"""
-    seed = 9711
+def build_rock_large(variant: str = "a") -> np.ndarray:
+    """大岩（1 マスをふさぐ。高さ 0.5〜0.9 m）。"""
+    seed, rocks, moss = ROCK_LARGE[variant]
     g = np.zeros((T, T, 24), np.uint8)
-    mass = _rock_mass(g.shape, [(12.5, 13.0, 9.2, 8.4, 20.0), (7.0, 7.5, 4.6, 4.2, 9.0), (18.0, 17.5, 4.4, 4.6, 13.0)],
-                      seed)
-    _paint_rock(g, mass, seed)
+    mass = _rock_mass(g.shape, rocks, seed)
+    _paint_rock(g, mass, seed, moss)
     return _connected_to_ground(g)
 
 
@@ -335,6 +370,16 @@ PROP_BUILDERS: Dict[str, Callable[[], np.ndarray]] = {
     "prop_bush_v2": build_bush,
     "prop_rocks_small_v2": build_rocks_small,
     "prop_rock_large_v2": build_rock_large,
+    # 増やした変種（ランダムに散らしたときの繰り返し対策）
+    "prop_tree_broad_v2c": lambda: build_tree_broad("c"),
+    "prop_tallgrass_v2c": lambda: build_tall_grass("c"),
+    "prop_tallgrass_v2d": lambda: build_tall_grass("d"),
+    "prop_bush_v2b": lambda: build_bush("b"),
+    "prop_bush_v2c": lambda: build_bush("c"),
+    "prop_rocks_small_v2b": lambda: build_rocks_small("b"),
+    "prop_rocks_small_v2c": lambda: build_rocks_small("c"),
+    "prop_rock_large_v2b": lambda: build_rock_large("b"),
+    "prop_rock_large_v2c": lambda: build_rock_large("c"),
 }
 BLOCK = {"walkable": False, "move_cost": 99, "cover": "full", "blocks_los": True}
 PROP_GAMEPLAY: Dict[str, dict] = {
@@ -347,7 +392,24 @@ PROP_GAMEPLAY: Dict[str, dict] = {
     "prop_bush_v2": {"walkable": True, "move_cost": 2, "cover": "half", "blocks_los": False},
     "prop_rocks_small_v2": {"walkable": True, "move_cost": 2, "cover": "half", "blocks_los": False},
 }
-GRASS_ENVFX_PROPS = ("prop_tallgrass_v2", "prop_tallgrass_v2b")    # 草原 v2 と同じ grass sidecar を付ける
+for _v in ("b", "c"):   # 変種は同じ種類と同じ値（見た目だけ違う）
+    PROP_GAMEPLAY[f"prop_bush_v2{_v}"] = PROP_GAMEPLAY["prop_bush_v2"]
+    PROP_GAMEPLAY[f"prop_rocks_small_v2{_v}"] = PROP_GAMEPLAY["prop_rocks_small_v2"]
+    PROP_GAMEPLAY[f"prop_rock_large_v2{_v}"] = PROP_GAMEPLAY["prop_rock_large_v2"]
+for _v in ("c", "d"):
+    PROP_GAMEPLAY[f"prop_tallgrass_v2{_v}"] = PROP_GAMEPLAY["prop_tallgrass_v2"]
+PROP_GAMEPLAY["prop_tree_broad_v2c"] = BLOCK
+GRASS_ENVFX_PROPS = ("prop_tallgrass_v2", "prop_tallgrass_v2b", "prop_tallgrass_v2c",
+                     "prop_tallgrass_v2d")    # 草原 v2 と同じ grass sidecar を付ける
+# 種類ごとの変種（place_cover が隣と同じ見た目を避けて選ぶ）
+PROP_FAMILIES = {
+    "forest": ("prop_forest_v2", "prop_forest_v2b"),
+    "tree": ("prop_tree_broad_v2", "prop_tree_broad_v2b", "prop_tree_broad_v2c", "prop_tree_pine_v2"),
+    "tall": ("prop_tallgrass_v2", "prop_tallgrass_v2b", "prop_tallgrass_v2c", "prop_tallgrass_v2d"),
+    "bush": ("prop_bush_v2", "prop_bush_v2b", "prop_bush_v2c"),
+    "rocks_small": ("prop_rocks_small_v2", "prop_rocks_small_v2b", "prop_rocks_small_v2c"),
+    "rock_large": ("prop_rock_large_v2", "prop_rock_large_v2b", "prop_rock_large_v2c"),
+}
 
 
 def blocks(prop: str | None) -> bool:
@@ -419,11 +481,24 @@ def walk_regions_props(layout, props: Mapping[Tuple[int, int], str]) -> Dict[Tup
     return comp
 
 
+def pick_variant(family: str, cell: Tuple[int, int], seed: int, props: Mapping[Tuple[int, int], str]) -> str:
+    """種類の中の変種を選ぶ。seed とマスで決まる順に並べ、まわり 8 マスにもう置いた変種は避ける（全部埋まっていれば先頭）。"""
+    tx, ty = cell
+    near = {props.get((tx + dx, ty + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy}
+    names = PROP_FAMILIES[family]
+    order = sorted(names, key=lambda n: W._hash(tx, ty, 140 + names.index(n), seed))
+    for n in order:
+        if n not in near:
+            return n
+    return order[0]
+
+
 def place_cover(layout, seed: int = 0, forest: float = 0.12, trees: float = 0.06, tall: float = 0.12,
                 bush: float = 0.04, rocks: float = 0.04) -> Dict[Tuple[int, int], str]:
     """平らなマス（草原・高台）に遮蔽物を散らす。マス → 上物 ID。引数は置けるマスのうちの割合の目安。
 
     - 林と背の高い草は低周波のノイズの順位で選ぶので、ばらばらに散らずにまとまる。単木は林のふち（順位が林のすぐ下）。
+    - 種類の中の変種は pick_variant で選ぶ（まわり 8 マスと同じ変種を避ける）。
     - 岩は崖・高い崖・段の変わる崖のとなりに 4 倍寄りやすい。
     - 坂・橋・浅瀬の出入り口のマスには置かない。
     - 通れない上物（木・大岩）は、置くと歩けるつながりが分かれるなら置かない（つながりの数を増やさない）。
@@ -455,19 +530,20 @@ def place_cover(layout, seed: int = 0, forest: float = 0.12, trees: float = 0.06
     for tx, ty in cells:
         c = (tx, ty)
         h = W._hash(tx, ty, 101, seed)
-        pick = None
+        family = None
         if rf[c] >= 1 - forest:
-            pick = ("prop_forest_v2", "prop_forest_v2b")[int(W._hash(tx, ty, 102, seed) * 2)]
+            family = "forest"
         elif rf[c] >= 1 - forest - trees * 1.6 and h < 0.62:
-            pick = ("prop_tree_broad_v2", "prop_tree_broad_v2b", "prop_tree_pine_v2")[int(W._hash(tx, ty, 103, seed) * 3)]
+            family = "tree"
         elif rg[c] >= 1 - tall:
-            pick = ("prop_tallgrass_v2", "prop_tallgrass_v2b")[int(W._hash(tx, ty, 105, seed) * 2)]
+            family = "tall"
         elif h < rocks * (4 if c in cliffy else 1):
-            pick = "prop_rocks_small_v2" if W._hash(tx, ty, 104, seed) < 0.7 else "prop_rock_large_v2"
+            family = "rocks_small" if W._hash(tx, ty, 104, seed) < 0.7 else "rock_large"
         elif h > 1 - bush:
-            pick = "prop_bush_v2"
-        if pick is None:
+            family = "bush"
+        if family is None:
             continue
+        pick = pick_variant(family, c, seed, props)
         props[c] = pick
         if blocks(pick) and len(set(walk_regions_props(layout, props).values())) > want_regions:
             del props[c]

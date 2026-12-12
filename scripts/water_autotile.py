@@ -35,7 +35,8 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Sequence, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from procedural_water_tiles import CLIFF_KINDS, CROSSINGS, FILL_ASSET, PLATEAU_ASSET, RIVER_EDGES, SHORE_SDF, STEP_CODES, _hash
+from procedural_water_tiles import (CLIFF_KINDS, CROSSINGS, FILL_ASSET, GRASS_VARIANTS, PLATEAU_ASSET, RIVER_EDGES,
+                                    SHORE_SDF, STEP_CODES, _hash)
 
 SIDES = ("N", "E", "S", "W")
 OPP = {"N": "S", "S": "N", "E": "W", "W": "E"}
@@ -43,11 +44,14 @@ STEP = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0)}
 # yaw +90: N→W, W→S, S→E, E→N（build_srpg_lakeside_20x20.py の規約）
 EDGE_ROT = {"N": "W", "W": "S", "S": "E", "E": "N"}
 SHORE_BASE = {"straight": (1, 1, 0, 0), "inner": (1, 1, 0, 1), "outer": (1, 0, 0, 0), "saddle": (1, 0, 1, 0)}
-GRASS_ASSET = {"a": "tile_grass_plain_v2", "b": "tile_grass_plain_v2b", "c": "tile_grass_plain_v2c",
-               "flowers": "tile_grass_flowers_v2"}
+GRASS_ASSET = dict(GRASS_VARIANTS)
 LAKE_FILL = {"deep": "lake_water_deep_v2", "lily": "lake_water_lily_v2", "reeds": "lake_water_reeds_v2"}
 
-PLATEAU_CYCLE = ("a", "b", "c", "a", "flowers", "c", "b")
+PLATEAU_CYCLE = ("a", "b", "c", "a", "flowers", "c", "b")   # grass= を渡したときの旧い回し方（高台側）
+# 草原・高台の草原の変種の出やすさ。平地 6 種が 7 割強、飾りのある 7 種が 3 割弱（花・石・土が目立ちすぎない量）
+GRASS_WEIGHTS = {"a": 3.0, "b": 3.0, "c": 3.0, "d": 3.0, "e": 3.0, "f": 3.0,
+                 "flowers": 0.9, "flowers2": 1.0, "clover": 1.2, "pebbles": 1.0, "dry": 1.0, "bare": 0.6}
+FEATURED = frozenset(k for k in GRASS_WEIGHTS if len(k) > 1)      # 飾りのある変種
 
 Key = Tuple   # ("shore:inner", k) か ("cliff:straight", k, base)。k は yaw / 90、base は置く段（省くと 0）
 
@@ -289,8 +293,31 @@ def classify_land_cell(c: Tuple[int, int, int, int], ramp: bool = False) -> Key:
     return _key(f"{'cliff' if hi - lo == 1 else 'cliff2'}:{kind}", k, lo - 1)
 
 
+def pick_grass(tx: int, ty: int, seed: int, picked: Mapping[Tuple[int, int], str],
+               weights: Mapping[str, float] = GRASS_WEIGHTS) -> str:
+    """草原の変種を 1 つ選ぶ。重みつきの乱択（seed とマスで決まる）で、もう選んだまわり 8 マスと同じ変種は避け、
+    飾りのある変種どうしは上下左右に並べない。行ごとに tx, ty の小さい順に呼ぶ前提（左・下の 4 マスが決まっている）。"""
+    near = [picked.get((tx + dx, ty + dy)) for dx, dy in ((-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (0, 1),
+                                                         (-1, 1), (1, 1))]
+    side = [picked.get((tx + dx, ty + dy)) for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1))]
+    names = sorted(weights)
+    keys = []
+    for i, n in enumerate(names):
+        u = max(_hash(tx, ty, 131 + i, seed), 1e-6)
+        keys.append((-(u ** (1.0 / weights[n])), n))               # 重みつきの順番（Efraimidis-Spirakis）
+    order = [n for _, n in sorted(keys)]
+    for strict in (True, False):
+        for n in order:
+            if n in near:
+                continue
+            if strict and n in FEATURED and any(m in FEATURED for m in side if m):
+                continue
+            return n
+    return order[0]
+
+
 def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None, seed: int = 0,
-            grass: Sequence[str] = ("a", "b", "c", "a", "flowers", "c", "b"),
+            grass: Sequence[str] | None = None,
             lake_mix: Tuple[float, float] = (0.12, 0.10),
             ramps: Iterable[Tuple[int, int]] | None = None,
             crossings: Mapping[Tuple[int, int], str] | None = None) -> List[List[Key]]:
@@ -301,7 +328,8 @@ def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None,
     - 坂のマスは差 1 の崖の直線であること（川とは重ねない）。
     - crossings（マス → "bridge" / "ford"）は川・高台の川の直線のマスを橋・浅瀬にする（辺は直線と同じ）。
     - 湖の内側は深水を基本に、睡蓮・葦を lake_mix の割合で混ぜ、yaw も散らす（湖面はワールドの向きなので模様は崩れない）。
-    - 草原・高台の草原は yaw 0 で grass の順に回す。段 L（1 以上）の平らなマスは base L-1 の高台の草原。
+    - 草原・高台の草原は yaw 0。変種は pick_grass で選ぶ（重みつき、まわり 8 マスに同じ変種を置かない）。
+      grass に並びを渡すと旧い決まった順で回す。段 L（1 以上）の平らなマスは base L-1 の高台の草原。
     - 湖と段 1 以上が同じマス、3 つの段が同じマス、差 3 段以上のマスは止める。
     合わないときは EdgeMismatch。
     """
@@ -351,6 +379,7 @@ def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None,
     if errors:
         raise EdgeMismatch("; ".join(errors))
     out: List[List[Key]] = []
+    picked: Dict[Tuple[int, int], str] = {}
     for ty in range(mh):
         row: List[Key] = []
         for tx in range(mw):
@@ -361,9 +390,14 @@ def resolve(land, rivers: Mapping[Tuple[int, int], Iterable[str]] | None = None,
             vals = set(c)
             v = max(vals)
             if vals == {1}:
-                row.append((f"grass:{grass[(tx * 3 + ty * 5) % len(grass)]}", 0))
+                sub = grass[(tx * 3 + ty * 5) % len(grass)] if grass else pick_grass(tx, ty, seed, picked)
+                picked[(tx, ty)] = sub
+                row.append((f"grass:{sub}", 0))
             elif len(vals) == 1 and v >= 2:
-                row.append(_key(f"plateau:{PLATEAU_CYCLE[(tx * 3 + ty * 5) % len(PLATEAU_CYCLE)]}", 0, v - 2))
+                sub = (PLATEAU_CYCLE[(tx * 3 + ty * 5) % len(PLATEAU_CYCLE)] if grass
+                       else pick_grass(tx, ty, seed, picked))
+                picked[(tx, ty)] = sub
+                row.append(_key(f"plateau:{sub}", 0, v - 2))
             elif vals == {0}:
                 h = _hash(tx, ty, 91, seed)
                 name = "lily" if h < lake_mix[0] else "reeds" if h < lake_mix[0] + lake_mix[1] else "deep"

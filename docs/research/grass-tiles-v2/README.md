@@ -25,6 +25,21 @@
 | `tile_grass_flowers_v2` | plain と同じ土台に、種類ごとにまとまった花の群生（デイジー・黄・ピンク・青） | `tile_grass_flowers` |
 | `tile_meadow_h1_v2` | 高地の草原。明るい黄緑、根元を 1 段暗くした低い房、枯れ草、クローバー、地面から覗く石 | `tile_meadow_h1` |
 
+変種（2026-12-12 追加、8 種）。外周 2 vox と側面は平地 a と同じなので、どれを隣に置いても継ぎ目は変わらない。飾りは内側（x, y = 3〜20）だけ、歩く真ん中は空ける。
+
+| ID | 内容（土台） | 三角形 |
+|---|---|---:|
+| `tile_grass_plain_v2d` / `_v2e` / `_v2f` | 平地の明暗違い（seed 4171 / 4141 / 4191） | 352 / 314 / 314 |
+| `tile_grass_clover_v2` | クローバーの群れ 3 つと白い花（e） | 482 |
+| `tile_grass_pebbles_v2` | 小石 5 個と影（f） | 322 |
+| `tile_grass_bare_v2` | 小さな土の見え（天面の 1 割未満）とふちの房（b） | 346 |
+| `tile_grass_dry_v2` | 枯れ草の房 6 つと倒れた葉（c） | 416 |
+| `tile_grass_flowers_v2b` | 1 輪ずつ散った花（d） | 534 |
+
+- 新しい色は足していない（花・土・石は既存の色）。天面の 9 割超が草の 5 色なので、grass sidecar の風はそのまま流れる。
+- 高台の草原にも同じ 8 種の高台版 `tile_plateau_*` を足した（水辺タイル v2 は計 177）。
+- 地図への並べ方は `water_autotile.pick_grass`（[遮蔽物 v2 の 2 章](../cover-props-v2/README.md)）。一覧は `--preview-only` の `grass_variants.png`。
+
 EnvFX sidecar は `configs/envfx/<ID>.envfx.json`（grass、暗→明の 5 階調）。共通の色名（`grass_dk` など）は `SRPG_PALETTE` と同じ RGB にし、既存の木・道タイルと色を揃えた。
 
 ## 3. 使った知見

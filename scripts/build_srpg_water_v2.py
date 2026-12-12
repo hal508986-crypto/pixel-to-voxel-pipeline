@@ -249,9 +249,7 @@ def _new_tile(key: str, k: int) -> np.ndarray:
     kind, _, sub = key.partition(":")
     if kind == "grass":
         idx = {n: W.C[n] for n in W.GRASS_V2_COLORS}
-        name = {"a": "tile_grass_plain_v2", "b": "tile_grass_plain_v2b", "c": "tile_grass_plain_v2c",
-                "flowers": "tile_grass_flowers_v2"}[sub]
-        return GRASS_BUILDERS[name](idx)
+        return GRASS_BUILDERS[W.GRASS_VARIANTS[sub]](idx)
     if kind == "deep":
         return W.build_lake_deep_v2(k * 90)
     if kind == "lily":

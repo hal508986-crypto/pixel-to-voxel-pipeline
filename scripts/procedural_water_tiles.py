@@ -592,7 +592,11 @@ RIVER_H_Z = RIVER_Z + S     # 高台の川面のボクセル（z = 20）
 HEIGHT_H = HEIGHT + S
 CLIFF_KINDS = tuple(SHORE_SDF)          # 角の 1 = 高台。形は湖岸と同じ 4 種（直線・入隅・出隅・鞍）
 GRASS_VARIANTS = {"a": "tile_grass_plain_v2", "b": "tile_grass_plain_v2b", "c": "tile_grass_plain_v2c",
-                  "flowers": "tile_grass_flowers_v2"}
+                  "flowers": "tile_grass_flowers_v2",
+                  # 増やした変種（外周 2 vox・側面は a と同じなので、どれを隣に置いても継ぎ目は変わらない）
+                  "d": "tile_grass_plain_v2d", "e": "tile_grass_plain_v2e", "f": "tile_grass_plain_v2f",
+                  "clover": "tile_grass_clover_v2", "pebbles": "tile_grass_pebbles_v2", "bare": "tile_grass_bare_v2",
+                  "dry": "tile_grass_dry_v2", "flowers2": "tile_grass_flowers_v2b"}
 ROCK_SEED = 8101
 
 
@@ -1155,7 +1159,10 @@ FILL_ASSET = "terrain_fill_v2"
 
 
 PLATEAU_ASSET = {"a": "tile_plateau_grass_v2", "b": "tile_plateau_grass_v2b", "c": "tile_plateau_grass_v2c",
-                 "flowers": "tile_plateau_flowers_v2"}
+                 "flowers": "tile_plateau_flowers_v2",
+                 "d": "tile_plateau_grass_v2d", "e": "tile_plateau_grass_v2e", "f": "tile_plateau_grass_v2f",
+                 "clover": "tile_plateau_clover_v2", "pebbles": "tile_plateau_pebbles_v2",
+                 "bare": "tile_plateau_bare_v2", "dry": "tile_plateau_dry_v2", "flowers2": "tile_plateau_flowers_v2b"}
 
 
 def water_shape_of(asset_id: str) -> str | None:

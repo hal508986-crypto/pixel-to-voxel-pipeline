@@ -115,11 +115,29 @@ class GrassTilesTest(unittest.TestCase):
         p = self.tiles["tile_grass_plain_v2"]
         band = np.zeros((T, T), bool)
         band[:2, :] = band[-2:, :] = band[:, :2] = band[:, -2:] = True
-        for k in ("tile_grass_plain_v2b", "tile_grass_plain_v2c", "tile_grass_flowers_v2"):
+        for k in (n for n in TILE_BUILDERS if n.startswith("tile_grass_") and n != "tile_grass_plain_v2"):
             f = self.tiles[k]
             self.assertTrue((p[band] == f[band]).all(), k)
             self.assertTrue((p[:, :, :S - 1] == f[:, :, :S - 1]).all(), k)   # 側面も同一
             self.assertGreater(int((p != f).sum()), 20, k)                    # 内側は別の模様
+
+    def test_decorated_variants_keep_the_walk_zone_and_differ(self):
+        """飾りのある変種: 飾りは外周 3 vox の内側だけ、草の上面は 9 割以上（風が流れる）、変種どうし内側が違う。"""
+        base_of = {"tile_grass_clover_v2": "e", "tile_grass_pebbles_v2": "f", "tile_grass_bare_v2": "b",
+                   "tile_grass_dry_v2": "c", "tile_grass_flowers_v2b": "d"}       # どの平地の上に飾りを足したか
+        ids = list(base_of)
+        self.assertTrue(set(ids) <= set(TILE_BUILDERS))
+        rim = np.ones((T, T), bool)
+        rim[3:-3, 3:-3] = False
+        for k in ids:
+            g, base = self.tiles[k], self.tiles[f"tile_grass_plain_v2{base_of[k]}"]
+            self.assertFalse((g[rim] != base[rim]).any(), k)
+            top = g[:, :, S - 1]
+            self.assertGreater(np.isin(top, [C[n] for n in ENVFX_GRASS_SHADES[k]]).mean(), 0.9, k)
+        inner = ~rim
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                self.assertGreater(int((self.tiles[a][inner] != self.tiles[b][inner]).any(axis=-1).sum()), 60, (a, b))
 
     def test_flowers_tile(self):
         g = self.tiles["tile_grass_flowers_v2"]
