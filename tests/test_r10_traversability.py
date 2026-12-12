@@ -90,6 +90,14 @@ class StepTest(unittest.TestCase):
         self.assertTrue(reach(occ, AgentCells(1, 4, 2, 2), (3, 4, 4), (20, 4, 2)))
         self.assertFalse(reach(occ, AgentCells(1, 4, 2, 1), (3, 4, 4), (20, 4, 2)))
 
+    @unittest.expectedFailure
+    def test_step_down_alone_should_allow_drop_beside_wall(self):
+        """既知の未実装: 落差が step_up を超える崖際の降下。着地点が崖面に接するため単一ステップでは不可。
+        意図は「落差を決めるのは step_down」。現プリセットは step_up == step_down のため実害なし。"""
+        occ = flat_world()
+        occ[:12, :, 2:5] = True           # 落差 3
+        self.assertTrue(reach(occ, AgentCells(1, 4, 1, 3), (3, 4, 5), (20, 4, 2)))
+
     def test_step_up_needs_headroom_at_origin(self):
         occ = flat_world(nz=12)
         occ[12:, :, 2] = True
@@ -126,6 +134,17 @@ class DiagonalAndLevelsTest(unittest.TestCase):
         res = analyze(vol, a, starts=[(5, 4, 2)])
         self.assertTrue(res.reachable((15, 4, 2)))
         self.assertFalse(res.reachable((15, 4, 11)))   # 階段なし → 上階へ誤接続しない
+
+    def test_stairs_connect_two_levels(self):
+        a = AgentCells(1, 4, 1, 2)
+        occ = np.zeros((40, 9, 20), bool)
+        occ[:, :, :2] = True
+        occ[21:, :, :11] = True           # 2階の床 (z=11) は x>=21（階段の上の踊り場）
+        for i in range(9):                # 1セル刻みの階段 x=12..20 で z=3..11 へ
+            occ[12 + i, :, :3 + i] = True
+        res = analyze(TerrainVolume(occ, cell_m=0.125), a, starts=[(5, 4, 2)])
+        self.assertTrue(res.reachable((30, 4, 11)))     # 階段経由で上階へ
+        self.assertTrue(res.reachable((30, 4, 11)) and res.detour_ratio((30, 4, 11)) >= 1.0)
 
     def test_flying_agent_crosses_chasm(self):
         occ = flat_world(nx=30)
