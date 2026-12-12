@@ -14,6 +14,7 @@ External tools, libraries, and optional AI models are **not bundled** in this re
 | **raylib** | [raysan5/raylib](https://github.com/raysan5/raylib) `5.5` | **zlib/libpng License** | C++17 OpenGL 3.3 quarter-view viewer, GPU skinning & instancing benchmarks | Permissive license suitable for commercial games. |
 | **Khronos glTF-Validator** | [KhronosGroup/glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) `2.0.0-dev.3.10` | **Apache-2.0 License** | Automated glTF 2.0 specification compliance verification (`0 errors / 0 warnings`) | Used as an offline QA gate. |
 | **NumPy** | [numpy/numpy](https://github.com/numpy/numpy) | **BSD-3-Clause** | 3D voxel grid manipulation & metrics | Development / pipeline script dependency only. |
+| **SciPy** | [scipy/scipy](https://github.com/scipy/scipy) | **BSD-3-Clause** | `scripts/qd` 特徴量抽出（`scipy.ndimage` の連結成分・形態演算） | Development / pipeline script dependency only（R11、探索コア以外では未使用）。 |
 | **Pillow (PIL)** | [python-pillow/Pillow](https://github.com/python-pillow/Pillow) | **MIT-CMU License** | Sprite extraction, outline peeling, preview sheet composition | Development / pipeline script dependency only. |
 | **trimesh** | [mikedh/trimesh](https://github.com/mikedh/trimesh) | **MIT License** | Geometry verification | Development / pipeline script dependency only. |
 | **pygltflib** | [luke-a/pygltflib](https://github.com/luke-a/pygltflib) | **MIT License** | glTF binary inspection, coordinate normalization, NEAREST sampler baking | Development / pipeline script dependency only. |
