@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixel-to-voxel-pipeline.local/schemas/voxel-ir-v1.schema.json",
+  "title": "Voxel IR v1 Schema",
+  "type": "object",
+  "required": ["ir_version", "asset_id", "space", "palette", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "ir_version": { "enum": ["1.0", "1.1"] },
+    "asset_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$" },
+    "description": { "type": "string" },
+    "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295, "default": 0 },
+    "space": {
+      "type": "object",
+      "required": ["density_tier", "grounding"],
+      "additionalProperties": false,
+      "properties": {
+        "density_tier": { "type": "integer", "enum": [24, 48, 60, 70, 96] },
+        "unit": { "type": "string", "enum": ["vox", "m"], "default": "vox" },
+        "grid_shape": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "integer", "minimum": 4, "maximum": 512 }
+        },
+        "front_axis": { "const": "+Z", "default": "+Z" },
+        "up_axis": { "const": "+Y", "default": "+Y" },
+        "xz_centered": { "type": "boolean", "default": true },
+        "grounding": { "type": "string", "enum": ["y0", "float_fk", "socket_origin"] },
+        "float_min_y_m": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "compose_mode": {
+          "type": "string",
+          "enum": ["standalone", "paint", "overlay", "replace", "attachment"],
+          "default": "standalone"
+        },
+        "base_ref": { "type": "string", "default": "none" },
+        "socket": { "type": "string" },
+        "replace_bones": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "rig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rig_profile": { "type": "string", "default": "static_prop" },
+        "default_bone": { "type": "string", "default": "Root" },
+        "bones": { "type": "array", "items": { "type": "string" } },
+        "bone_mirror_map": { "type": "object", "additionalProperties": { "type": "string" } },
+        "sockets": { "type": "object", "additionalProperties": { "$ref": "#/$defs/vec3Expr" } }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/paramSpec" }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "expr"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "expr": { "type": "string" },
+          "severity": { "type": "string", "enum": ["error", "warn"], "default": "error" }
+        }
+      }
+    },
+    "palette": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/paletteEntry" }
+    },
+    "anchors": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/vec3Expr" }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "morphology": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/morphologyStep" }
+    },
+    "eval_hints": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "exprNumber": {
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "vec3Expr": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "$ref": "#/$defs/exprNumber" }
+    },
+    "paramSpec": {
+      "type": "object",
+      "required": ["type", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["number", "integer", "boolean", "enum", "color"] },
+        "default": {},
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "choices": { "type": "array", "minItems": 1 },
+        "unit": { "type": "string" },
+        "explorable": { "type": "boolean", "default": true }
+      }
+    },
+    "paletteEntry": {
+      "type": "object",
+      "required": ["hex"],
+      "additionalProperties": false,
+      "properties": {
+        "hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "emissive": { "type": "boolean", "default": false },
+        "emissive_strength": { "type": "number", "minimum": 0.0, "maximum": 4.0, "default": 1.0 },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "translate": { "$ref": "#/$defs/vec3Expr" },
+        "rotate_deg": { "$ref": "#/$defs/vec3Expr" },
+        "scale": { "$ref": "#/$defs/vec3Expr" }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["mirror", "array", "shell", "bevel", "taper", "bend", "noise"]
+        }
+      }
+    },
+    "morphologyStep": {
+      "type": "object",
+      "required": ["op"],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": ["closing", "opening", "dilate", "erode", "fill_holes", "chamfer_2vox", "keep_largest"]
+        },
+        "iterations": { "type": "integer", "minimum": 1, "maximum": 5, "default": 1 },
+        "respect_bone_boundary": { "type": "boolean", "default": true },
+        "exclude_tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+        "kind": { "type": "string", "enum": ["primitive", "csg", "group", "custom_op"] },
+        "order": { "type": "integer", "default": 0 },
+        "bone": { "type": "string" },
+        "material": { "type": "string" },
+        "paint_only": { "type": "boolean", "default": false },
+        "detail_1vox": { "type": "boolean", "default": false },
+        "transform": { "$ref": "#/$defs/transform" },
+        "anchors": { "type": "object", "additionalProperties": { "$ref": "#/$defs/vec3Expr" } },
+        "modifiers": { "type": "array", "items": { "$ref": "#/$defs/modifier" } },
+        "shape": {
+          "type": "string",
+          "enum": ["box", "ellipsoid", "capsule", "cylinder", "cone", "wedge", "torus", "extrude", "sweep"]
+        },
+        "size": { "$ref": "#/$defs/vec3Expr" },
+        "radii": { "$ref": "#/$defs/vec3Expr" },
+        "a": { "$ref": "#/$defs/vec3Expr" },
+        "b": { "$ref": "#/$defs/vec3Expr" },
+        "radius": { "$ref": "#/$defs/exprNumber" },
+        "radius_top": { "$ref": "#/$defs/exprNumber" },
+        "radius_bottom": { "$ref": "#/$defs/exprNumber" },
+        "major_radius": { "$ref": "#/$defs/exprNumber" },
+        "minor_radius": { "$ref": "#/$defs/exprNumber" },
+        "height": { "$ref": "#/$defs/exprNumber" },
+        "round": { "$ref": "#/$defs/exprNumber" },
+        "axis": { "type": "string", "enum": ["x", "y", "z"] },
+        "slope_axis": { "type": "string", "enum": ["x", "-x", "y", "-y", "z", "-z"] },
+        "polygon_2d": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "$ref": "#/$defs/exprNumber" }
+          }
+        },
+        "depth": { "$ref": "#/$defs/exprNumber" },
+        "path_3d": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pos", "radius"],
+            "properties": {
+              "pos": { "$ref": "#/$defs/vec3Expr" },
+              "radius": { "$ref": "#/$defs/exprNumber" }
+            }
+          }
+        },
+        "op": {
+          "type": "string",
+          "enum": ["union", "difference", "intersection", "smooth_union", "smooth_subtract"]
+        },
+        "smooth_k": { "$ref": "#/$defs/exprNumber" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/node" }
+        },
+        "op_id": { "type": "string" },
+        "args": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}

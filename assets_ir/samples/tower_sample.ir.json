@@ -1,0 +1,21 @@
+{
+  "ir_version": "1.1",
+  "asset_id": "sample_tower",
+  "description": "R01 最小サンプル: 箱の塔と球体の頂部（params・socket・smooth_union の動作確認用）",
+  "seed": 7,
+  "space": {"density_tier": 24, "grid_shape": [32, 40, 32], "grounding": "y0"},
+  "rig": {"default_bone": "Root", "bones": ["Root"], "sockets": {"top": [0, "params.h", 0]}},
+  "params": {"h": {"type": "number", "default": 16.0, "min": 4, "max": 36, "explorable": true}},
+  "palette": {"stone": {"hex": "#C8B4A0"}, "orb": {"hex": "#5078C8"}},
+  "nodes": [
+    {
+      "id": "body", "kind": "csg", "op": "smooth_union", "smooth_k": 1.5, "material": "stone",
+      "children": [
+        {"id": "base", "kind": "primitive", "shape": "box", "size": [10, "params.h", 10],
+         "transform": {"translate": [0, "params.h * 0.5", 0]}, "material": "stone"},
+        {"id": "top", "kind": "primitive", "shape": "ellipsoid", "radii": [5, 5, 5],
+         "transform": {"translate": [0, "params.h + 3", 0]}, "material": "orb"}
+      ]
+    }
+  ]
+}
