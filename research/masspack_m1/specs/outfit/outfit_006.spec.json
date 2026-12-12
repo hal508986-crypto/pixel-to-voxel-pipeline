@@ -1,0 +1,48 @@
+{
+  "asset_id": "outfit_006",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "鍛冶職人の厚手革エプロン / Blacksmith Leather Apron",
+  "display_name_en": "Blacksmith Apron",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "open_v",
+    "torso_layer": "leather_bib_apron",
+    "sleeve": "rolled_half",
+    "belt": "tool_buckle",
+    "hem": "leather_apron_hem",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "artisan",
+    "blacksmith",
+    "apron",
+    "leather"
+  ],
+  "silhouette_tags": [
+    "heavy_leather_front",
+    "metal_rivets"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "artisan"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "革胸当て＋金属リベット＋ポケット段差で64pxでも鍛冶・工房職人と即判別。",
+    "rejected_summary": "全面革覆い案は色替え耐性が低かったためシャツ色を袖と背中に残した。"
+  }
+}

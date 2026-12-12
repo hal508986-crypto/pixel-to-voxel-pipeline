@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_012",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "斥候の革ベスト旅装 / Scout Leather Jerkin",
+  "display_name_en": "Scout Jerkin",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "open_v",
+    "torso_layer": "leather_jerkin",
+    "sleeve": "bracer_long",
+    "belt": "leather_buckle",
+    "hem": "short_vest",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "traveler",
+    "scout",
+    "adventurer",
+    "leather"
+  ],
+  "silhouette_tags": [
+    "leather_torso",
+    "forearm_bracers"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "adventurer",
+    "guard"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "革ジャーキン＋前腕革ブレイサーで斥候・レンジャー・見習い冒険者に幅広く適合。",
+    "rejected_summary": "金属肩当て付き案は衛兵服と被ったため革素材中心に統一。"
+  }
+}

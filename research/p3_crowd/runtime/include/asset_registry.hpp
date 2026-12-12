@@ -19,6 +19,8 @@ struct PaletteRampRule {
     std::string category;
     std::array<uint8_t, 4> indices{0, 0, 0, 0};
     std::array<float, 3> thresholds{0.0f, 0.0f, 0.0f};
+    bool flat = false;
+    uint8_t flat_palette_index = 0;
 };
 
 class AssetRegistry {
@@ -101,6 +103,10 @@ public:
             rule.category = mc.second;
             for (int i = 0; i < 4; ++i) rule.indices[i] = static_cast<uint8_t>(cd.at("indices").arr[i].as_i64());
             for (int i = 0; i < 3; ++i) rule.thresholds[i] = static_cast<float>(cd.at("ramp_thresholds").arr[i].as_double());
+            if (cd.has("shade_mode") && cd.at("shade_mode").as_str() == "flat") {
+                rule.flat = true;
+                rule.flat_palette_index = static_cast<uint8_t>(cd.at("flat_palette_index").as_i64());
+            }
             ramp_rules.push_back(rule);
         }
     }

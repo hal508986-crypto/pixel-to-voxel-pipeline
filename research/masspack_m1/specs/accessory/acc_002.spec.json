@@ -1,0 +1,46 @@
+{
+  "asset_id": "acc_002",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "サイドリボン / Side Hair Ribbon",
+  "display_name_en": "Hair Ribbon",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "ribbon"
+  },
+  "style_tags": [
+    "hair_acc",
+    "ribbon",
+    "villager",
+    "youth"
+  ],
+  "silhouette_tags": [
+    "asymmetric_bow",
+    "readable_64px"
+  ],
+  "interference_tags": [
+    "hair_wide_compat"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [
+    "hair_019"
+  ],
+  "recommended_jobs": [
+    "villager",
+    "merchant",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "頭頂右斜め配置の立体リボンで64px遠景でも確実に読める低コスト差別化を実現。",
+    "rejected_summary": "ツインお団子(hair_019)と位置が重複するため非互換指定。"
+  }
+}

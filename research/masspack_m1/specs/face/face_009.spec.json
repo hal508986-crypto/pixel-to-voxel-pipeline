@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_009",
+  "category": "face",
+  "slot": "face",
+  "display_name": "元気な顔 / Cheerful Bright Face",
+  "display_name_en": "Cheerful Bright",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "sparkle_round",
+    "brow_style": "arched_medium",
+    "mouth_style": "cheerful_smile",
+    "cheek_style": "warm_blush"
+  },
+  "style_tags": [
+    "cheerful",
+    "youthful",
+    "friendly",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "sparkle_eye",
+    "wide_smile"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "adventurer",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "ダブルキャッチライトの丸目と口角上げ笑顔で若々しい元気な印象を64pxでも確保。",
+    "rejected_summary": "下まつげ追加案は黒潰れしたため上まつげのみ明快に強調。"
+  }
+}

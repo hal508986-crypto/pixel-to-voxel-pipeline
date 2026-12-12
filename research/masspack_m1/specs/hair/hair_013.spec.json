@@ -1,0 +1,56 @@
+{
+  "asset_id": "hair_013",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "おっとり姫カットロング / Gentle Hime-Cut Long",
+  "display_name_en": "Hime-Cut Long",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 2,
+    "part_x": null,
+    "bangs_style": "heavy_straight",
+    "side_style": "hime_cut",
+    "back_style": "long_straight",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "long",
+    "gentle",
+    "noble",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "stepped_side_locks",
+    "long_drape"
+  ],
+  "interference_tags": [
+    "back_drape_long",
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "hairpin",
+    "ribbon",
+    "circlet"
+  ],
+  "incompatible_with": [
+    "acc_004",
+    "acc_014",
+    "back_pack"
+  ],
+  "recommended_jobs": [
+    "cleric",
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "頬横の水平切り揃え毛束で正面64pxからでもストレートロングと即区別可能。",
+    "rejected_summary": "頬毛束幅2vox案は細すぎたため3vox幅の明瞭な段差に調整。"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_022",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "薬師・学者のロングガウン / Apothecary Scholar Gown",
+  "display_name_en": "Scholar Gown",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "folded_collar",
+    "torso_layer": "scholar_sash",
+    "sleeve": "long_cuff",
+    "belt": "leather_buckle",
+    "hem": "long_coat_open",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "scholar",
+    "cleric",
+    "merchant",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "diagonal_sash",
+    "open_gown"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "cleric",
+    "merchant",
+    "artisan"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "前開きガウン＋斜めサッシュで薬師・書記官・錬金術師系NPCへ広く展開可能。",
+    "rejected_summary": "ベルト無しの直筒案は単調だったため革ベルト＋小薬瓶アクセントを追加。"
+  }
+}

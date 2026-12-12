@@ -84,6 +84,27 @@ int main(int argc, char** argv) {
     check(reg.animations.clips.size() == 4, "Expected 4 clips in .vxanim");
     std::cout << "[PASS] 1. AssetRegistry loaded 24 parts, 16 bones, 4 clips\n";
 
+    // 1a. Exposed skin stays on its clean base tone while clothes retain AO ramps.
+    {
+        const auto skin_rule = std::find_if(reg.ramp_rules.begin(), reg.ramp_rules.end(),
+            [](const PaletteRampRule& rule) { return rule.category == "Skin"; });
+        const auto cloth_rule = std::find_if(reg.ramp_rules.begin(), reg.ramp_rules.end(),
+            [](const PaletteRampRule& rule) { return rule.category == "PrimaryCloth"; });
+        check(skin_rule != reg.ramp_rules.end() && skin_rule->flat && skin_rule->flat_palette_index == 18,
+              "Skin palette must load the flat base-tone policy");
+        check(cloth_rule != reg.ramp_rules.end() && !cloth_rule->flat,
+              "Clothing must continue to use its AO palette ramp");
+        const auto composed = CharacterComposer::compose_voxels(reg, {"hair_short", "upper_cuirass"});
+        std::set<uint8_t> skin_indices;
+        for (const auto& grid : composed.spaces) {
+            for (size_t i = 0; i < grid.mat.size(); ++i) {
+                if (grid.mat[i] == 1 && grid.fixed_pal[i] == 0) skin_indices.insert(grid.pal_out[i]);
+            }
+        }
+        check(skin_indices == std::set<uint8_t>{18}, "Skin AO/bias must not create patchy palette steps");
+        std::cout << "[PASS] 1a. Flat exposed skin and shaded clothing palette verified\n";
+    }
+
     // 1b. Binary corruption rejection
     {
         std::ifstream ifs(root + "/fixtures/bin/voxel_base3h_ref.vxskel", std::ios::binary);
@@ -141,8 +162,8 @@ int main(int argc, char** argv) {
 
     // 3. Python vs C++ Composition Equivalence (all 36 cases)
     {
-        JsonValue comp_gold = load_json_file(root + "/tests/golden_vectors/composition_golden.json");
-        JsonValue spatial_gold = load_json_file(root + "/tests/golden_vectors/composition_spatial_hashes.json");
+        JsonValue comp_gold = load_json_file(root + "/tests/golden_vectors/composition_golden_skin_flat.json");
+        JsonValue spatial_gold = load_json_file(root + "/tests/golden_vectors/composition_spatial_hashes_skin_flat.json");
         int exact_vox_cases = 0;
         int exact_pal_cases = 0;
         int exact_spatial_cases = 0;
@@ -215,6 +236,18 @@ int main(int argc, char** argv) {
                     check(std::fabs(nl - 1.0f) < 1e-4f, label + " non-unit normal");
                     check(std::memcmp(&v, &rv, sizeof(Vertex)) == 0,
                           label + " normalized vertex position/normal/palette/bone data changed across rebuilds");
+                }
+                for (size_t ii = 0; ii < m.indices.size(); ii += 3) {
+                    const Vertex& a = m.vertices[m.indices[ii + 0]];
+                    const Vertex& b = m.vertices[m.indices[ii + 1]];
+                    const Vertex& c = m.vertices[m.indices[ii + 2]];
+                    const float abx = b.px - a.px, aby = b.py - a.py, abz = b.pz - a.pz;
+                    const float acx = c.px - a.px, acy = c.py - a.py, acz = c.pz - a.pz;
+                    const float nx = aby * acz - abz * acy;
+                    const float ny = abz * acx - abx * acz;
+                    const float nz = abx * acy - aby * acx;
+                    const float facing = nx * a.nx + ny * a.ny + nz * a.nz;
+                    check(facing > 1e-12f, label + " triangle winding must agree with its outward normal");
                 }
                 for (int axis = 0; axis < 3; ++axis)
                     check(m.bbox_min[axis] == repeat.bbox_min[axis] && m.bbox_max[axis] == repeat.bbox_max[axis],
@@ -324,6 +357,11 @@ int main(int argc, char** argv) {
         auto pal_a = prt.build_palette({{"PrimaryCloth", "#224488"}});
         auto pal_b = prt.build_palette({{"PrimaryCloth", "#AA2222"}});
         check(pal_a[34].r != pal_b[34].r || pal_a[34].b != pal_b[34].b, "Palette color override must update PrimaryCloth ramp");
+        const auto same_rgb = [](const RGBA8& a, const RGBA8& b) {
+            return a.r == b.r && a.g == b.g && a.b == b.b;
+        };
+        check(same_rgb(pal_a[16], pal_a[18]) && same_rgb(pal_a[17], pal_a[18]) && same_rgb(pal_a[19], pal_a[18]),
+              "Skin palette texels must stay at a single base color");
         std::cout << "[PASS] 5. PaletteRuntime updates 256x1 colors independently of mesh/skeleton\n";
     }
 

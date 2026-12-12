@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_traveler",
+  "display_name": "M1 旅人 / Traveler",
+  "parts": {
+    "face": "face_004",
+    "hair": "hair_008",
+    "upper": "outfit_011",
+    "lower": "lower_trousers",
+    "feet": "feet_boots",
+    "headwear": "acc_004",
+    "back": "acc_009"
+  },
+  "colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#8E4432",
+    "Eye": "#2E9A68",
+    "PrimaryCloth": "#3B6E4C",
+    "SecondaryCloth": "#8B7D65",
+    "Accent": "#E0B848",
+    "Leather": "#6E4730",
+    "Metal": "#A89868"
+  }
+}

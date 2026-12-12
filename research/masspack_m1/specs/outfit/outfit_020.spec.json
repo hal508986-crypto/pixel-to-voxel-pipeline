@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_020",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "巡礼僧のシンプル法衣 / Pilgrim Monk Habit",
+  "display_name_en": "Monk Habit",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "cowl_neck",
+    "torso_layer": "plain_robe",
+    "sleeve": "long_cuff",
+    "belt": "rope_cord",
+    "hem": "long_robe_thigh",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "cleric",
+    "monk",
+    "simple",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "cowl_collar",
+    "rope_belt"
+  ],
+  "interference_tags": [
+    "motion_safe",
+    "thigh_overlay_keepout"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "cleric",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "カウル襟＋縄帯＋素朴な長丈法衣で旅の巡礼僧・修道士を色替え自在に表現。",
+    "rejected_summary": "装飾過多案は神殿僧侶服と重複したため縄帯のミニマル意匠に統一。"
+  }
+}

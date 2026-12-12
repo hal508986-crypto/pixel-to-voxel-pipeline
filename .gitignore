@@ -23,6 +23,10 @@ assets/
 outputs/
 experiments/
 reports/
+!research/masspack_m1/reports/
+!research/masspack_m1/reports/**
+research/masspack_m1/reports/m1_1_motion_audit/glb/
+research/masspack_m1/reports/m1_1_motion_audit/per_case/
 
 # Private project-specific generator scripts (kept locally, excluded from public repo)
 scripts/generate_tactics_terrain.py
@@ -37,6 +41,8 @@ scripts/export_tactics_demo_maps.py
 *.jpg
 *.jpeg
 *.mp4
+!docs/research/masspack-m1/screenshots/
+!docs/research/masspack-m1/screenshots/*.png
 
 # Local distribution bundles & packaged viewer outputs (built by viewer/build_model_viewer.ps1 etc.)
 viewer/dist/

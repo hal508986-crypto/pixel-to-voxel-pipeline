@@ -1,0 +1,53 @@
+{
+  "asset_id": "hair_006",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "前下がりボブ / Angled Chin Bob",
+  "display_name_en": "Angled Bob",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": 43,
+    "bangs_style": "side_sweep_L",
+    "side_style": "bob_angle",
+    "back_style": "crop_nape",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "bob",
+    "smart",
+    "adult",
+    "unisex",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "angled_front",
+    "clean_nape"
+  ],
+  "interference_tags": [
+    "hat_friendly",
+    "hood_friendly"
+  ],
+  "compatible_with": [
+    "all_hat",
+    "all_hood"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "cleric",
+    "traveler",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "横ビューで前下がりの斜めラインが際立ち、知的・大人系NPCに好適。",
+    "rejected_summary": "前側をz=70まで伸ばした案は襟と干渉したためz=74止めへ修正。"
+  }
+}

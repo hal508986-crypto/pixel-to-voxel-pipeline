@@ -1,0 +1,61 @@
+{
+  "asset_id": "acc_004",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "旅人の布フード / Traveler Cloth Hood",
+  "display_name_en": "Traveler Hood",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "hood"
+  },
+  "style_tags": [
+    "hood",
+    "traveler",
+    "cleric",
+    "silhouette_strong"
+  ],
+  "silhouette_tags": [
+    "hooded_cowl",
+    "pointed_back"
+  ],
+  "interference_tags": [
+    "hood_full_cover"
+  ],
+  "compatible_with": [
+    "short_hair",
+    "bob_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [
+    "hair_002",
+    "hair_011",
+    "hair_012",
+    "hair_013",
+    "hair_014",
+    "hair_015",
+    "hair_016",
+    "hair_017",
+    "hair_018",
+    "hair_019",
+    "hair_020",
+    "hair_021",
+    "hair_022",
+    "hair_023",
+    "hair_wavy_short"
+  ],
+  "recommended_jobs": [
+    "traveler",
+    "cleric",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "顔を覆いすぎず後頭部に三角フード輪郭を作ることで旅人・巡礼僧の空気感を即確立。",
+    "rejected_summary": "長髪・束ね髪との貫通を完全に防ぐため対象髪型を非互換リストへ登録。"
+  }
+}

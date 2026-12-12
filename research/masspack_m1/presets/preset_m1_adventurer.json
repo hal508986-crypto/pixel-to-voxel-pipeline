@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_adventurer",
+  "display_name": "M1 見習い冒険者 / Adventurer",
+  "parts": {
+    "face": "face_003",
+    "hair": "hair_014",
+    "upper": "outfit_017",
+    "lower": "lower_shorts",
+    "feet": "feet_boots",
+    "headwear": null,
+    "back": "acc_011"
+  },
+  "colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#E2B858",
+    "Eye": "#2E78C8",
+    "PrimaryCloth": "#3A6EA5",
+    "SecondaryCloth": "#4A5262",
+    "Accent": "#D8A638",
+    "Leather": "#6E4730",
+    "Metal": "#9BA6B8"
+  }
+}

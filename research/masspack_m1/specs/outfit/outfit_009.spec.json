@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_009",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "ギルド商人のロングコート / Guild Merchant Coat",
+  "display_name_en": "Merchant Coat",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "wide_lapel",
+    "torso_layer": "double_breasted",
+    "sleeve": "long_accent_cuff",
+    "belt": "gold_buckle",
+    "hem": "long_coat_open",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "merchant",
+    "noble",
+    "coat",
+    "adult"
+  ],
+  "silhouette_tags": [
+    "wide_lapel",
+    "open_long_coat"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "大襟＋ダブルボタン＋前開きロング裾で裕福な大商人・町長・ギルド幹部に展開可能。",
+    "rejected_summary": "前を完全に閉じたロングコートはローブと被ったため中央開きで下ズボンを見せた。"
+  }
+}
