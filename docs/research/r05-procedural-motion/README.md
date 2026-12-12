@@ -1,6 +1,6 @@
 # R05 — プロシージャル二次動作・種族別モーション生成と正式素体のブラッシュアップ
 
-- 状態: 研究成果の引継ぎ・実装計画（未実装）
+- 状態: S00〜S03（独立基盤）実装済み。S04/S05 はモンスター素体の main 統合待ち（Draft 維持）。実装の詳細と実測は [S00-audit.md](S00-audit.md) / [implementation-report.md](implementation-report.md)
 - 研究日: 2026-12-12
 - 研究基準コミット: `6aecfcbd43cee0aaa90e8e72d576753023acba22`
 - 実装ブランチ: `research/r05-procedural-motion`
