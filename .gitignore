@@ -43,3 +43,6 @@ viewer/dist/
 dist/
 *.zip
 *.7z
+
+# Voxel IR C++ バックエンドのビルド成果物
+voxel_ir/_build/

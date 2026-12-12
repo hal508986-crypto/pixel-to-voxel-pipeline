@@ -50,3 +50,11 @@ def test_build_glb_flag_runs_quality_gate(tmp_path):
     assert r.returncode == 0, r.stderr
     s = json.loads((tmp_path / "sample_tower.summary.json").read_text(encoding="utf-8"))
     assert s["quality"]["khronos_errors"] == 0 and Path(s["glb"]).exists()
+
+
+def test_build_auto_reports_backend_and_matches_numpy(tmp_path):
+    a = _run("build", str(SAMPLE), "--out-dir", str(tmp_path / "a"), "--backend", "auto")
+    n = _run("build", str(SAMPLE), "--out-dir", str(tmp_path / "n"), "--backend", "numpy")
+    assert a.returncode == 0 and n.returncode == 0, a.stderr + n.stderr
+    sa, sn = json.loads(a.stdout), json.loads(n.stdout)
+    assert sa["backend"] in ("cpp", "numpy") and sa["sha256"] == sn["sha256"]

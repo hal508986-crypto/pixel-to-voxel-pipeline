@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .backend_numpy import compile_ir_numpy, occupancy_sha256, validate_ir
+from .api import compile_ir
+from .backend_numpy import occupancy_sha256, validate_ir
 
 
 def _load(path: str) -> Dict[str, Any]:
@@ -71,13 +72,12 @@ def cmd_build(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    if args.backend != "numpy":
-        raise SystemExit(f"backend {args.backend!r} は未実装です（S03 で追加）")
-    c = compile_ir_numpy(doc, overrides)
+    c, info = compile_ir(doc, overrides, backend=args.backend)
     ms = (time.perf_counter() - t0) * 1000.0
     summary = {
         "asset_id": c.asset_id,
-        "backend": "numpy",
+        "backend": info["backend"],
+        "fallback_reason": info.get("fallback_reason"),
         "params": c.params,
         "voxels": int(c.occ.sum()),
         "grid_shape": list(c.occ.shape),
@@ -106,7 +106,8 @@ def main(argv: List[str] | None = None) -> int:
     p = sub.add_parser("build")
     p.add_argument("ir")
     p.add_argument("--param", action="append")
-    p.add_argument("--backend", default="numpy")
+    p.add_argument("--backend", default="auto", choices=["auto", "numpy", "cpp"],
+                   help="auto: C++ を試し、非対応/未整備なら NumPy へ明示フォールバック")
     p.add_argument("--out-dir", required=True)
     p.add_argument("--glb", action="store_true", help="既存パイプライン経由で静的 GLB/VOX も出力（Froxel 必須）")
     p.set_defaults(fn=cmd_build)

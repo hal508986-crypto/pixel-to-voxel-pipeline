@@ -605,11 +605,33 @@ def occupancy_sha256(c: "CompiledVoxels") -> str:
     return h.hexdigest()
 
 
-def compile_ir_numpy(
+@dataclass
+class Prepared:
+    """バックエンド共通の前処理結果（パラメータ・アンカー・パレット/ボーン採番・格子）。"""
+    doc: Dict[str, Any]
+    params: Dict[str, Any]
+    anchors: Dict[str, List[float]]
+    palette_names: List[str]
+    palette_rgb: List[Tuple[int, int, int]]
+    palette_emissive: List[bool]
+    pal_map: Dict[str, int]
+    excluded_detail_pals: set
+    bone_names: List[str]
+    bone_map: Dict[str, int]
+    bone_mirror_map: Dict[str, str]
+    default_bone: str
+    density_tier: int
+    grounding: str
+    shape: Tuple[int, int, int]
+    origin_vox: np.ndarray
+    seed: int
+
+
+def prepare(
     doc: Dict[str, Any],
     param_overrides: Optional[Mapping[str, Any]] = None,
     validate: bool = True,
-) -> CompiledVoxels:
+) -> Prepared:
     if validate:
         validate_ir(doc)
     _check_limits(doc)
@@ -617,18 +639,17 @@ def compile_ir_numpy(
     params = resolve_params(doc.get("params"), param_overrides)
     anchors = resolve_anchors(doc.get("anchors"), params)
 
-    # Check constraints
     for c in doc.get("constraints", []):
         ok = bool(eval_expr(c["expr"], params, anchors))
         if not ok and c.get("severity", "error") == "error":
             raise ValueError(f"Constraint failed: {c['id']} ({c['expr']})")
 
-    # Build palette maps (1-indexed; 0 = empty)
+    # パレット（1 始まり、0 = 空）
     palette_names: List[str] = []
     palette_rgb: List[Tuple[int, int, int]] = []
     palette_emissive: List[bool] = []
     pal_map: Dict[str, int] = {}
-    excluded_detail_pals: set[int] = set()
+    excluded_detail_pals: set = set()
     for name, entry in doc["palette"].items():
         idx = len(palette_names) + 1
         pal_map[name] = idx
@@ -639,7 +660,7 @@ def compile_ir_numpy(
         if "detail_1vox" in tags or "emissive" in tags:
             excluded_detail_pals.add(idx)
 
-    # Build bone maps (1-indexed; 0 = empty)
+    # ボーン（1 始まり、0 = 空）。登録順は全バックエンドで共通でなければならない
     rig = doc.get("rig", {})
     default_bone = rig.get("default_bone", "Root")
     bone_names: List[str] = []
@@ -665,67 +686,86 @@ def compile_ir_numpy(
             _scan_bones(nd.get("children", []))
 
     _scan_bones(doc["nodes"])
+    if len(bone_names) > 255 or len(palette_names) > 255:
+        raise ValueError("palette/bone count must be <= 255")
 
-    # Determine grid shape & world voxel origin
     space = doc["space"]
-    density_tier = int(space["density_tier"])
     grounding = space["grounding"]
-    if "grid_shape" in space:
-        gx, gy, gz = [int(v) for v in space["grid_shape"]]
-    else:
-        gx, gy, gz = 64, 96, 64
-
+    gx, gy, gz = [int(v) for v in space.get("grid_shape", [64, 96, 64])]
     origin_vox = np.array([-gx * 0.5, 0.0 if grounding == "y0" else -gy * 0.5, -gz * 0.5], dtype=np.float32)
+    return Prepared(
+        doc=doc, params=params, anchors=anchors,
+        palette_names=palette_names, palette_rgb=palette_rgb, palette_emissive=palette_emissive,
+        pal_map=pal_map, excluded_detail_pals=excluded_detail_pals,
+        bone_names=bone_names, bone_map=bone_map, bone_mirror_map=rig.get("bone_mirror_map", {}),
+        default_bone=default_bone, density_tier=int(space["density_tier"]), grounding=grounding,
+        shape=(gx, gy, gz), origin_vox=origin_vox, seed=int(doc.get("seed", 0)),
+    )
 
-    xs = origin_vox[0] + np.arange(gx, dtype=np.float32) + 0.5
-    ys = origin_vox[1] + np.arange(gy, dtype=np.float32) + 0.5
-    zs = origin_vox[2] + np.arange(gz, dtype=np.float32) + 0.5
+
+def run_custom_op(prep: Prepared, nd: Dict[str, Any], occ: np.ndarray, pal_id: np.ndarray, bone_id: np.ndarray) -> None:
+    """登録済み custom_op を 1 つ実行する（未登録は KeyError。任意ロードはしない）。"""
+    op_id = nd["op_id"]
+    if op_id not in CUSTOM_OP_REGISTRY:
+        raise KeyError(f"Unregistered custom_op: '{op_id}'")
+    node_seed = fnv1a_32(f"{prep.seed}:{nd['id']}")
+    ctx = CustomOpContext(
+        density_tier=prep.density_tier, seed=node_seed, rng=SplitMix32(node_seed),
+        params=prep.params, anchors=prep.anchors, palette_to_idx=prep.pal_map,
+        bone_to_idx=prep.bone_map, origin_vox=prep.origin_vox,
+    )
+    eval_args: Dict[str, Any] = {}
+    for k, v in nd.get("args", {}).items():
+        if isinstance(v, str) and v not in prep.pal_map and v not in prep.bone_map:
+            if v.isidentifier() and v not in prep.params and v != "pi":
+                eval_args[k] = v  # 素の識別子はリテラル文字列として扱う
+            else:
+                eval_args[k] = eval_expr(v, prep.params, prep.anchors)  # 式エラーは握りつぶさない
+        else:
+            eval_args[k] = v
+    CUSTOM_OP_REGISTRY[op_id](ctx, occ, pal_id, bone_id, eval_args)
+
+
+def finalize(prep: Prepared, occ: np.ndarray, pal_id: np.ndarray, bone_id: np.ndarray) -> CompiledVoxels:
+    """モルフォロジー後処理とソケット解決（全バックエンド共通）。"""
+    doc = prep.doc
+    occ, pal_id, bone_id = _apply_morphology(
+        occ, pal_id, bone_id, doc.get("morphology", []), prep.excluded_detail_pals)
+    sockets = {k: eval_vec3(v, prep.params, prep.anchors) for k, v in doc.get("rig", {}).get("sockets", {}).items()}
+    return CompiledVoxels(
+        occ=occ, pal_id=pal_id, bone_id=bone_id,
+        palette_names=prep.palette_names, palette_rgb=prep.palette_rgb, palette_emissive=prep.palette_emissive,
+        bone_names=prep.bone_names, origin_vox=prep.origin_vox, density_tier=prep.density_tier,
+        grounding=prep.grounding, anchors=prep.anchors, sockets=sockets, params=prep.params,
+        asset_id=doc["asset_id"],
+    )
+
+
+def compile_ir_numpy(
+    doc: Dict[str, Any],
+    param_overrides: Optional[Mapping[str, Any]] = None,
+    validate: bool = True,
+) -> CompiledVoxels:
+    prep = prepare(doc, param_overrides, validate)
+    gx, gy, gz = prep.shape
+    o = prep.origin_vox
+    xs = o[0] + np.arange(gx, dtype=np.float32) + 0.5
+    ys = o[1] + np.arange(gy, dtype=np.float32) + 0.5
+    zs = o[2] + np.arange(gz, dtype=np.float32) + 0.5
     px, py, pz = np.meshgrid(xs, ys, zs, indexing="ij")
 
     occ = np.zeros((gx, gy, gz), dtype=bool)
     pal_id = np.zeros((gx, gy, gz), dtype=np.uint8)
     bone_id = np.zeros((gx, gy, gz), dtype=np.uint8)
-    global_seed = int(doc.get("seed", 0))
-    bone_mirror_map = rig.get("bone_mirror_map", {})
 
-    # Evaluate top-level nodes in painter's order
-    top_nodes = sorted(doc["nodes"], key=lambda n: n.get("order", 0))
-    first_pal = 1
-    first_bone = bone_map[default_bone]
-
-    for nd in top_nodes:
+    # トップレベルノードは order 昇順の「上書き（painter）」順で評価する
+    for nd in sorted(prep.doc["nodes"], key=lambda n: n.get("order", 0)):
         if nd["kind"] == "custom_op":
-            op_id = nd["op_id"]
-            if op_id not in CUSTOM_OP_REGISTRY:
-                raise KeyError(f"Unregistered custom_op: '{op_id}'")
-            node_seed = fnv1a_32(f"{global_seed}:{nd['id']}")
-            ctx = CustomOpContext(
-                density_tier=density_tier,
-                seed=node_seed,
-                rng=SplitMix32(node_seed),
-                params=params,
-                anchors=anchors,
-                palette_to_idx=pal_map,
-                bone_to_idx=bone_map,
-                origin_vox=origin_vox,
-            )
-            # Evaluate any expr strings in args
-            raw_args = nd.get("args", {})
-            eval_args: Dict[str, Any] = {}
-            for k, v in raw_args.items():
-                if isinstance(v, str) and v not in pal_map and v not in bone_map:
-                    if v.isidentifier() and v not in params and v != "pi":
-                        eval_args[k] = v  # 素の識別子はリテラル文字列として扱う
-                    else:
-                        eval_args[k] = eval_expr(v, params, anchors)  # 式エラーは握りつぶさない
-                else:
-                    eval_args[k] = v
-            CUSTOM_OP_REGISTRY[op_id](ctx, occ, pal_id, bone_id, eval_args)
+            run_custom_op(prep, nd, occ, pal_id, bone_id)
             continue
-
         d, npal, nbone = _evaluate_node_sdf(
-            nd, px, py, pz, params, anchors, pal_map, bone_map,
-            bone_mirror_map, first_pal, first_bone, global_seed,
+            nd, px, py, pz, prep.params, prep.anchors, prep.pal_map, prep.bone_map,
+            prep.bone_mirror_map, 1, prep.bone_map[prep.default_bone], prep.seed,
         )
         inside = d <= 0.0
         if nd.get("paint_only", False):
@@ -735,30 +775,4 @@ def compile_ir_numpy(
             occ[inside] = True
             pal_id[inside] = npal[inside]
             bone_id[inside] = nbone[inside]
-
-    # Apply morphology post-processing
-    occ, pal_id, bone_id = _apply_morphology(
-        occ, pal_id, bone_id, doc.get("morphology", []), excluded_detail_pals
-    )
-
-    # Resolve sockets
-    sockets: Dict[str, List[float]] = {}
-    for sname, svec in rig.get("sockets", {}).items():
-        sockets[sname] = eval_vec3(svec, params, anchors)
-
-    return CompiledVoxels(
-        occ=occ,
-        pal_id=pal_id,
-        bone_id=bone_id,
-        palette_names=palette_names,
-        palette_rgb=palette_rgb,
-        palette_emissive=palette_emissive,
-        bone_names=bone_names,
-        origin_vox=origin_vox,
-        density_tier=density_tier,
-        grounding=grounding,
-        anchors=anchors,
-        sockets=sockets,
-        params=params,
-        asset_id=doc["asset_id"],
-    )
+    return finalize(prep, occ, pal_id, bone_id)
