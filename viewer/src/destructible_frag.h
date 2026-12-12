@@ -5,7 +5,9 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <numeric>
+#include <tuple>
 #include <vector>
 
 #include "destructible_core.h"

@@ -1,5 +1,5 @@
 # R13 コア/メッシャ/物理の単体テスト exe をビルドして実行する（raylib 非依存）。
-param([string]$OutDir = "", [string[]]$Tests = @("destructible_core_test", "destructible_mesh_test", "destructible_frag_test"), [string]$BenchVgrid = "", [switch]$NoRun)
+param([string]$OutDir = "", [string[]]$Tests = @("destructible_core_test", "destructible_mesh_test", "destructible_frag_test", "destructible_phys_test"), [string]$BenchVgrid = "", [switch]$NoRun)
 $ErrorActionPreference = "Stop"
 $viewerDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = Split-Path -Parent $viewerDir
