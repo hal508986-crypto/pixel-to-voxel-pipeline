@@ -37,7 +37,17 @@
     ]
    ],
    "hash": "369f33dccd2dbaa4",
-   "occupied": 5618
+   "occupied": 5618,
+   "fragments": {
+    "bodies": [
+     [
+      8,
+      1
+     ]
+    ],
+    "particles": 0,
+    "mass_kg": 4.513889
+   }
   },
   {
    "kind": 1,
@@ -67,7 +77,12 @@
     ]
    ],
    "hash": "444f686080731209",
-   "occupied": 5519
+   "occupied": 5519,
+   "fragments": {
+    "bodies": [],
+    "particles": 0,
+    "mass_kg": 0
+   }
   },
   {
    "kind": 0,
@@ -107,7 +122,12 @@
     ]
    ],
    "hash": "1ee1389fabf14f9d",
-   "occupied": 5465
+   "occupied": 5465,
+   "fragments": {
+    "bodies": [],
+    "particles": 0,
+    "mass_kg": 0
+   }
   },
   {
    "kind": 0,
@@ -126,7 +146,12 @@
    "detached_sizes": [],
    "dirty_chunks": [],
    "hash": "1ee1389fabf14f9d",
-   "occupied": 5465
+   "occupied": 5465,
+   "fragments": {
+    "bodies": [],
+    "particles": 0,
+    "mass_kg": 0
+   }
   },
   {
    "kind": 1,
@@ -153,7 +178,17 @@
     ]
    ],
    "hash": "113bb4a560ad85c4",
-   "occupied": 5318
+   "occupied": 5318,
+   "fragments": {
+    "bodies": [
+     [
+      12,
+      1
+     ]
+    ],
+    "particles": 0,
+    "mass_kg": 2.083333
+   }
   },
   {
    "kind": 0,
@@ -183,7 +218,12 @@
     ]
    ],
    "hash": "ceb7a3a4048ec34a",
-   "occupied": 5191
+   "occupied": 5191,
+   "fragments": {
+    "bodies": [],
+    "particles": 0,
+    "mass_kg": 0
+   }
   },
   {
    "kind": 1,
@@ -266,7 +306,21 @@
     ]
    ],
    "hash": "7d9e6b813aaf7bc4",
-   "occupied": 4051
+   "occupied": 4051,
+   "fragments": {
+    "bodies": [
+     [
+      176,
+      1
+     ],
+     [
+      813,
+      3
+     ]
+    ],
+    "particles": 0,
+    "mass_kg": 143.793403
+   }
   }
  ],
  "after_undo_hash": "33a0be1262a532fc",
@@ -359,5 +413,67 @@
  "faces_final": {
   "count": 3540,
   "hash": "4993aca3e90b70f5"
+ },
+ "fragment_cases": {
+  "slab": {
+   "bodies": [
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ],
+    [
+     300,
+     1
+    ]
+   ],
+   "particles": 0,
+   "mass_kg": 416.666667
+  },
+  "blocks_cap4": {
+   "bodies": [
+    [
+     64,
+     1
+    ],
+    [
+     64,
+     1
+    ],
+    [
+     64,
+     1
+    ],
+    [
+     64,
+     1
+    ]
+   ],
+   "particles": 384,
+   "mass_kg": 11.111111
+  }
  }
 }

@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.r13_destructible.fragments import FragmentConfig, build_fragments  # noqa: E402
 from scripts.r13_destructible.faces import occupancy_face_set  # noqa: E402
 from scripts.r13_destructible.damage import DamageEvent, q4  # noqa: E402
 from scripts.r13_destructible.materials import material_ids_by_name  # noqa: E402
@@ -50,6 +51,19 @@ def face_hash(faces):
     return f"{h:016x}"
 
 
+def fragment_summary(rec, dims):
+    f = build_fragments(rec.detached, rec.detached_payload, dims, 24, FragmentConfig())
+    bodies = sorted([[len(b.voxel_idx), len(b.boxes)] for b in f.bodies])
+    mass = round(sum(b.mass_kg for b in f.bodies), 6)
+    return {"bodies": bodies, "particles": int(f.particle_voxel_count), "mass_kg": mass}
+
+
+def fragment_summary_raw(comps, pays, dims, cfg):
+    f = build_fragments(comps, pays, dims, 24, cfg)
+    return {"bodies": sorted([[len(b.voxel_idx), len(b.boxes)] for b in f.bodies]), "particles": int(f.particle_voxel_count),
+            "mass_kg": round(sum(b.mass_kg for b in f.bodies), 6)}
+
+
 def main():
     vis, mat, fl = synthetic()
     vol = MutableVolume(vis, mat, fl)
@@ -79,9 +93,21 @@ def main():
             "power": int(e.power),
             "removed": int(rec.removed_by_damage.size), "detached_sizes": sizes,
             "dirty_chunks": dirty, "hash": vol.state_hash(), "occupied": vol.occupied_count(),
+            "fragments": fragment_summary(rec, vol.dims),
         })
     f1 = occupancy_face_set(vol.visual, PALETTE)
     gold["faces_final"] = {"count": len(f1), "hash": face_hash(f1)}
+    # 大きな屋根相当(40x20x3=2400vox)と、上限超過の多数の小塊を分割規則の照合ケースにする
+    dims = (40, 20, 4)
+    slab = np.array([x + 40 * (y + 20 * z) for z in range(3) for y in range(20) for x in range(40)], np.int64)
+    pay = (np.ones(slab.size, np.uint8), np.full(slab.size, M["masonry_stone"], np.uint8))
+    cases = {"slab": fragment_summary_raw([slab], [pay], dims, FragmentConfig(max_cluster_voxels=512))}
+    blocks, pays = [], []
+    for k in range(10):
+        idx = np.array([(k * 6 + x) + 60 * (y + 6 * z) for z in range(4) for y in range(4) for x in range(4)], np.int64)
+        blocks.append(idx); pays.append((np.ones(idx.size, np.uint8), np.full(idx.size, M["wood_plank"], np.uint8)))
+    cases["blocks_cap4"] = fragment_summary_raw(blocks, pays, (60, 6, 6), FragmentConfig(max_bodies=4))
+    gold["fragment_cases"] = cases
     while vol.undo():
         pass
     gold["after_undo_hash"] = vol.state_hash()

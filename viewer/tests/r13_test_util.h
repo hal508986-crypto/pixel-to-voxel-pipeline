@@ -28,7 +28,7 @@ static std::vector<long long> IntsAfter(const std::string& s, size_t& pos, const
     pos = b;
     return v;
 }
-static std::string StrAfter(const std::string& s, size_t& pos, const char* key) {
+[[maybe_unused]] static std::string StrAfter(const std::string& s, size_t& pos, const char* key) {
     size_t k = s.find(key, pos); size_t a = s.find('"', s.find(':', k)); size_t b = s.find('"', a + 1);
     pos = b; return s.substr(a + 1, b - a - 1);
 }
@@ -36,4 +36,8 @@ static long long NumAfter(const std::string& s, size_t& pos, const char* key) {
     size_t k = s.find(key, pos); size_t a = s.find(':', k) + 1; char* e; long long v = std::strtoll(s.c_str() + a, &e, 10);
     pos = size_t(e - s.c_str()); return v;
 }
-static std::string Hex(uint64_t h) { char b[32]; std::snprintf(b, sizeof b, "%016llx", (unsigned long long)h); return b; }
+[[maybe_unused]] static std::string Hex(uint64_t h) { char b[32]; std::snprintf(b, sizeof b, "%016llx", (unsigned long long)h); return b; }
+static double DblAfter(const std::string& s, size_t& pos, const char* key) {
+    size_t k = s.find(key, pos); size_t a = s.find(':', k) + 1; char* e; double v = std::strtod(s.c_str() + a, &e);
+    pos = size_t(e - s.c_str()); return v;
+}
