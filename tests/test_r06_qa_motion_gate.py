@@ -1,0 +1,80 @@
+"""R06-S02: L3 静止バイアス（shadow）と統合ゲート。Idle・非校正種族・未実施層の扱いを固定する。"""
+import pytest
+
+from scripts.r06_qa import l3_motion as m
+from scripts.r06_qa.profiles import load_profile
+
+BANDS = load_profile("humanoid_3h")["motion_band_table"]
+STILL = {"mi_omega_rad_s": 0.05, "mi_disp_h_s": 0.01}
+LIVELY = {"mi_omega_rad_s": 3.0, "mi_disp_h_s": 0.8}
+
+
+def test_classify_clip():
+    assert [m.classify_clip(n) for n in ("Idle", "Walk", "Dash", "Sword_Slash_01", "Foo")] == ["idle", "walk", "dash", "attack", "other"]
+
+
+def test_near_static_dash_is_shadow_finding():
+    fs = m.band_findings("Dash", STILL, BANDS)
+    assert [f.code for f in fs] == ["L3_STATIC_BIAS"] and fs[0].tier == "shadow"
+
+
+def test_lively_dash_not_flagged():
+    assert m.band_findings("Dash", LIVELY, BANDS) == []
+
+
+def test_idle_never_flagged_even_if_still():
+    assert m.band_findings("Idle", {"mi_omega_rad_s": 0.0, "mi_disp_h_s": 0.0}, BANDS) == []
+
+
+def test_non_humanoid_profiles_have_no_motion_band():
+    for name in ("monster_grounded", "monster_floating", "weapon_prop", "environment_prop"):
+        assert load_profile(name)["motion_band_table"] is None
+
+
+def test_all_profiles_start_with_no_promoted_codes():
+    import json
+    from scripts.r06_qa.profiles import load_profiles_doc
+    for n, p in load_profiles_doc()["profiles"].items():
+        assert p["promoted_codes"] == [], n
+        assert p["required_layers"] == ["L0"], n
+
+
+def test_unknown_profile_raises():
+    with pytest.raises(KeyError):
+        load_profile("nope")
+
+
+@pytest.fixture(scope="module")
+def ref_glb(tmp_path_factory):
+    from scripts import build_voxel_base3h_ref as ref
+    out = tmp_path_factory.mktemp("ref")
+    ref.build_all(out)
+    return out / "voxel_base3h_ref.glb"
+
+
+def test_ref_without_khronos_is_unknown_not_pass(ref_glb):
+    from scripts.r06_qa.gate import evaluate_asset
+    r = evaluate_asset(ref_glb, "humanoid_3h", run_khronos=False)
+    assert r["overall_pass"] is None and "L0" in r["missing_required_layers"]
+    assert r["hard_failures"] == []
+
+
+def test_ref_with_fake_clean_inspector_passes_and_keeps_idle_clean(ref_glb):
+    from scripts.r06_qa.gate import evaluate_asset
+    clean = {"khronos_errors": 0, "khronos_warnings": 0, "normals_valid": True, "normal_max_len_err": 0.0, "rig_compatible": True,
+             "cross_bone_merged_triangles": 0, "non_rigid_vertices": 0, "triangles": 1, "vertices": 1, "glb_bytes": 1,
+             "draw_calls": 1, "animations": []}
+    r = evaluate_asset(ref_glb, "humanoid_3h", inspector=lambda p: clean)
+    assert r["overall_pass"] is True
+    assert r["shadow_findings"] == []          # 正式素体は新規指標でも誤検出しない
+    assert r["layers"]["L1"]["metrics"]["mixel"]["mixel_ratio"] == 0.0
+    assert r["layers"]["L3"]["metrics"]["clips"]["Idle"]["category"] == "idle"
+    assert {s["layer"] for s in r["skipped"]} == {"L2", "L4"}
+
+
+def test_khronos_failure_is_hard(ref_glb):
+    from scripts.r06_qa.gate import evaluate_asset
+    bad = {"khronos_errors": 1, "khronos_warnings": 0, "normals_valid": True, "normal_max_len_err": 0.0, "rig_compatible": False,
+           "triangles": 1, "vertices": 1, "glb_bytes": 1, "draw_calls": 1, "animations": []}
+    r = evaluate_asset(ref_glb, "humanoid_3h", inspector=lambda p: bad)
+    assert r["overall_pass"] is False and r["hard_failures"][0]["code"] == "L0_KHRONOS"
