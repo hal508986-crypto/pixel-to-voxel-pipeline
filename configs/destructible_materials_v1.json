@@ -1,0 +1,16 @@
+{
+  "schema_version": "r13.materials.v1",
+  "note": "ゲーム用ヒューリスティック値であり実構造力学ではない。長さ単位は 1 voxel(24 vox/tile = 1.0 m)。",
+  "materials": [
+    {"id": 1, "name": "soil", "density": 1400, "durability": 25, "brittleness": 0.85, "max_cantilever": 2, "min_support_cross_section": 2, "fragmentation": "granular", "particle": "dust_earth", "destructible": true},
+    {"id": 2, "name": "masonry_stone", "density": 2400, "durability": 80, "brittleness": 0.7, "max_cantilever": 4, "min_support_cross_section": 2, "fragmentation": "blocky", "particle": "stone_dust", "destructible": true},
+    {"id": 3, "name": "bedrock", "density": 2750, "durability": 1000000, "brittleness": 0.0, "max_cantilever": 255, "min_support_cross_section": 1, "fragmentation": "none", "particle": "none", "destructible": false},
+    {"id": 4, "name": "wood_plank", "density": 600, "durability": 30, "brittleness": 0.5, "max_cantilever": 8, "min_support_cross_section": 1, "fragmentation": "splinter", "particle": "wood_chips", "destructible": true},
+    {"id": 5, "name": "timber_frame", "density": 700, "durability": 55, "brittleness": 0.3, "max_cantilever": 12, "min_support_cross_section": 1, "fragmentation": "splinter", "particle": "wood_chips", "destructible": true},
+    {"id": 6, "name": "plaster", "density": 1600, "durability": 20, "brittleness": 0.9, "max_cantilever": 2, "min_support_cross_section": 2, "fragmentation": "blocky", "particle": "plaster_dust", "destructible": true},
+    {"id": 7, "name": "roof_tile", "density": 1900, "durability": 15, "brittleness": 0.95, "max_cantilever": 3, "min_support_cross_section": 1, "fragmentation": "shard", "particle": "tile_chips", "destructible": true},
+    {"id": 8, "name": "glass", "density": 2500, "durability": 5, "brittleness": 1.0, "max_cantilever": 1, "min_support_cross_section": 1, "fragmentation": "shard", "particle": "glass_shards", "destructible": true},
+    {"id": 9, "name": "iron", "density": 7800, "durability": 200, "brittleness": 0.1, "max_cantilever": 24, "min_support_cross_section": 1, "fragmentation": "chunk", "particle": "sparks", "destructible": true},
+    {"id": 10, "name": "cloth", "density": 300, "durability": 6, "brittleness": 0.2, "max_cantilever": 6, "min_support_cross_section": 1, "fragmentation": "none", "particle": "fibers", "destructible": true}
+  ]
+}
