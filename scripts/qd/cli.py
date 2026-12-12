@@ -1,0 +1,46 @@
+"""探索 CLI。例: python -m scripts.qd.cli compare --category sword1h --budget 300 --seeds 42,137,2026 --out outputs/qd/sword1h"""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import sys
+from pathlib import Path
+
+from .algorithms import ALGORITHMS
+from .compare import run_comparison, save_comparison, summarize
+from .registry import CATEGORIES, build
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="qd", description="R11 Quality-Diversity 探索")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("compare", help="方式間の公平比較（同一生成器・予算・seed列・Archive）")
+    c.add_argument("--category", required=True, choices=sorted(CATEGORIES))
+    c.add_argument("--algorithms", default=",".join(ALGORITHMS))
+    c.add_argument("--budget", type=int, default=300)
+    c.add_argument("--seeds", default="42,137,2026,7,99")
+    c.add_argument("--grid", default="10x10")
+    c.add_argument("--batch-size", type=int, default=15)
+    c.add_argument("--floor", type=float, default=0.20)
+    c.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+
+    gen, ext, ev = build(a.category)
+    seeds = [int(s) for s in a.seeds.split(",")]
+    dims = tuple(int(x) for x in a.grid.split("x"))
+    algos = [s for s in a.algorithms.split(",") if s]
+    results = run_comparison(gen, ext, ev, algos, seeds, a.budget, dims, a.batch_size, a.floor)
+    meta = {"category": a.category, "budget": a.budget, "seeds": seeds, "grid": list(dims), "floor": a.floor,
+            "bd": list(ext().bd_names()), "bd_bounds": ext().bd_bounds(), "python": sys.version.split()[0],
+            "platform": platform.platform()}
+    save_comparison(results, Path(a.out), meta)
+    for algo, row in summarize(results).items():
+        print(f"{algo:12s} coverage={row['coverage']['mean']:.3f}±{row['coverage']['std']:.3f} "
+              f"qd={row['qd_score']['mean']:.2f} meanfit={row['mean_elite_fitness']['mean']:.3f} "
+              f"sil={row['elite_mean_silhouette_distance']['mean']:.3f} ms/eval={row['ms_per_eval']['mean']:.1f}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

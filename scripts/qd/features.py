@@ -31,12 +31,17 @@ DEFAULT_BD_BOUNDS: Dict[str, Tuple[float, float]] = {
     "curvature_camber": (0.0, 0.5),
     "com_z_norm": (0.0, 1.0),
     "voxel_log10": (1.0, 5.5),
+    "com_long_norm": (0.0, 1.0),
+    "bbox_long": (10.0, 120.0),
+    "bbox_w": (1.0, 64.0),
+    "bbox_d": (1.0, 120.0),
+    "bbox_h": (1.0, 120.0),
 }
 
 _ZERO_KEYS = (
     "voxel_count bbox_w bbox_d bbox_h robust_w robust_d robust_h aspect_hw robust_aspect_hw aspect_wd occupancy "
     "front_sil_ratio side_sil_ratio top_sil_ratio surface_area compactness com_z_norm symmetry_x pca_elongation "
-    "pca_flatness protrusion_ratio curvature_camber spike_noise_ratio cc6_count largest_cc6_ratio unique_colors "
+    "pca_flatness com_long_norm bbox_long protrusion_ratio curvature_camber spike_noise_ratio cc6_count largest_cc6_ratio unique_colors "
     "color_entropy color_edge_ratio voxel_log10"
 ).split()
 
@@ -72,6 +77,10 @@ def extract_features(asset: VoxelAsset) -> Dict[str, float]:
         return float(np.percentile(a, 95) - np.percentile(a, 5) + 1.0)
 
     rw, rd, rh = robust(xs), robust(ys), robust(zs)
+    # 最長軸方向の重心位置（0=一端, 1=他端）。武器の「先端寄り/柄寄り」等の重量配分を表す向き非依存の指標
+    long_axis = int(np.argmax([w, d, h]))
+    coord = (xs - x0, ys - y0, zs - z0)[long_axis]
+    com_long = float((coord.mean() + 0.5) / float((w, d, h)[long_axis]))
     occupancy = n / float(w * d * h)
     front, side, top = occ.any(axis=1), occ.any(axis=0), occ.any(axis=2)
 
@@ -136,7 +145,7 @@ def extract_features(asset: VoxelAsset) -> Dict[str, float]:
         "bbox_w": float(w), "bbox_d": float(d), "bbox_h": float(h),
         "robust_w": rw, "robust_d": rd, "robust_h": rh,
         "aspect_hw": h / max(1.0, w), "robust_aspect_hw": rh / max(1.0, rw), "aspect_wd": w / max(1.0, d),
-        "occupancy": occupancy,
+        "occupancy": occupancy, "com_long_norm": com_long, "bbox_long": float(max(w, d, h)),
         "front_sil_ratio": float(front.sum()) / (w * h), "side_sil_ratio": float(side.sum()) / (d * h),
         "top_sil_ratio": float(top.sum()) / (w * d),
         "surface_area": surface, "compactness": compactness,
