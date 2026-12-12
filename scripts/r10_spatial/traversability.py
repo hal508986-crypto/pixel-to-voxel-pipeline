@@ -52,6 +52,31 @@ def _erode_disc(w: np.ndarray, r: int) -> np.ndarray:
     return out
 
 
+def _support_fraction(vol: TerrainVolume, agent: AgentCells) -> np.ndarray:
+    """足元の円盤のうち床がある（上り下り許容段差内に固体がある）セルの割合。壁なし・奈落の縁で大型主体が
+    空中に張り出して立つのを防ぐ。水平端の外は支え無し。"""
+    occ = vol.occupancy
+    X, Y, Z = occ.shape
+    lo_n, hi_n = agent.step_down + 1, agent.step_up       # 窓: [z-1-down, z-1+up] の固体
+    pad = np.concatenate([np.zeros((X, Y, lo_n), bool), occ, np.zeros((X, Y, hi_n), bool)], axis=2)
+    cs = np.zeros((X, Y, pad.shape[2] + 1), np.int32)
+    np.cumsum(pad, axis=2, out=cs[:, :, 1:], dtype=np.int32)
+    z = np.arange(Z)
+    sup = (cs[:, :, z + lo_n + hi_n] - cs[:, :, z]) > 0        # pad 添字 z..z+lo_n+hi_n-1
+    r = agent.radius
+    if r <= 0:
+        return sup.astype(np.float32)
+    p = np.pad(sup.astype(np.int32), ((r, r), (r, r), (0, 0)))
+    acc = np.zeros(sup.shape, np.int32)
+    n = 0
+    for dx in range(-r, r + 1):
+        for dy in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r:
+                acc += p[r + dx:r + dx + X, r + dy:r + dy + Y, :]
+                n += 1
+    return acc / float(n)
+
+
 def standable_mask(vol: TerrainVolume, agent: AgentCells) -> np.ndarray:
     free = vol.free
     h = agent.height
@@ -64,7 +89,10 @@ def standable_mask(vol: TerrainVolume, agent: AgentCells) -> np.ndarray:
     support[:, :, 1:] = vol.occupancy[:, :, :-1]
     if vol.hazard is not None:
         support[:, :, 1:] &= ~vol.hazard[:, :, :-1]
-    return center & ring & support
+    ok = center & ring & support
+    if agent.min_support > 0:
+        ok &= _support_fraction(vol, agent) >= agent.min_support
+    return ok
 
 
 def void_connected(vol: TerrainVolume, a: Cell, b: Cell) -> bool:

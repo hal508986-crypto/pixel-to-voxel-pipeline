@@ -308,3 +308,27 @@ def generate_bsp(w: int, d: int, seed: int = 0, min_room: int = 5, max_room: int
     edges += _loop_edges(rooms, edges, int(round(loop_ratio * len(rooms))), rng)
     return _assemble(w, d, rooms, edges, rng, corridor_width, False, tier_range, seed,
                      {"gen": "bsp", "loop_ratio": loop_ratio, "corridor_width": corridor_width})
+
+
+# ---------------------------------------------------------------- 階段（段差の実現規則）
+
+STAIR_DIRS = {(0, 1): 0, (1, 0): 90, (0, -1): 180, (-1, 0): 270}   # 高端の向き -> rotY
+
+
+def stair_map(plan: "DungeonPlan") -> Dict[Tuple[int, int], int]:
+    g = plan.grid
+    W, D = g.floor.shape
+    out: Dict[Tuple[int, int], int] = {}
+    for x in range(W):
+        for y in range(D):
+            if not g.floor[x, y]:
+                continue
+            t = int(g.tier[x, y])
+            for (dx, dy), rot in STAIR_DIRS.items():
+                hx, hy, ox, oy = x + dx, y + dy, x - dx, y - dy
+                if not (0 <= hx < W and 0 <= hy < D and 0 <= ox < W and 0 <= oy < D):
+                    continue
+                if g.floor[hx, hy] and int(g.tier[hx, hy]) == t + 1 and g.floor[ox, oy] and int(g.tier[ox, oy]) in (t - 1, t):
+                    out[(x, y)] = rot
+                    break
+    return out

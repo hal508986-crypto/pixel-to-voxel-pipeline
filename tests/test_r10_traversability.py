@@ -162,6 +162,23 @@ class DiagonalAndLevelsTest(unittest.TestCase):
         self.assertFalse(analyze(vol, A, starts=[(3, 4, 2)]).reachable((20, 4, 2)))
 
 
+class SupportTest(unittest.TestCase):
+    def test_wide_agent_cannot_straddle_narrow_plank_over_void(self):
+        """壁なし奈落の上の細い足場: 円盤の大半が空中の大型主体は立てない。人型は立てる。"""
+        occ = np.zeros((40, 21, 14), bool)
+        occ[:, 8:13, :2] = True                       # 幅 5 の足場、他は奈落（底なし）
+        small = AgentCells(1, 4, 1, 1)
+        big = AgentCells(5, 4, 1, 1)
+        self.assertTrue(reach(occ, small, (8, 10, 2), (30, 10, 2)))
+        self.assertFalse(reach(occ, big, (8, 10, 2), (30, 10, 2)))
+
+    def test_support_can_be_disabled(self):
+        occ = np.zeros((40, 21, 14), bool)
+        occ[:, 8:13, :2] = True
+        big = AgentCells(5, 4, 1, 1, min_support=0.0)
+        self.assertTrue(reach(occ, big, (8, 10, 2), (30, 10, 2)))
+
+
 class MetricsTest(unittest.TestCase):
     def test_path_length_and_detour(self):
         occ = flat_world(nx=30, ny=15)

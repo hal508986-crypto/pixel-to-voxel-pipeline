@@ -39,6 +39,7 @@ class AgentCells:
     step_up: int
     step_down: int
     flying: bool = False
+    min_support: float = 0.8     # 足元の円盤のうち床で支えられている割合の下限
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ class AgentProfile:
     max_step_up_m: float
     max_step_down_m: float
     flying: bool = False
+    min_support: float = 0.8
 
     def to_cells(self, cell_m: float) -> AgentCells:
         """安全側丸め: 半径・高さは切り上げ、登降段差は切り捨て。"""
@@ -59,6 +61,7 @@ class AgentProfile:
             step_up=max(0, _floor(self.max_step_up_m / cell_m)),
             step_down=max(0, _floor(self.max_step_down_m / cell_m)),
             flying=self.flying,
+            min_support=self.min_support,
         )
 
 
@@ -109,5 +112,9 @@ class GridSpec:
 
 
 def to_glb_position(p: Tuple[float, float, float]) -> Tuple[float, float, float]:
-    """内部 Z-up (x,y,z) → glTF 右手 Y-up (x, z, -y)。S03 でタイル配置と照合する。"""
-    return (p[0], p[2], -p[1])
+    """内部 (X, Y, Z-up) → glTF/シーン (X, Y=上, Z)。内部の水平 Y をシーンの Z と同一視する。
+
+    根拠(S03 実測): タイル .vox の y は glTF の -Z に写り、vox の z は glTF の Y（上）。
+    本パッケージの内部 Y は「シーン Z 増加方向」と定義するため、変換は恒等的な軸入替のみ。
+    """
+    return (p[0], p[2], p[1])

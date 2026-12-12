@@ -8,7 +8,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import numpy as np
 
-from .plan import DungeonPlan
+from .plan import STAIR_DIRS, DungeonPlan, stair_map
 from .units import AgentProfile, STEP_M, TILE_M
 
 CALIBRATION_SEEDS = tuple(range(100, 120))     # 閾値・パラメータの校正に使う
@@ -57,7 +57,7 @@ def capable_rooms(plan: DungeonPlan, agent: AgentProfile) -> Set[int]:
     return {r.id for r in plan.rooms if r.min_side >= k}
 
 
-def predict_reach(plan: DungeonPlan, agent: AgentProfile) -> PlanReach:
+def predict_reach(plan: DungeonPlan, agent: AgentProfile, stairs: bool = True) -> PlanReach:
     g = plan.grid
     k = required_width_cells(agent)
     pas = passable_mask(g.floor, k)
@@ -65,6 +65,7 @@ def predict_reach(plan: DungeonPlan, agent: AgentProfile) -> PlanReach:
     step = max_step_tiers(agent)
     tier = g.tier.astype(int)
     dist = np.full((W, D), -1, dtype=np.int32)
+    smap = stair_map(plan) if (stairs and step < 1) else {}
     s = plan.room(plan.entrance).center
     if pas[s]:
         dist[s] = 0
@@ -73,7 +74,15 @@ def predict_reach(plan: DungeonPlan, agent: AgentProfile) -> PlanReach:
             x, y = q.popleft()
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 nx, ny = x + dx, y + dy
-                if 0 <= nx < W and 0 <= ny < D and pas[nx, ny] and dist[nx, ny] < 0 and abs(tier[nx, ny] - tier[x, y]) <= step:
+                if not (0 <= nx < W and 0 <= ny < D and pas[nx, ny] and dist[nx, ny] < 0):
+                    continue
+                dt = abs(tier[nx, ny] - tier[x, y])
+                ok = dt <= step
+                if not ok and dt == 1 and smap:           # 段差 1 は階段セル経由のみ（戦術規則）
+                    lo, hi = ((x, y), (nx, ny)) if tier[x, y] < tier[nx, ny] else ((nx, ny), (x, y))
+                    rot = smap.get(lo)
+                    ok = rot is not None and (hi[0] - lo[0], hi[1] - lo[1]) in STAIR_DIRS and STAIR_DIRS[(hi[0] - lo[0], hi[1] - lo[1])] == rot
+                if ok:
                     dist[nx, ny] = dist[x, y] + 1
                     q.append((nx, ny))
     mask = dist >= 0
