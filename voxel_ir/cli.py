@@ -85,6 +85,11 @@ def cmd_build(args: argparse.Namespace) -> int:
         "sockets": c.sockets,
         "elapsed_ms": round(ms, 2),
     }
+    if args.glb:
+        from .export import export_static_glb
+        res = export_static_glb(c, out_dir / c.asset_id)
+        summary["glb"] = res["glb_path"]
+        summary["quality"] = {k: res["quality"][k] for k in ("khronos_errors", "khronos_warnings", "normals_valid")}
     (out_dir / f"{c.asset_id}.summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
@@ -103,6 +108,7 @@ def main(argv: List[str] | None = None) -> int:
     p.add_argument("--param", action="append")
     p.add_argument("--backend", default="numpy")
     p.add_argument("--out-dir", required=True)
+    p.add_argument("--glb", action="store_true", help="既存パイプライン経由で静的 GLB/VOX も出力（Froxel 必須）")
     p.set_defaults(fn=cmd_build)
     args = ap.parse_args(argv)
     try:

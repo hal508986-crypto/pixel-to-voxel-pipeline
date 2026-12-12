@@ -38,3 +38,15 @@ def test_build_rejects_out_of_range_param(tmp_path):
     r = _run("build", str(SAMPLE), "--param", "h=999", "--out-dir", str(tmp_path))
     assert r.returncode != 0
     assert "above max" in r.stderr
+
+
+def test_build_glb_flag_runs_quality_gate(tmp_path):
+    import pytest
+    sys.path.insert(0, str(ROOT))
+    from voxel_ir.export import froxel_available
+    if not froxel_available():
+        pytest.skip("Froxel 未整備")
+    r = _run("build", str(SAMPLE), "--out-dir", str(tmp_path), "--glb")
+    assert r.returncode == 0, r.stderr
+    s = json.loads((tmp_path / "sample_tower.summary.json").read_text(encoding="utf-8"))
+    assert s["quality"]["khronos_errors"] == 0 and Path(s["glb"]).exists()
