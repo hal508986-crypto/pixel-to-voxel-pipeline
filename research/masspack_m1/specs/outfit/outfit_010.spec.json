@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_010",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "町人のパフ袖ブラウス / Townsfolk Puff Blouse",
+  "display_name_en": "Puff Blouse",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "ribbon_collar",
+    "torso_layer": "corset_bodice",
+    "sleeve": "puff_long",
+    "belt": "cloth_sash",
+    "hem": "flared_peplum",
+    "base_mat": "secondary"
+  },
+  "style_tags": [
+    "villager",
+    "merchant",
+    "blouse",
+    "graceful"
+  ],
+  "silhouette_tags": [
+    "puff_shoulders",
+    "peplum_waist"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "肩の丸パフ袖＋ビスチェ風胴体＋ペプラム裾で町娘・商店街住民のシルエットを差別化。",
+    "rejected_summary": "パフをradius=3にした案は腕の可動で肩と干渉したため上腕上部のみradius=2に限定。"
+  }
+}

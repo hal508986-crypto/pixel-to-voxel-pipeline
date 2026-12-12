@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0",
+  "description": "3頭身リファレンス再現ボクセル素体（voxel_base3h_ref）の16ボーン標準骨格＋拡張ソケット。",
+  "grid_shape": [
+    96,
+    96,
+    114
+  ],
+  "vox_per_meter": 70.0,
+  "arm_apose_deg": 30.5,
+  "bones": [
+    {
+      "name": "Root",
+      "parent": null,
+      "pivot": [
+        48.0,
+        48.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Pelvis",
+      "parent": "Root",
+      "pivot": [
+        48.0,
+        48.0,
+        40.0
+      ]
+    },
+    {
+      "name": "Spine",
+      "parent": "Pelvis",
+      "pivot": [
+        48.0,
+        48.0,
+        46.0
+      ]
+    },
+    {
+      "name": "Head",
+      "parent": "Spine",
+      "pivot": [
+        48.0,
+        48.0,
+        74.0
+      ]
+    },
+    {
+      "name": "UpperArm_L",
+      "parent": "Spine",
+      "pivot": [
+        62.0,
+        48.0,
+        63.5
+      ]
+    },
+    {
+      "name": "Forearm_L",
+      "parent": "UpperArm_L",
+      "pivot": [
+        69.3593062629302,
+        48.0,
+        51.006377173597876
+      ]
+    },
+    {
+      "name": "Hand_L",
+      "parent": "Forearm_L",
+      "pivot": [
+        75.703535799939,
+        48.0,
+        40.2360126680788
+      ]
+    },
+    {
+      "name": "UpperArm_R",
+      "parent": "Spine",
+      "pivot": [
+        34.0,
+        48.0,
+        63.5
+      ]
+    },
+    {
+      "name": "Forearm_R",
+      "parent": "UpperArm_R",
+      "pivot": [
+        26.64069373706979,
+        48.0,
+        51.006377173597876
+      ]
+    },
+    {
+      "name": "Hand_R",
+      "parent": "Forearm_R",
+      "pivot": [
+        20.29646420006099,
+        48.0,
+        40.2360126680788
+      ]
+    },
+    {
+      "name": "Thigh_L",
+      "parent": "Pelvis",
+      "pivot": [
+        55.5,
+        48.0,
+        34.0
+      ]
+    },
+    {
+      "name": "Shin_L",
+      "parent": "Thigh_L",
+      "pivot": [
+        56.5,
+        48.0,
+        22.0
+      ]
+    },
+    {
+      "name": "Foot_L",
+      "parent": "Shin_L",
+      "pivot": [
+        56.5,
+        48.0,
+        8.0
+      ]
+    },
+    {
+      "name": "Thigh_R",
+      "parent": "Pelvis",
+      "pivot": [
+        40.5,
+        48.0,
+        34.0
+      ]
+    },
+    {
+      "name": "Shin_R",
+      "parent": "Thigh_R",
+      "pivot": [
+        39.5,
+        48.0,
+        22.0
+      ]
+    },
+    {
+      "name": "Foot_R",
+      "parent": "Shin_R",
+      "pivot": [
+        39.5,
+        48.0,
+        8.0
+      ]
+    }
+  ],
+  "optional_sockets": [
+    {
+      "name": "Ponytail",
+      "parent": "Head",
+      "pivot": [
+        48.0,
+        66.0,
+        96.0
+      ]
+    },
+    {
+      "name": "Cape",
+      "parent": "Spine",
+      "pivot": [
+        48.0,
+        56.0,
+        66.0
+      ]
+    },
+    {
+      "name": "Weapon_R",
+      "parent": "Hand_R",
+      "pivot": [
+        18.012541566737823,
+        47.0,
+        36.358681446091936
+      ]
+    },
+    {
+      "name": "Offhand_L",
+      "parent": "Hand_L",
+      "pivot": [
+        77.98745843326218,
+        47.0,
+        36.358681446091936
+      ]
+    }
+  ]
+}

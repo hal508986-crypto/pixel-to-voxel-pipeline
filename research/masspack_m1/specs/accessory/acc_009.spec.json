@@ -1,0 +1,44 @@
+{
+  "asset_id": "acc_009",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "旅人の簡易マント / Short Traveler Cloak",
+  "display_name_en": "Short Cloak",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "short_cloak"
+  },
+  "style_tags": [
+    "cloak",
+    "traveler",
+    "adventurer",
+    "silhouette_strong"
+  ],
+  "silhouette_tags": [
+    "back_cape_drape",
+    "strong_64px"
+  ],
+  "interference_tags": [
+    "back_cape_socket"
+  ],
+  "compatible_with": [
+    "all_outfit",
+    "short_medium_hair"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "adventurer",
+    "guard"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "Capeソケット基準の肩留め具＋背中短マント(z=42..65)で遠景シルエット変化が絶大。",
+    "rejected_summary": "足首までの長マントは脚アニメーションと貫通したため腰丈(z>=42)の簡易マントに統一。"
+  }
+}

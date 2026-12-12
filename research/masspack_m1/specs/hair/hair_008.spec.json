@@ -1,0 +1,54 @@
+{
+  "asset_id": "hair_008",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "旅人レイヤーミディアム / Layered Traveler Medium",
+  "display_name_en": "Layered Medium",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 2,
+    "part_x": 46,
+    "bangs_style": "side_sweep_R",
+    "side_style": "cheek_lock",
+    "back_style": "medium_layer",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "medium",
+    "unisex",
+    "traveler",
+    "layered",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "layered_nape",
+    "shoulder_clearance"
+  ],
+  "interference_tags": [
+    "hat_friendly",
+    "hood_friendly"
+  ],
+  "compatible_with": [
+    "all_hat",
+    "all_hood",
+    "back_pack"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "adventurer",
+    "villager",
+    "guard"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "襟足z>=67維持で背負い鞄と非干渉のまま旅人らしい段付きミディアムを実現。",
+    "rejected_summary": "後ろ髪をz=63まで下げた案はback_packロールマットと干渉したためz=67に収束。"
+  }
+}

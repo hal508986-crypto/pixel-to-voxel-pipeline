@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_014",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "町衛兵の軽装胸甲 / Town Guard Light Cuirass",
+  "display_name_en": "Light Cuirass",
+  "compose_mode": "replace",
+  "priority": 42,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "gorget",
+    "torso_layer": "metal_cuirass",
+    "sleeve": "pauldron_short",
+    "belt": "metal_belt",
+    "hem": "tasset_skirt",
+    "base_mat": "metal"
+  },
+  "style_tags": [
+    "guard",
+    "armor",
+    "metal",
+    "martial"
+  ],
+  "silhouette_tags": [
+    "chest_plate",
+    "layered_pauldrons"
+  ],
+  "interference_tags": [
+    "motion_safe",
+    "replace_torso"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "Replace方式の立体胸板＋二段ポールトロン＋腰タセットで町衛兵の象徴シルエットを確立。",
+    "rejected_summary": "R1-Bの巨大肩甲案は頭・腕と干渉したため上腕上部radius=2止まりに調整。"
+  }
+}

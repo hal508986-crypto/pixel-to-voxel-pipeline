@@ -37,11 +37,12 @@ def field_hash(name: str, array: np.ndarray, shape: tuple[int, ...]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--golden", type=Path, default=GOLDEN_PATH)
     parser.add_argument("--out", type=Path, default=ROOT / "tests" / "golden_vectors" / "composition_spatial_hashes.json")
     parser.add_argument("--parts", type=Path, default=PARTS_DIR)
     args = parser.parse_args()
 
-    golden = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
+    golden = json.loads(args.golden.read_text(encoding="utf-8"))
     cases = []
     for test_case in golden["cases"]:
         composed = compose_character(test_case["part_ids"], parts_dir=args.parts)

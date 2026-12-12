@@ -1,0 +1,472 @@
+{
+  "errors": [
+    "Dash/support",
+    "Slash_01/support",
+    "Slash_02/support",
+    "Slash_03/support",
+    "Combo/support",
+    "Thrust/floor",
+    "Thrust/support",
+    "Guard/support"
+  ],
+  "clips": {
+    "Idle": {
+      "grip": 0.0,
+      "shear": 2.6645352591003757e-15,
+      "tipZ": 64.05613726480064,
+      "floor": 0.04972838064090599,
+      "prop_min": 37.09410977162575,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 48)": [
+          0.05004352511445678,
+          0.18465063494602948
+        ],
+        "(15, 0, 48)": [
+          0.15504882270128195,
+          0.3988554388734224
+        ]
+      },
+      "body": [],
+      "prop": [],
+      "stats": [],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": true,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Walk": {
+      "grip": 0.0,
+      "shear": 2.4424906541753444e-15,
+      "tipZ": 69.85191080922246,
+      "floor": 0.001998687657368991,
+      "prop_min": 35.21255219206495,
+      "offset": 0.0,
+      "support": {
+        "(12, 3, 8)": [
+          0.04340550722600522,
+          0.09315426527443443
+        ],
+        "(15, 15, 20)": [
+          0.04340548305931416,
+          0.09315553417779777
+        ]
+      },
+      "body": [],
+      "prop": [],
+      "stats": [],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": true,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Dash": {
+      "grip": 0.0,
+      "shear": 1.9984014443252818e-15,
+      "tipZ": 44.37861093860539,
+      "floor": 0.0019766042984094012,
+      "prop_min": 20.981370991449584,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 2)": [
+          0.44516911521052477,
+          0.2078700124669884
+        ],
+        "(12, 15, 16)": [
+          0.17301504763623776,
+          0.13818423222241083
+        ],
+        "(15, 7, 10)": [
+          0.4451692390545903,
+          0.13818422119099852
+        ]
+      },
+      "body": [
+        [
+          4.56,
+          "Shin_R",
+          "Pelvis",
+          1.0,
+          82
+        ],
+        [
+          4.56,
+          "Shin_L",
+          "Pelvis",
+          9.0,
+          82
+        ]
+      ],
+      "prop": [
+        [
+          0.14,
+          "Weapon_R",
+          "Forearm_R",
+          0.0,
+          1
+        ]
+      ],
+      "stats": [],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Slash_01": {
+      "grip": 0.0,
+      "shear": 2.220446049250313e-15,
+      "tipZ": 67.33598170943301,
+      "floor": 0.10046342360201256,
+      "prop_min": 26.433407434523026,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 28)": [
+          1.1491154143019306,
+          4.622764948985776
+        ],
+        "(15, 0, 28)": [
+          0.41530893946615455,
+          1.649404102017949
+        ]
+      },
+      "body": [
+        [
+          0.72,
+          "Thigh_L",
+          "Thigh_R",
+          13.0,
+          12
+        ]
+      ],
+      "prop": [
+        [
+          0.14,
+          "Weapon_R",
+          "Forearm_R",
+          7.25,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "hit": 11,
+          "last2": 0.9714129647884024,
+          "peak_speed": 2515.194720992762,
+          "edge_cos": 0.838020008254278,
+          "order": {
+            "Pelvis": 9.0625,
+            "Spine": 9.875,
+            "UpperArm_R": 9.0625,
+            "Forearm_R": 9.9375,
+            "Hand_R": 9.9375,
+            "Weapon_R": 9.9375
+          }
+        }
+      ],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Slash_02": {
+      "grip": 0.0,
+      "shear": 2.4424906541753444e-15,
+      "tipZ": 63.02931112104655,
+      "floor": 0.11853662917330166,
+      "prop_min": 32.47880362476036,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 28)": [
+          1.2972041663463418,
+          5.886708851020414
+        ],
+        "(15, 0, 28)": [
+          0.34607874140942096,
+          1.4290847655490737
+        ]
+      },
+      "body": [],
+      "prop": [],
+      "stats": [
+        {
+          "hit": 11,
+          "last2": 0.9528948427529553,
+          "peak_speed": 2695.2297905783726,
+          "edge_cos": -0.43133978251742805,
+          "order": {
+            "Pelvis": 10.9375,
+            "Spine": 10.0625,
+            "UpperArm_R": 10.9375,
+            "Forearm_R": 10.0625,
+            "Hand_R": 10.0625,
+            "Weapon_R": 10.0625
+          }
+        }
+      ],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Slash_03": {
+      "grip": 0.0,
+      "shear": 2.220446049250313e-15,
+      "tipZ": 79.20860884713818,
+      "floor": 0.0012042619085572137,
+      "prop_min": 22.07823945906666,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 30)": [
+          0.9743172568434907,
+          5.295647256084338
+        ],
+        "(15, 0, 30)": [
+          0.45511822401569035,
+          1.6315481141390322
+        ]
+      },
+      "body": [],
+      "prop": [],
+      "stats": [
+        {
+          "hit": 13,
+          "last2": 0.9776241926313967,
+          "peak_speed": 2642.6884165811894,
+          "edge_cos": 0.9508351156200151,
+          "order": {
+            "Pelvis": 12.9375,
+            "Spine": 12.9375,
+            "UpperArm_R": 11.9375,
+            "Forearm_R": 11.0625,
+            "Hand_R": 11.0625,
+            "Weapon_R": 11.0625
+          }
+        }
+      ],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Combo": {
+      "grip": 0.0,
+      "shear": 2.4424906541753444e-15,
+      "tipZ": 80.59195831060183,
+      "floor": 0.06113739862025447,
+      "prop_min": 20.89620771060315,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 52)": [
+          1.296133850694337,
+          5.7121072368925025
+        ],
+        "(15, 0, 52)": [
+          0.6804169839447807,
+          1.8100357370630114
+        ]
+      },
+      "body": [
+        [
+          0.72,
+          "Thigh_L",
+          "Thigh_R",
+          13.0,
+          12
+        ]
+      ],
+      "prop": [
+        [
+          0.14,
+          "Weapon_R",
+          "Forearm_R",
+          23.25,
+          1
+        ]
+      ],
+      "stats": [
+        {
+          "hit": 9,
+          "last2": 0.862737594393789,
+          "peak_speed": 2061.7321691294273,
+          "edge_cos": 0.6522436545053403,
+          "order": {
+            "Pelvis": 8.0625,
+            "Spine": 7.0625,
+            "UpperArm_R": 7.0625,
+            "Forearm_R": 8.9375,
+            "Hand_R": 8.9375,
+            "Weapon_R": 8.9375
+          }
+        },
+        {
+          "hit": 18,
+          "last2": 0.5702391686995826,
+          "peak_speed": 2174.722487310611,
+          "edge_cos": -0.5948299462614471,
+          "order": {
+            "Pelvis": 15.4375,
+            "Spine": 15.1875,
+            "UpperArm_R": 17.9375,
+            "Forearm_R": 17.0625,
+            "Hand_R": 17.9375,
+            "Weapon_R": 17.9375
+          }
+        },
+        {
+          "hit": 27,
+          "last2": 0.9391424217071902,
+          "peak_speed": 2443.1126889691327,
+          "edge_cos": 0.8658827616397444,
+          "order": {
+            "Pelvis": 26.9375,
+            "Spine": 26.9375,
+            "UpperArm_R": 26.9375,
+            "Forearm_R": 26.0625,
+            "Hand_R": 26.0625,
+            "Weapon_R": 26.0625
+          }
+        }
+      ],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Thrust": {
+      "grip": 0.0,
+      "shear": 2.6645352591003757e-15,
+      "tipZ": 106.09087652671829,
+      "floor": -0.2612173384441703,
+      "prop_min": 31.81137205356469,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 4)": [
+          0.48143176440658586,
+          1.3743113142477563
+        ],
+        "(12, 10, 13)": [
+          0.48001960253758846,
+          0.5958406887464406
+        ],
+        "(15, 0, 24)": [
+          1.6679719995823752,
+          2.3307177991954298
+        ]
+      },
+      "body": [
+        [
+          0.12,
+          "Thigh_L",
+          "Thigh_R",
+          9.0,
+          2
+        ]
+      ],
+      "prop": [],
+      "stats": [
+        {
+          "hit": 10,
+          "last2": 0.3308892772924855,
+          "peak_speed": 1417.1394250570668,
+          "edge_cos": null,
+          "order": {
+            "Pelvis": 7.9375,
+            "Spine": 7.0625,
+            "UpperArm_R": 7.0625,
+            "Forearm_R": 7.0625,
+            "Hand_R": 7.9375,
+            "Weapon_R": 7.9375
+          }
+        }
+      ],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": false,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    },
+    "Guard": {
+      "grip": 0.0,
+      "shear": 2.220446049250313e-15,
+      "tipZ": 60.24120345288736,
+      "floor": 0.09161096600880146,
+      "prop_min": 40.22097196557783,
+      "offset": 0.0,
+      "support": {
+        "(12, 0, 24)": [
+          0.10004518102332056,
+          2.1356175383633853
+        ],
+        "(15, 0, 24)": [
+          0.40606103316403386,
+          0.737972037671778
+        ]
+      },
+      "body": [],
+      "prop": [],
+      "stats": [],
+      "gates": {
+        "grip": true,
+        "rigid": true,
+        "contract": true,
+        "restored": true,
+        "floor": true,
+        "support": false,
+        "body": true,
+        "prop": true
+      }
+    }
+  },
+  "hz": 384,
+  "collision_hz": 96,
+  "base": true,
+  "bind": true,
+  "weights": true
+}

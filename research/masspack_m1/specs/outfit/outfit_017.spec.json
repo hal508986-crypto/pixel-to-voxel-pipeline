@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_017",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "見習い冒険者のベルトチュニック / Apprentice Adventurer Tunic",
+  "display_name_en": "Adventurer Tunic",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "folded_collar",
+    "torso_layer": "adventurer_harness",
+    "sleeve": "bracer_long",
+    "belt": "double_leather_belt",
+    "hem": "slit_tunic",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "adventurer",
+    "apprentice",
+    "rpg_classic",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "chest_harness",
+    "double_belt"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "adventurer",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "胸ハーネス＋二重革ベルト＋前腕ガードで見習い冒険者の王道RPGシルエットを実現。",
+    "rejected_summary": "背中に剣鞘を固定した案はbackスロットと競合したため衣装単体はベルト構成に純化。"
+  }
+}
