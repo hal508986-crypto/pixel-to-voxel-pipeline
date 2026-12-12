@@ -1,0 +1,6 @@
+numpy==2.5.5
+scipy==1.18.1
+Pillow==13.0.0
+pygltflib==1.16.5
+moderngl==5.13.0
+imageio-ffmpeg==0.8.2

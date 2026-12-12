@@ -1,0 +1,52 @@
+{
+  "asset_id": "acc_003",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "農民の広つば帽 / Wide-Brim Field Hat",
+  "display_name_en": "Wide-Brim Hat",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "wide_hat"
+  },
+  "style_tags": [
+    "hat",
+    "farmer",
+    "traveler",
+    "silhouette_strong"
+  ],
+  "silhouette_tags": [
+    "wide_brim_disc",
+    "strong_64px"
+  ],
+  "interference_tags": [
+    "hat_crown_cover"
+  ],
+  "compatible_with": [
+    "hat_friendly_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [
+    "hair_002",
+    "hair_014",
+    "hair_017",
+    "hair_019",
+    "hair_022",
+    "hair_023",
+    "hair_wavy_short"
+  ],
+  "recommended_jobs": [
+    "farmer",
+    "traveler",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "クォータービュー64pxで最も視認性が高い広つば帽。高ボリューム髪型7種を明示非互換化。",
+    "rejected_summary": "つば半径+8voxの巨大帽は肩幅を超え群衆で隣接キャラと重なったため+5voxに収束。"
+  }
+}

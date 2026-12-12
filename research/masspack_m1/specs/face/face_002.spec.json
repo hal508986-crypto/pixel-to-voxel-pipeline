@@ -1,0 +1,49 @@
+{
+  "asset_id": "face_002",
+  "category": "face",
+  "slot": "face",
+  "display_name": "真面目な顔 / Earnest Serious Face",
+  "display_name_en": "Earnest Serious",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "standard_clear",
+    "brow_style": "firm_straight",
+    "mouth_style": "firm_line",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "serious",
+    "earnest",
+    "reliable",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "clear_eye",
+    "straight_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "artisan",
+    "guard",
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "水平の太め眉と一文字口で実直な職人・衛兵・町人の普段顔として汎用性が極めて高い。",
+    "rejected_summary": "眉を2vox厚にした案は怒り顔に見えすぎたため1vox直線眉へ収束。"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_002",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "素朴な村人チュニック / Rustic Villager Tunic",
+  "display_name_en": "Villager Tunic",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "lace_up",
+    "torso_layer": "tunic_placket",
+    "sleeve": "long_cuff",
+    "belt": "leather_buckle",
+    "hem": "slit_tunic",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "villager",
+    "tunic",
+    "everyday",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "front_slit_hem",
+    "long_sleeves"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "farmer",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "胸元編み上げ＋フロントスリット裾でシャツと明確に異なる中丈シルエット。",
+    "rejected_summary": "スリット無し箱裾案は歩行時に硬く見えたため中央2-voxスリットを採用。"
+  }
+}

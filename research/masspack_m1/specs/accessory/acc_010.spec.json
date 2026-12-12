@@ -1,0 +1,45 @@
+{
+  "asset_id": "acc_010",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "肩掛けショール・マフラー / Neck Shawl Scarf",
+  "display_name_en": "Neck Shawl",
+  "compose_mode": "overlay",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "shawl"
+  },
+  "style_tags": [
+    "shawl",
+    "winter",
+    "traveler",
+    "villager"
+  ],
+  "silhouette_tags": [
+    "neck_wrap",
+    "front_scarf_tail"
+  ],
+  "interference_tags": [
+    "neck_overlay"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "traveler",
+    "farmer",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "首元のAccent色巻き＋前垂れ端でどの衣装にも重ねられ、季節感と視認性を両立。",
+    "rejected_summary": "幅広ケープ化案はマントと重複したため首周り＋前垂れのショールへ差別化。"
+  }
+}

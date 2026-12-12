@@ -1,0 +1,48 @@
+{
+  "asset_id": "outfit_008",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "商人の仕立てベスト / Tailored Merchant Vest",
+  "display_name_en": "Merchant Vest",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "cravat",
+    "torso_layer": "merchant_vest",
+    "sleeve": "long_white_cuff",
+    "belt": "gold_buckle",
+    "hem": "tail_vest",
+    "base_mat": "secondary"
+  },
+  "style_tags": [
+    "merchant",
+    "tailored",
+    "accent_gold",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "cravat_accent",
+    "gold_buttons"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "襟元クラバット＋縦金ボタン＋燕尾風裾で商人らしさを64pxでも明瞭伝達。",
+    "rejected_summary": "ボタン無しベストは上位村人服と区別困難だったためAccent縦列を強化。"
+  }
+}

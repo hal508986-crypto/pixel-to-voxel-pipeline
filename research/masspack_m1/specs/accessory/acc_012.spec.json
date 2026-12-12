@@ -1,0 +1,44 @@
+{
+  "asset_id": "acc_012",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "腰ポーチ / Waist Utility Pouch",
+  "display_name_en": "Waist Pouch",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "waist_pouch"
+  },
+  "style_tags": [
+    "pouch",
+    "villager",
+    "merchant",
+    "practical"
+  ],
+  "silhouette_tags": [
+    "hip_pouch_pair"
+  ],
+  "interference_tags": [
+    "pelvis_back_safe"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "merchant",
+    "adventurer",
+    "artisan"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "腰背面の左右革ポーチ＋金具留め具で衣装を潰さずに汎用的な実用感を付与。",
+    "rejected_summary": "前面中央配置案はベルトバックルを隠したため背面左右の安全域へ配置。"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "asset_id": "acc_016",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "衛兵の斜め帯具・肩当て / Guard Baldric & Shoulder Strap",
+  "display_name_en": "Guard Baldric",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "guard_baldric"
+  },
+  "style_tags": [
+    "guard",
+    "adventurer",
+    "martial",
+    "strap"
+  ],
+  "silhouette_tags": [
+    "diagonal_baldric",
+    "metal_clasp"
+  ],
+  "interference_tags": [
+    "torso_strap_safe"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "前後を貫く幅広革帯具＋金属紋章留め具で、チュニック系衣装にも衛兵・士官感を付与可能。",
+    "rejected_summary": "金属板を胸全面に貼った案は衣装を潰したため斜め帯＋紋章に留めた。"
+  }
+}
