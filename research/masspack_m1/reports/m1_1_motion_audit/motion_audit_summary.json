@@ -1,0 +1,3059 @@
+{
+  "schema": "pixel-to-voxel-pipeline/m1-motion-audit-v1",
+  "created_at_utc": "2026-12-12T00:36:56Z",
+  "catalog_revision": "catalog_5f4df2249854b3a1",
+  "reference": "voxel_base3h_ref / 16-bone skeleton / Idle, Walk, Dash, Jump",
+  "method": "scripts/audit_animation.py; 70 vox/m; Jump marked as one-shot airborne; all other clips use authored loop metadata",
+  "baseline": {
+    "case_id": "formal_base_no_parts",
+    "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\formal_base_no_parts.glb",
+    "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\formal_base_no_parts.json",
+    "summary": {
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "infos": 1,
+      "non_info_by_metric": {
+        "both_feet_airborne": 1
+      },
+      "pass": false,
+      "elapsed_s": 0.76
+    },
+    "findings": [
+      {
+        "clip": "Dash",
+        "metric": "both_feet_airborne",
+        "bone_or_pair": "Foot_L+Foot_R",
+        "time_s": 0.54167,
+        "frame": 13.0,
+        "observed": 4.1275,
+        "threshold": 3.0,
+        "unit": "vox",
+        "severity": "error",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\formal_base_no_parts.glb --clips Dash --vox-per-meter 70",
+        "observed_vox": 4.1275,
+        "observed_m": 0.058964,
+        "observed_h_ratio": 0.036852,
+        "detail": "非 airborne クリップで全ての足が同時に浮いている（最も低い足の高さ）",
+        "feet": [
+          "Foot_L",
+          "Foot_R"
+        ]
+      },
+      {
+        "clip": "Idle",
+        "metric": "hold_drift",
+        "bone_or_pair": "auto_hold",
+        "time_s": 2.0,
+        "frame": 48.0,
+        "observed": 5.7671,
+        "threshold": 3.0,
+        "unit": "deg",
+        "severity": "info",
+        "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\formal_base_no_parts.glb --clips Idle --vox-per-meter 70",
+        "hold_range": [
+          38,
+          48
+        ],
+        "detail": "1°/frame 未満の静止区間で累積ドリフト"
+      }
+    ],
+    "unverified": [
+      "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+      "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+      "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+      "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+    ]
+  },
+  "totals": {
+    "cases": 99,
+    "audited": 99,
+    "composition_rejected": 0,
+    "errors": 99,
+    "warnings": 7,
+    "inherited_base_errors": 99,
+    "material_errors": 0,
+    "material_warnings": 7,
+    "not_audited_asset_ids": []
+  },
+  "cases": [
+    {
+      "case_id": "single_acc_001",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_002",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_002"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_002.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_002.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_003",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_003"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_003.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_003.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_004",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_004"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_004.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_004.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_005",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_005"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_005.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_005.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_006",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_006"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_006.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_006.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_007",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_007"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_007.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_007.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_008",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_008"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_008.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_008.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_009",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_010",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_010"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_010.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_010.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_011",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_011.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_011.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_012",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_012.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_012.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_013",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_013.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_013.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_014",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_014"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_014.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_014.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_015",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_015"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_015.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_015.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_acc_016",
+      "case_type": "single_asset",
+      "parts": [
+        "acc_016"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_acc_016.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_acc_016.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_001",
+      "case_type": "single_asset",
+      "parts": [
+        "face_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_002",
+      "case_type": "single_asset",
+      "parts": [
+        "face_002"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_002.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_002.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_003",
+      "case_type": "single_asset",
+      "parts": [
+        "face_003"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_003.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_003.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_004",
+      "case_type": "single_asset",
+      "parts": [
+        "face_004"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_004.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_004.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_005",
+      "case_type": "single_asset",
+      "parts": [
+        "face_005"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_005.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_005.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_006",
+      "case_type": "single_asset",
+      "parts": [
+        "face_006"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_006.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_006.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_007",
+      "case_type": "single_asset",
+      "parts": [
+        "face_007"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_007.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_007.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_008",
+      "case_type": "single_asset",
+      "parts": [
+        "face_008"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_008.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_008.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_009",
+      "case_type": "single_asset",
+      "parts": [
+        "face_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_010",
+      "case_type": "single_asset",
+      "parts": [
+        "face_010"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_010.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_010.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_011",
+      "case_type": "single_asset",
+      "parts": [
+        "face_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_011.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_011.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_face_012",
+      "case_type": "single_asset",
+      "parts": [
+        "face_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_face_012.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_face_012.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_001",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_002",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_002"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_002.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_002.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_003",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_003"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_003.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_003.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_004",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_004"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_004.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_004.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_005",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_005"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_005.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_005.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_006",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_006"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_006.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_006.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_007",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_007"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_007.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_007.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_008",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_008"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_008.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_008.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_009",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_010",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_010"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_010.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_010.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_011",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_011.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_011.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Dash",
+          "metric": "self_collision",
+          "bone_or_pair": "Head|Forearm_R",
+          "time_s": 0.32292,
+          "frame": 7.75,
+          "observed": 9.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_011.glb --clips Dash --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_012",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_012.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_012.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_013",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_013.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_013.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Dash",
+          "metric": "self_collision",
+          "bone_or_pair": "Head|Forearm_R",
+          "time_s": 0.32292,
+          "frame": 7.75,
+          "observed": 9.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_013.glb --clips Dash --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_014",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_014"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_014.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_014.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_015",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_015"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_015.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_015.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_016",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_016"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_016.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_016.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_017",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_017"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_017.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_017.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_018",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_018"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_018.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_018.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_019",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_019"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_019.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_019.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_020",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_020"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_020.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_020.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_021",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_021"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_021.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_021.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_022",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_022"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_022.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_022.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_023",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_023"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_023.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_023.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_hair_024",
+      "case_type": "single_asset",
+      "parts": [
+        "hair_024"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_hair_024.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_hair_024.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_001",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_002",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_002"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_002.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_002.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_003",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_003"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_003.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_003.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_004",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_004"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_004.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_004.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_005",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_005"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_005.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_005.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_006",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_006"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_006.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_006.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_007",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_007"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_007.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_007.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_008",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_008"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_008.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_008.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_009",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_010",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_010"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_010.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_010.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_011",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_011.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_011.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_012",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_012.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_012.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Idle",
+          "metric": "self_collision",
+          "bone_or_pair": "Pelvis|Forearm_R",
+          "time_s": 1.66667,
+          "frame": 40.0,
+          "observed": 10.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_012.glb --clips Idle --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_013",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_013.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_013.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_014",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_014"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_014.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_014.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_015",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_015"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_015.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_015.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_016",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_016"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_016.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_016.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_017",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_017"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_017.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_017.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Idle",
+          "metric": "self_collision",
+          "bone_or_pair": "Pelvis|Forearm_R",
+          "time_s": 1.66667,
+          "frame": 40.0,
+          "observed": 12.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_017.glb --clips Idle --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_018",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_018"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_018.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_018.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_019",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_019"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_019.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_019.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_020",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_020"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_020.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_020.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_021",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_021"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_021.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_021.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_022",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_022"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_022.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_022.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_023",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_023"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_023.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_023.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "single_outfit_024",
+      "case_type": "single_asset",
+      "parts": [
+        "outfit_024"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\single_outfit_024.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\single_outfit_024.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_adventurer",
+      "case_type": "job_preset",
+      "parts": [
+        "face_003",
+        "hair_014",
+        "outfit_017",
+        "lower_shorts",
+        "feet_boots",
+        "acc_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_adventurer.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_adventurer.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Idle",
+          "metric": "self_collision",
+          "bone_or_pair": "Pelvis|Forearm_R",
+          "time_s": 1.66667,
+          "frame": 40.0,
+          "observed": 12.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_adventurer.glb --clips Idle --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_artisan",
+      "case_type": "job_preset",
+      "parts": [
+        "face_002",
+        "hair_003",
+        "outfit_006",
+        "lower_work_pants",
+        "feet_boots",
+        "acc_006",
+        "acc_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_artisan.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_artisan.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_cleric",
+      "case_type": "job_preset",
+      "parts": [
+        "face_007",
+        "hair_018",
+        "outfit_021",
+        "lower_trousers",
+        "feet_shoes",
+        "acc_008",
+        "acc_015"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_cleric.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_cleric.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_farmer",
+      "case_type": "job_preset",
+      "parts": [
+        "face_008",
+        "hair_021",
+        "outfit_004",
+        "lower_work_pants",
+        "feet_villager_shoes",
+        "acc_003"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_farmer.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_farmer.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_guard",
+      "case_type": "job_preset",
+      "parts": [
+        "face_012",
+        "hair_024",
+        "outfit_015",
+        "lower_trousers",
+        "feet_boots",
+        "acc_016"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_guard.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_guard.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_merchant",
+      "case_type": "job_preset",
+      "parts": [
+        "face_010",
+        "hair_009",
+        "outfit_009",
+        "lower_trousers",
+        "feet_shoes",
+        "acc_005",
+        "acc_014"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_merchant.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_merchant.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_traveler",
+      "case_type": "job_preset",
+      "parts": [
+        "face_004",
+        "hair_008",
+        "outfit_011",
+        "lower_trousers",
+        "feet_boots",
+        "acc_004",
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_traveler.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_traveler.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "preset_m1_villager",
+      "case_type": "job_preset",
+      "parts": [
+        "face_001",
+        "hair_001",
+        "outfit_001",
+        "lower_trousers",
+        "feet_villager_shoes",
+        "acc_002",
+        "acc_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\preset_m1_villager.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\preset_m1_villager.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_adventurer_npc_20261212",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_012",
+        "hair_007",
+        "outfit_008",
+        "lower_shorts",
+        "feet_boots",
+        "acc_005",
+        "acc_012"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_adventurer_npc_20261212.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_adventurer_npc_20261212.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_artisan_npc_20261213",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_006",
+        "hair_020",
+        "outfit_019",
+        "lower_work_pants",
+        "feet_boots",
+        "acc_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_artisan_npc_20261213.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_artisan_npc_20261213.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_cleric_npc_20261214",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_007",
+        "hair_009",
+        "outfit_019",
+        "lower_trousers",
+        "feet_shoes",
+        "acc_005",
+        "acc_013"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_cleric_npc_20261214.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_cleric_npc_20261214.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_farmer_npc_20261215",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_009",
+        "hair_016",
+        "outfit_007",
+        "lower_work_pants",
+        "feet_villager_shoes",
+        "acc_003",
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_farmer_npc_20261215.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_farmer_npc_20261215.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_guard_npc_20261216",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_011",
+        "hair_003",
+        "outfit_011",
+        "lower_trousers",
+        "feet_boots",
+        "acc_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_guard_npc_20261216.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_guard_npc_20261216.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_merchant_npc_20261217",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_002",
+        "hair_018",
+        "outfit_001",
+        "lower_work_pants",
+        "feet_boots"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_merchant_npc_20261217.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_merchant_npc_20261217.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_traveler_npc_20261218",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_011",
+        "hair_013",
+        "outfit_024",
+        "lower_trousers",
+        "feet_shoes",
+        "acc_011"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_traveler_npc_20261218.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_traveler_npc_20261218.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "random_villager_npc_20261219",
+      "case_type": "deterministic_random_npc",
+      "parts": [
+        "face_001",
+        "hair_016",
+        "outfit_003",
+        "lower_trousers",
+        "feet_villager_shoes",
+        "acc_002",
+        "acc_010"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\random_villager_npc_20261219.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\random_villager_npc_20261219.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4995 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "hat_acc_001_hair_001",
+      "case_type": "hat_hair_pair",
+      "parts": [
+        "acc_001",
+        "hair_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\hat_acc_001_hair_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\hat_acc_001_hair_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "hat_acc_002_hair_001",
+      "case_type": "hat_hair_pair",
+      "parts": [
+        "acc_002",
+        "hair_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\hat_acc_002_hair_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\hat_acc_002_hair_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "hat_acc_003_hair_001",
+      "case_type": "hat_hair_pair",
+      "parts": [
+        "acc_003",
+        "hair_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\hat_acc_003_hair_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\hat_acc_003_hair_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "hat_acc_004_hair_001",
+      "case_type": "hat_hair_pair",
+      "parts": [
+        "acc_004",
+        "hair_001"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\hat_acc_004_hair_001.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\hat_acc_004_hair_001.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "longhair_hair_011_acc_009",
+      "case_type": "longhair_back_pair",
+      "parts": [
+        "hair_011",
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\longhair_hair_011_acc_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\longhair_hair_011_acc_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Dash",
+          "metric": "self_collision",
+          "bone_or_pair": "Head|Forearm_R",
+          "time_s": 0.32292,
+          "frame": 7.75,
+          "observed": 9.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\longhair_hair_011_acc_009.glb --clips Dash --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "longhair_hair_012_acc_009",
+      "case_type": "longhair_back_pair",
+      "parts": [
+        "hair_012",
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\longhair_hair_012_acc_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\longhair_hair_012_acc_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 0,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 0,
+      "material_findings": [],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    },
+    {
+      "case_id": "longhair_hair_013_acc_009",
+      "case_type": "longhair_back_pair",
+      "parts": [
+        "hair_013",
+        "acc_009"
+      ],
+      "status": "audited",
+      "glb": "research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\longhair_hair_013_acc_009.glb",
+      "audit": "research\\masspack_m1\\reports\\m1_1_motion_audit\\per_case\\longhair_hair_013_acc_009.json",
+      "clips": [
+        "Idle",
+        "Walk",
+        "Dash",
+        "Jump"
+      ],
+      "errors": 1,
+      "warnings": 1,
+      "inherited_base_errors": 1,
+      "material_errors": 0,
+      "material_warnings": 1,
+      "material_findings": [
+        {
+          "clip": "Dash",
+          "metric": "self_collision",
+          "bone_or_pair": "Head|Forearm_R",
+          "time_s": 0.32292,
+          "frame": 7.75,
+          "observed": 9.0,
+          "threshold": 8,
+          "unit": "cells",
+          "severity": "warning",
+          "repro_cmd": ".\\.venv\\Scripts\\python.exe scripts\\audit_animation.py --glb research\\masspack_m1\\reports\\m1_1_motion_audit\\glb\\longhair_hair_013_acc_009.glb --clips Dash --vox-per-meter 70",
+          "collision_role": "core",
+          "threshold_key": "self_collision_cells"
+        }
+      ],
+      "unverified": [
+        "self_collision/weapon_overlap: 格子非整列（最大誤差 0.4977 vox）のため頂点＋三角形重心で近似（セル数は近似）",
+        "weapon_body_overlap/weapon_ground: 武器ボーンが見つからないため未検査",
+        "foot_slip: --contacts で接地区間が指定されていないため未検証（root-local の接地推定は行わない）",
+        "hold_drift: 明示ホールド区間なし（自動検出の静止区間のみ info で報告）"
+      ]
+    }
+  ],
+  "coverage_note": "Single-asset tests and selected job/random/targeted pairs only; unenumerated pairwise combinations remain unverified."
+}

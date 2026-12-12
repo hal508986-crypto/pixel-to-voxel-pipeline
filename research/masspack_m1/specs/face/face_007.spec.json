@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_007",
+  "category": "face",
+  "slot": "face",
+  "display_name": "おっとりした顔 / Serene Mild Face",
+  "display_name_en": "Serene Mild",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "soft_oval",
+    "brow_style": "high_gentle",
+    "mouth_style": "tiny_smile",
+    "cheek_style": "warm_blush"
+  },
+  "style_tags": [
+    "serene",
+    "mild",
+    "polite",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "oval_eye",
+    "high_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "cleric",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "高めの細アーチ眉と控えめな小微笑みで、柔和顔より上品でおっとりした空気感を分離。",
+    "rejected_summary": "チークを3vox幅にした案は赤面しすぎたため2vox控えめ配置へ調整。"
+  }
+}

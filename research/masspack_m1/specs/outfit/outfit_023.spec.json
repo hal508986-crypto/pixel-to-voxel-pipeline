@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_023",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "冬向けファー襟コート / Winter Fur-Collar Coat",
+  "display_name_en": "Winter Fur Coat",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "fur_collar",
+    "torso_layer": "winter_coat",
+    "sleeve": "fur_cuff_long",
+    "belt": "leather_buckle",
+    "hem": "fur_trim_hem",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "winter",
+    "regional_cold",
+    "coat",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "fluffy_fur_collar",
+    "fur_cuffs"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "首元と袖口・裾の明るいファー縁取りで寒冷地・冬差分を64pxでも即座に伝達。",
+    "rejected_summary": "ファーを首の周囲radius=3で膨らませた案は顎と干渉したためz=66..70の前面寄り配置へ修正。"
+  }
+}

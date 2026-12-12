@@ -19,6 +19,8 @@
       "indices": [16, 17, 18, 19],
       "names": ["skin_s", "skin_d", "skin_m", "skin_l"],
       "ramp_thresholds": [-0.36, -0.10, 0.28],
+      "shade_mode": "flat",
+      "flat_palette_index": 18,
       "swappable": true,
       "ramp_profile": "skin"
     },

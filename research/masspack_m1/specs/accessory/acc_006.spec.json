@@ -1,0 +1,46 @@
+{
+  "asset_id": "acc_006",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "職人の額ゴーグル / Artisan Forehead Goggles",
+  "display_name_en": "Artisan Goggles",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "goggles"
+  },
+  "style_tags": [
+    "artisan",
+    "traveler",
+    "goggles",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "twin_lens_forehead",
+    "readable_64px"
+  ],
+  "interference_tags": [
+    "forehead_band"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [
+    "hair_022"
+  ],
+  "recommended_jobs": [
+    "artisan",
+    "adventurer",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "額配置の革帯＋左右金属レンズ＋シアン反射で職人・冒険者の差別化に極めて有効。",
+    "rejected_summary": "目上に装着する案は顔が見えなくなったため額載せ方式を採用。"
+  }
+}

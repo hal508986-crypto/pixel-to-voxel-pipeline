@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_villager",
+  "display_name": "M1 村人 / Villager",
+  "parts": {
+    "face": "face_001",
+    "hair": "hair_001",
+    "upper": "outfit_001",
+    "lower": "lower_trousers",
+    "feet": "feet_villager_shoes",
+    "headwear": "acc_002",
+    "back": "acc_012"
+  },
+  "colors": {
+    "Skin": "#F4CDB2",
+    "Hair": "#5C4033",
+    "Eye": "#6E4A32",
+    "PrimaryCloth": "#D6CEBC",
+    "SecondaryCloth": "#6E5D4B",
+    "Accent": "#B88A44",
+    "Leather": "#6E4730",
+    "Metal": "#8B939E"
+  }
+}

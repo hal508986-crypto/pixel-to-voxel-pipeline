@@ -1,0 +1,57 @@
+{
+  "asset_id": "hair_016",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "サイドポニーテール / Side Ponytail",
+  "display_name_en": "Side Ponytail",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": 51,
+    "bangs_style": "wispy",
+    "side_style": "cheek_lock",
+    "back_style": "side_pony",
+    "ahoge": false,
+    "tie": true
+  },
+  "style_tags": [
+    "ponytail",
+    "active",
+    "asymmetric",
+    "youth",
+    "tied",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "asymmetric_tail",
+    "front_visible_tail"
+  ],
+  "interference_tags": [
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "hairpin",
+    "ribbon",
+    "glasses",
+    "back_pack"
+  ],
+  "incompatible_with": [
+    "acc_004"
+  ],
+  "recommended_jobs": [
+    "villager",
+    "adventurer",
+    "merchant",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "正面からも片側シルエットが飛び出して見えるため、群衆内で強い個性差を生む。",
+    "rejected_summary": "左右両方に出した案はツインテールと重複したため片側非対称に確定。"
+  }
+}

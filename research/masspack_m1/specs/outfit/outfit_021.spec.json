@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_021",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "神殿僧侶のストール付き僧服 / Temple Cleric Vestment",
+  "display_name_en": "Cleric Vestment",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "stand_collar",
+    "torso_layer": "cleric_stole",
+    "sleeve": "long_accent_cuff",
+    "belt": "cloth_sash",
+    "hem": "long_robe_thigh",
+    "base_mat": "secondary"
+  },
+  "style_tags": [
+    "cleric",
+    "priest",
+    "ceremonial",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "vertical_stole",
+    "accent_trim"
+  ],
+  "interference_tags": [
+    "motion_safe",
+    "thigh_overlay_keepout"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "cleric"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "白系法衣にPrimaryCloth+Accentの垂れストールを掛け、64pxでも僧侶・治療師が一目瞭然。",
+    "rejected_summary": "ストール幅2vox案は細すぎたため左右各3voxの明瞭な縦ラインに調整。"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "asset_id": "acc_011",
+  "category": "accessory",
+  "slot": "back",
+  "display_name": "斜め掛けサッチェル鞄 / Crossbody Satchel",
+  "display_name_en": "Crossbody Satchel",
+  "compose_mode": "attachment",
+  "priority": 70,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "satchel"
+  },
+  "style_tags": [
+    "bag",
+    "traveler",
+    "merchant",
+    "adventurer"
+  ],
+  "silhouette_tags": [
+    "diagonal_strap",
+    "side_bag"
+  ],
+  "interference_tags": [
+    "pelvis_back_right_safe"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "merchant",
+    "adventurer",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "胸の斜め革ベルト＋背面寄り腰鞄で腕スイングと干渉せず旅人・配達人らしさを演出。",
+    "rejected_summary": "真横腰掛け案はWalk時の前腕と衝突したためy=54..61の背面寄り配置に修正。"
+  }
+}

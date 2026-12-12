@@ -77,6 +77,9 @@ public:
                 std::string hex = colors.count(cat_name) ? colors[cat_name] : "#CCCCCC";
                 std::string prof = cdef.has("ramp_profile") ? cdef.at("ramp_profile").as_str() : "cloth";
                 auto ramp = generate_ramp(hex, prof);
+                if (cdef.has("shade_mode") && cdef.at("shade_mode").as_str() == "flat") {
+                    ramp.fill(ramp[2]);
+                }
                 for (size_t i = 0; i < idxs.size() && i < 4; ++i) {
                     pal[idxs[i].as_i64()] = ramp[i];
                 }

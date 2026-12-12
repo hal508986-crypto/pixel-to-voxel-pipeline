@@ -1,0 +1,52 @@
+{
+  "asset_id": "outfit_019",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "見習い魔導師のローブ / Apprentice Mage Robe",
+  "display_name_en": "Mage Robe",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "wide_shawl_collar",
+    "torso_layer": "robe_trim",
+    "sleeve": "wide_bell_sleeve",
+    "belt": "cloth_sash",
+    "hem": "long_robe_thigh",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "robe",
+    "mage",
+    "adventurer",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "gold_trim_robe",
+    "bell_cuffs",
+    "long_hem"
+  ],
+  "interference_tags": [
+    "motion_safe",
+    "thigh_overlay_keepout"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "cleric",
+    "adventurer",
+    "merchant"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "内股キープアウト付き太もも裾＋金縁取り＋広がり袖口で魔導師・学者ローブを破綻なく再現。",
+    "rejected_summary": "足首までの完全筒型ローブは脚ボーン跨ぎで歩行破綻したため太もも分離型へ最適化。"
+  }
+}

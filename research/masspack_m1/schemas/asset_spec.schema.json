@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixel-to-voxel-pipeline.local/schemas/asset_spec.schema.json",
+  "title": "Regeneratable Modular Asset Spec (MassPack M1)",
+  "type": "object",
+  "required": [
+    "asset_id",
+    "category",
+    "slot",
+    "display_name",
+    "compose_mode",
+    "priority",
+    "generator_module",
+    "generator_fn",
+    "params",
+    "style_tags",
+    "silhouette_tags",
+    "interference_tags",
+    "recommended_jobs",
+    "authoring_round",
+    "status"
+  ],
+  "properties": {
+    "asset_id": { "type": "string", "pattern": "^(hair|face|outfit|acc)_[0-9]{3}$" },
+    "category": { "type": "string", "enum": ["hair", "face", "outfit", "accessory"] },
+    "slot": { "type": "string", "enum": ["face", "hair", "upper", "lower", "feet", "headwear", "back"] },
+    "display_name": { "type": "string" },
+    "display_name_en": { "type": "string" },
+    "compose_mode": { "type": "string", "enum": ["paint", "overlay", "replace", "attachment"] },
+    "priority": { "type": "integer" },
+    "generator_module": { "type": "string" },
+    "generator_fn": { "type": "string" },
+    "params": { "type": "object" },
+    "style_tags": { "type": "array", "items": { "type": "string" } },
+    "silhouette_tags": { "type": "array", "items": { "type": "string" } },
+    "interference_tags": { "type": "array", "items": { "type": "string" } },
+    "compatible_with": { "type": "array", "items": { "type": "string" } },
+    "incompatible_with": { "type": "array", "items": { "type": "string" } },
+    "recommended_jobs": { "type": "array", "items": { "type": "string" } },
+    "palette_behavior": { "type": "object" },
+    "authoring_round": { "type": "string" },
+    "status": { "type": "string", "enum": ["final", "candidate", "rejected"] },
+    "ab_decision": {
+      "type": "object",
+      "properties": {
+        "round1_winner": { "type": "string" },
+        "adopted_reason": { "type": "string" },
+        "rejected_summary": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_cleric",
+  "display_name": "M1 僧職 / Cleric",
+  "parts": {
+    "face": "face_007",
+    "hair": "hair_018",
+    "upper": "outfit_021",
+    "lower": "lower_trousers",
+    "feet": "feet_shoes",
+    "headwear": "acc_008",
+    "back": "acc_015"
+  },
+  "colors": {
+    "Skin": "#FAE0CC",
+    "Hair": "#C8D0DC",
+    "Eye": "#7A4EC4",
+    "PrimaryCloth": "#3C5C84",
+    "SecondaryCloth": "#DCD8CE",
+    "Accent": "#D8A638",
+    "Leather": "#5C3C28",
+    "Metal": "#C8D8EC"
+  }
+}

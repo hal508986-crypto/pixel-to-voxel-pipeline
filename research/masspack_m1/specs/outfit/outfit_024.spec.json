@@ -1,0 +1,52 @@
+{
+  "asset_id": "outfit_024",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "厚手キルティング防寒上着 / Quilted Gambeson Jacket",
+  "display_name_en": "Quilted Jacket",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "stand_collar",
+    "torso_layer": "quilted_gambeson",
+    "sleeve": "long_cuff",
+    "belt": "leather_buckle",
+    "hem": "jacket_hem",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "winter",
+    "gambeson",
+    "guard",
+    "workwear",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "quilted_ribs",
+    "sturdy_torso"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "artisan",
+    "traveler",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "縦ステッチ陰影のギャンベゾン構造で防寒着にも軽装歩兵服にも兼用できる高汎用枠。",
+    "rejected_summary": "格子模様を1-voxごとに刻んだ案は64pxでノイズ化したため縦3-voxピッチの簡潔リブへ整理。"
+  }
+}

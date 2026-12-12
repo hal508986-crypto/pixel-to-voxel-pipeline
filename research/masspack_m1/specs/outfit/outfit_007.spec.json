@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_007",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "木工・作業着ジャケット / Carpenter Work Jacket",
+  "display_name_en": "Work Jacket",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "stand_collar",
+    "torso_layer": "work_jacket",
+    "sleeve": "long_cuff",
+    "belt": "leather_buckle",
+    "hem": "jacket_hem",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "artisan",
+    "workwear",
+    "unisex",
+    "sturdy"
+  ],
+  "silhouette_tags": [
+    "front_pockets",
+    "stand_collar"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "artisan",
+    "farmer",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "前開き作業ジャケット＋左右胸ポケットでエプロン以外の職人バリエーションを拡充。",
+    "rejected_summary": "袖を太くした案は腕振り時に胴体と擦れたためradius=1袖＋肩補強に収束。"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "asset_id": "hair_002",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "活発ツンツンベリーショート / Active Spiky Short",
+  "display_name_en": "Spiky Short",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 2,
+    "part_x": null,
+    "bangs_style": "spiky",
+    "side_style": "short_crop",
+    "back_style": "spiky_short",
+    "ahoge": true,
+    "tie": false
+  },
+  "style_tags": [
+    "short",
+    "active",
+    "youth",
+    "spiky",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "spiky_crown",
+    "dynamic_outline"
+  ],
+  "interference_tags": [
+    "hat_high_volume"
+  ],
+  "compatible_with": [
+    "hairpin",
+    "glasses",
+    "goggles"
+  ],
+  "incompatible_with": [
+    "acc_003",
+    "acc_004",
+    "acc_008",
+    "headwear_cloth_cap"
+  ],
+  "recommended_jobs": [
+    "adventurer",
+    "traveler",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "頭頂と襟足の2-voxスパイク束で64px遠景でも活発さが即識別可能。",
+    "rejected_summary": "R1-Bの1-vox細トゲは64pxでノイズ化し折損見えしたため2-vox束へ太らせた。"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_005",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "宿屋・酒場のロングエプロン / Tavern Bib Apron",
+  "display_name_en": "Tavern Apron",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "round_neck",
+    "torso_layer": "cloth_bib_apron",
+    "sleeve": "puff_half",
+    "belt": "cloth_sash",
+    "hem": "apron_skirt",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "villager",
+    "apron",
+    "tavern",
+    "domestic"
+  ],
+  "silhouette_tags": [
+    "bib_apron_white",
+    "puff_sleeves"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "merchant",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "SecondaryClothの清潔な布エプロン＋パフ半袖で宿屋・パン屋・酒場NPCを一発識別。",
+    "rejected_summary": "革色エプロン案は鍛冶職人と混同したため布系コントラストを採用。"
+  }
+}

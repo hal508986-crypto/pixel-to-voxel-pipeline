@@ -1,0 +1,23 @@
+{
+  "preset_id": "preset_m1_merchant",
+  "display_name": "M1 商人 / Merchant",
+  "parts": {
+    "face": "face_010",
+    "hair": "hair_009",
+    "upper": "outfit_009",
+    "lower": "lower_trousers",
+    "feet": "feet_shoes",
+    "headwear": "acc_005",
+    "back": "acc_014"
+  },
+  "colors": {
+    "Skin": "#FAE0CC",
+    "Hair": "#282D3C",
+    "Eye": "#2E78C8",
+    "PrimaryCloth": "#7E2E3C",
+    "SecondaryCloth": "#E2DAC8",
+    "Accent": "#E0B446",
+    "Leather": "#462A20",
+    "Metal": "#C89B54"
+  }
+}

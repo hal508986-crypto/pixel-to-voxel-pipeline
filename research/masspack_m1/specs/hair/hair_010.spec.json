@@ -1,0 +1,53 @@
+{
+  "asset_id": "hair_010",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "落ち着きサイドパート / Calm Side-Part Adult",
+  "display_name_en": "Calm Side-Part",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": 40,
+    "bangs_style": "mature_part",
+    "side_style": "ear_tuck",
+    "back_style": "medium_neat",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "medium",
+    "adult",
+    "calm",
+    "unisex",
+    "no_bangs"
+  ],
+  "silhouette_tags": [
+    "asymmetric_part",
+    "neat_outline"
+  ],
+  "interference_tags": [
+    "hat_friendly",
+    "hood_friendly"
+  ],
+  "compatible_with": [
+    "all_hat",
+    "all_hood"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "artisan",
+    "cleric",
+    "guard"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "7:3分けの落ち着いた大人向けシルエット。顔・メガネ・帽子の全てと干渉ゼロ。",
+    "rejected_summary": "片側を大きく垂らした案は視界を塞いだため耳掛け処理へ統一。"
+  }
+}

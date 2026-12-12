@@ -1,0 +1,54 @@
+{
+  "asset_id": "hair_024",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "オールバック壮年 / Slicked-Back Mature",
+  "display_name_en": "Slicked-Back",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 1,
+    "part_x": null,
+    "bangs_style": "slick_back",
+    "side_style": "cropped_tight",
+    "back_style": "slick_nape",
+    "ahoge": false,
+    "tie": false
+  },
+  "style_tags": [
+    "short",
+    "no_bangs",
+    "adult",
+    "mature",
+    "calm"
+  ],
+  "silhouette_tags": [
+    "open_forehead",
+    "swept_crown"
+  ],
+  "interference_tags": [
+    "hat_friendly",
+    "hood_friendly"
+  ],
+  "compatible_with": [
+    "all_hat",
+    "all_hood",
+    "glasses"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "merchant",
+    "artisan",
+    "cleric"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "前髪なし＋後方への流れ筋で衛兵隊長・熟練商人・壮年NPCの年齢層を明確化。",
+    "rejected_summary": "額の生え際を直線にした案は不自然だったため中央を軽く後ろへ上げる自然な生え際に調整。"
+  }
+}

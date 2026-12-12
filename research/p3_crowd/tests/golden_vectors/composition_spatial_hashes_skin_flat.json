@@ -1,0 +1,1808 @@
+{
+  "schema_version": "1.0.0",
+  "algorithm": "FNV-1a-64 over field name, little-endian x/y/z dimensions, and C-order field bytes",
+  "bias_normalization": "round(float64(bias) * 1e6) to signed int32; equal bins imply pairwise absolute difference < 1e-6",
+  "coordinate_order": "x,y,z; flattened as (x * size_y + y) * size_z + z",
+  "cases": [
+    {
+      "label": "base_only",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58392,
+          "field_hashes_fnv1a64": {
+            "owner": "2d392da0156c532a",
+            "mat": "23a560bd6aac907d",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "2d361eefcd973f29",
+            "bias_q1e6": "1ee6a471969140c6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_back_pack",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 60780,
+          "field_hashes_fnv1a64": {
+            "owner": "e109326209244ada",
+            "mat": "d84c512b63c35d91",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "3fe5b4dbfd282be6",
+            "bias_q1e6": "bca6f9ae6caaa84e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_face_calm",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58392,
+          "field_hashes_fnv1a64": {
+            "owner": "2d392da0156c532a",
+            "mat": "cf5344e6ec23a3dd",
+            "fixed_pal": "9d4c33e87956b00f",
+            "pal_out": "ae4b683927683785",
+            "bias_q1e6": "1ee6a471969140c6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_face_gentle",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58392,
+          "field_hashes_fnv1a64": {
+            "owner": "2d392da0156c532a",
+            "mat": "165dcc4744a12951",
+            "fixed_pal": "733d951715b208df",
+            "pal_out": "ab3152d4b8f55ee1",
+            "bias_q1e6": "1ee6a471969140c6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_face_sharp",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58392,
+          "field_hashes_fnv1a64": {
+            "owner": "2d392da0156c532a",
+            "mat": "0a60c4a34e402f8d",
+            "fixed_pal": "5e730c111a09b8d7",
+            "pal_out": "5015448b049d22f9",
+            "bias_q1e6": "1ee6a471969140c6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_face_standard",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58392,
+          "field_hashes_fnv1a64": {
+            "owner": "2d392da0156c532a",
+            "mat": "db5ef6ccd66a8979",
+            "fixed_pal": "0b7ee3a2ff5b44c7",
+            "pal_out": "0c0704f666b62df5",
+            "bias_q1e6": "1ee6a471969140c6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_feet_boots",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 60328,
+          "field_hashes_fnv1a64": {
+            "owner": "9f2189bd59ecae1e",
+            "mat": "f00f45dab4c90b95",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "db7ce6fd962e408d",
+            "bias_q1e6": "889d531df39c635e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_feet_shoes",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 59168,
+          "field_hashes_fnv1a64": {
+            "owner": "62152303825a6a0e",
+            "mat": "427dc84b5006dc2d",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "eb29cb6ba5b6faed",
+            "bias_q1e6": "9609e4ea3dd9688e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_feet_villager_shoes",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 59168,
+          "field_hashes_fnv1a64": {
+            "owner": "62152303825a6a0e",
+            "mat": "132a2bc7e34477a5",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "0c4b98142f7c05a1",
+            "bias_q1e6": "b78e02cfe87f0666"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_bob",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 71811,
+          "field_hashes_fnv1a64": {
+            "owner": "77b0db33ac3a27ed",
+            "mat": "d2ee1702cb44ff13",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "df9701b74c6451e5",
+            "bias_q1e6": "305b5c64ea0df1e6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_center_part",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 70412,
+          "field_hashes_fnv1a64": {
+            "owner": "610b64278bcd9e0e",
+            "mat": "ac89498c808c4c05",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "e36fa91a3b8d9f43",
+            "bias_q1e6": "6bcfde17ce8d352d"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_low_tie",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 67828,
+          "field_hashes_fnv1a64": {
+            "owner": "1700ebda11fae4de",
+            "mat": "d3dd60a6acfd6b55",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "d0e677efec3e0e15",
+            "bias_q1e6": "f0da6243def94b12"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_medium",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 72472,
+          "field_hashes_fnv1a64": {
+            "owner": "308740495a107ac4",
+            "mat": "8f1bc1607ae5af89",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "fcac5ec4019d32d3",
+            "bias_q1e6": "feb39cfafce735e9"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_short",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 69004,
+          "field_hashes_fnv1a64": {
+            "owner": "d0d7bd1ba342298c",
+            "mat": "5498aef8b2526141",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "6fd9daee12e6cb53",
+            "bias_q1e6": "efbce8bcab861615"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_hair_wavy_short",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 68734,
+          "field_hashes_fnv1a64": {
+            "owner": "0073c17bfe3a5fac",
+            "mat": "0ee8674d62744e59",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "567d39eb0c6cc076",
+            "bias_q1e6": "4115218bb47bda0f"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_headwear_circlet",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 58768,
+          "field_hashes_fnv1a64": {
+            "owner": "f498e82e833aff62",
+            "mat": "839986193a668e69",
+            "fixed_pal": "f1b5884555b26d73",
+            "pal_out": "b6898abc56634ee1",
+            "bias_q1e6": "9a5c04837449adee"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_headwear_cloth_cap",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 63126,
+          "field_hashes_fnv1a64": {
+            "owner": "87ca162b418dbbce",
+            "mat": "84f6c86881e8706d",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "f5a6086e757e79d9",
+            "bias_q1e6": "93c2f76d18b8c322"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_lower_shorts",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 60660,
+          "field_hashes_fnv1a64": {
+            "owner": "5ce9981e116c64a6",
+            "mat": "8700a8da8a3e7085",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "8f70579737ed3bb5",
+            "bias_q1e6": "c1df19b1e4714426"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_lower_trousers",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 62188,
+          "field_hashes_fnv1a64": {
+            "owner": "c54ce82ced7c7482",
+            "mat": "3dadc1516a3d86e5",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "82380accf39bbc6d",
+            "bias_q1e6": "38fafb58296e9e26"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_lower_work_pants",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 64348,
+          "field_hashes_fnv1a64": {
+            "owner": "e1f4d6fbeca079d2",
+            "mat": "f235bcfefeaa9245",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "2cdc45e74d0fc235",
+            "bias_q1e6": "e00af880caf08abe"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "9d7f03bd23ae83ac",
+            "mat": "7c189972cf63510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "834ba5816169500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2348,
+          "field_hashes_fnv1a64": {
+            "owner": "372fbe95d8e529cc",
+            "mat": "ce3aa36c09a4510f",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "db8d31778960500b",
+            "bias_q1e6": "fb788ab0acc0a864"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_upper_artisan_apron",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 62778,
+          "field_hashes_fnv1a64": {
+            "owner": "e55c0425041c86ee",
+            "mat": "c8ea6c852a6581e5",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "b26981c9b1895458",
+            "bias_q1e6": "ef7c62202b8404c2"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "d51695f569410e34",
+            "mat": "e2da02c52fe4a5ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "6ec502d7161aa1f1",
+            "bias_q1e6": "2c820e8acfc2ed64"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "3df605ac9e22b950",
+            "mat": "7b6cb8bcdc6ec1ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "d89ce0058ec6daf1",
+            "bias_q1e6": "78f8a629c9e32624"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_upper_cuirass",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 60870,
+          "field_hashes_fnv1a64": {
+            "owner": "9eed28cbcad0e56e",
+            "mat": "72bc703088e3e339",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "d6cacb49b47b9039",
+            "bias_q1e6": "b43b3e9d9dbbda66"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "156fbd5aa7501e74",
+            "mat": "062ca29dd4fa9dc3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "1b3863b101be3633",
+            "bias_q1e6": "396261dec92ad26c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "003a1bd0fb38ae84",
+            "mat": "b6832e8a261edea3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "c21edcb6932c968b",
+            "bias_q1e6": "95e414807e9e7e6c"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_upper_merchant_vest",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 61618,
+          "field_hashes_fnv1a64": {
+            "owner": "d2cd23b7b43a6d8a",
+            "mat": "23bc06628a713dc9",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "caff4a5f6cd8e75d",
+            "bias_q1e6": "8d01c643fb71468a"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "c9494a778d037daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "21e172e603a1a325",
+            "bias_q1e6": "48122395fe312e8c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "00d471c1e65f7daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "08e32c159b46a45d",
+            "bias_q1e6": "4dcc17317a55150c"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_upper_tunic",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 61786,
+          "field_hashes_fnv1a64": {
+            "owner": "8046c69ad5daafea",
+            "mat": "0c81b3df4ba78e89",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "f1df5a4bf2fe36b4",
+            "bias_q1e6": "a1fd40ddb1ef13af"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "9da52c3375c7b84f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "6f5027ddd8295c61",
+            "bias_q1e6": "b74bfa7f33ff50dc"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "a976a597d272a04f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "89d46aef837df4a1",
+            "bias_q1e6": "341c07dae73317dc"
+          }
+        }
+      }
+    },
+    {
+      "label": "single_upper_villager_shirt",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 61382,
+          "field_hashes_fnv1a64": {
+            "owner": "751b33d55417592e",
+            "mat": "9da815ecfac55d29",
+            "fixed_pal": "83e914f23b6959b3",
+            "pal_out": "a1d98c35dbe87f91",
+            "bias_q1e6": "ea40d18bb7388b5e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "9567ea202408d774",
+            "mat": "9f7784aa68c77863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "f43a933c78f67615",
+            "bias_q1e6": "eccd2d81c7fa6e04"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "24ae39873c1214e4",
+            "mat": "a3ca043cbfba2863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "30d12a737400a061",
+            "bias_q1e6": "66ec518cdc99de04"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_adventurer",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 82016,
+          "field_hashes_fnv1a64": {
+            "owner": "af7afdd3c7736eaa",
+            "mat": "3b5907ad64187b59",
+            "fixed_pal": "5b2e7a1d7d360797",
+            "pal_out": "e04ae696714dd127",
+            "bias_q1e6": "d37886fe3cc552d8"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "9da52c3375c7b84f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "6f5027ddd8295c61",
+            "bias_q1e6": "b74bfa7f33ff50dc"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "a976a597d272a04f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "89d46aef837df4a1",
+            "bias_q1e6": "341c07dae73317dc"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_artisan",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 77282,
+          "field_hashes_fnv1a64": {
+            "owner": "d212cb498c47ba3e",
+            "mat": "3d1d8bd4937e7e71",
+            "fixed_pal": "5e730c111a09b8d7",
+            "pal_out": "9a852e8eb40d75fc",
+            "bias_q1e6": "f6039cd1ccd8abb6"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "d51695f569410e34",
+            "mat": "e2da02c52fe4a5ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "6ec502d7161aa1f1",
+            "bias_q1e6": "2c820e8acfc2ed64"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "3df605ac9e22b950",
+            "mat": "7b6cb8bcdc6ec1ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "d89ce0058ec6daf1",
+            "bias_q1e6": "78f8a629c9e32624"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_knight",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 76590,
+          "field_hashes_fnv1a64": {
+            "owner": "005e490ef36d7376",
+            "mat": "31ec76afac620fa1",
+            "fixed_pal": "fa9765c95bc94c97",
+            "pal_out": "e2a357cdf20d5da3",
+            "bias_q1e6": "a6755fa769af64fd"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "156fbd5aa7501e74",
+            "mat": "062ca29dd4fa9dc3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "1b3863b101be3633",
+            "bias_q1e6": "396261dec92ad26c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "003a1bd0fb38ae84",
+            "mat": "b6832e8a261edea3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "c21edcb6932c968b",
+            "bias_q1e6": "95e414807e9e7e6c"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_merchant",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 79496,
+          "field_hashes_fnv1a64": {
+            "owner": "6cdcc1049a3b93c6",
+            "mat": "7dd3421fb3b68615",
+            "fixed_pal": "9d4c33e87956b00f",
+            "pal_out": "a1f7f9d5a4808207",
+            "bias_q1e6": "b700ce7d246a5b19"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "c9494a778d037daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "21e172e603a1a325",
+            "bias_q1e6": "48122395fe312e8c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "00d471c1e65f7daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "08e32c159b46a45d",
+            "bias_q1e6": "4dcc17317a55150c"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_scout",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 76520,
+          "field_hashes_fnv1a64": {
+            "owner": "89a76acc84383024",
+            "mat": "0bca84436ae25ee1",
+            "fixed_pal": "0b7ee3a2ff5b44c7",
+            "pal_out": "0865b8a75698ea0b",
+            "bias_q1e6": "a37c718fdcef1268"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "9da52c3375c7b84f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "6f5027ddd8295c61",
+            "bias_q1e6": "b74bfa7f33ff50dc"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "a976a597d272a04f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "89d46aef837df4a1",
+            "bias_q1e6": "341c07dae73317dc"
+          }
+        }
+      }
+    },
+    {
+      "label": "preset_villager",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 82251,
+          "field_hashes_fnv1a64": {
+            "owner": "3a63fb73eb90410d",
+            "mat": "1f52291c7f9e1f13",
+            "fixed_pal": "733d951715b208df",
+            "pal_out": "6b655938eea90824",
+            "bias_q1e6": "0a0aa970d3728cf5"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "9567ea202408d774",
+            "mat": "9f7784aa68c77863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "f43a933c78f67615",
+            "bias_q1e6": "eccd2d81c7fa6e04"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "24ae39873c1214e4",
+            "mat": "a3ca043cbfba2863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "30d12a737400a061",
+            "bias_q1e6": "66ec518cdc99de04"
+          }
+        }
+      }
+    },
+    {
+      "label": "npc_202600",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 83428,
+          "field_hashes_fnv1a64": {
+            "owner": "b5ff3497005c5610",
+            "mat": "0b52a6fd21e22f01",
+            "fixed_pal": "733d951715b208df",
+            "pal_out": "9eefb6453bf0554a",
+            "bias_q1e6": "266690892080dca9"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "d51695f569410e34",
+            "mat": "e2da02c52fe4a5ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "6ec502d7161aa1f1",
+            "bias_q1e6": "2c820e8acfc2ed64"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3068,
+          "field_hashes_fnv1a64": {
+            "owner": "3df605ac9e22b950",
+            "mat": "7b6cb8bcdc6ec1ff",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "d89ce0058ec6daf1",
+            "bias_q1e6": "78f8a629c9e32624"
+          }
+        }
+      }
+    },
+    {
+      "label": "npc_202601",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 79954,
+          "field_hashes_fnv1a64": {
+            "owner": "87068636a26f5122",
+            "mat": "7f91b1b4d5fdcb91",
+            "fixed_pal": "cd37923ae9bd8a6f",
+            "pal_out": "9c71c2a684dac5cf",
+            "bias_q1e6": "840174248d80a78c"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "9da52c3375c7b84f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "6f5027ddd8295c61",
+            "bias_q1e6": "b74bfa7f33ff50dc"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "a976a597d272a04f",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "89d46aef837df4a1",
+            "bias_q1e6": "341c07dae73317dc"
+          }
+        }
+      }
+    },
+    {
+      "label": "npc_202602",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 78743,
+          "field_hashes_fnv1a64": {
+            "owner": "988fc41b0d93034d",
+            "mat": "32defba96eed01fb",
+            "fixed_pal": "5e730c111a09b8d7",
+            "pal_out": "3629965ac3914f51",
+            "bias_q1e6": "7a1061832c7d4d3e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "324bdf23b004920c",
+            "mat": "c9494a778d037daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "21e172e603a1a325",
+            "bias_q1e6": "48122395fe312e8c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3360,
+          "field_hashes_fnv1a64": {
+            "owner": "0ce2da19e407d5cc",
+            "mat": "00d471c1e65f7daf",
+            "fixed_pal": "4256201ea66b9db1",
+            "pal_out": "08e32c159b46a45d",
+            "bias_q1e6": "4dcc17317a55150c"
+          }
+        }
+      }
+    },
+    {
+      "label": "npc_202603",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 78356,
+          "field_hashes_fnv1a64": {
+            "owner": "bc7d88bf3bb0a71a",
+            "mat": "435c92752abd0f05",
+            "fixed_pal": "733d951715b208df",
+            "pal_out": "8075ef0e722da91a",
+            "bias_q1e6": "6b453f1a2e9c499e"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "9567ea202408d774",
+            "mat": "9f7784aa68c77863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "f43a933c78f67615",
+            "bias_q1e6": "eccd2d81c7fa6e04"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 3032,
+          "field_hashes_fnv1a64": {
+            "owner": "24ae39873c1214e4",
+            "mat": "a3ca043cbfba2863",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "30d12a737400a061",
+            "bias_q1e6": "66ec518cdc99de04"
+          }
+        }
+      }
+    },
+    {
+      "label": "npc_202604",
+      "spaces": {
+        "body_world": {
+          "shape_xyz": [
+            96,
+            96,
+            114
+          ],
+          "occupied_voxels": 77654,
+          "field_hashes_fnv1a64": {
+            "owner": "a472d89886e0e188",
+            "mat": "f74a8eca9f2c26c9",
+            "fixed_pal": "0b7ee3a2ff5b44c7",
+            "pal_out": "b5d3bff0c22298c3",
+            "bias_q1e6": "45ddc3d27834259d"
+          }
+        },
+        "arm_local_L": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "156fbd5aa7501e74",
+            "mat": "062ca29dd4fa9dc3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "1b3863b101be3633",
+            "bias_q1e6": "396261dec92ad26c"
+          }
+        },
+        "arm_local_R": {
+          "shape_xyz": [
+            24,
+            24,
+            48
+          ],
+          "occupied_voxels": 2996,
+          "field_hashes_fnv1a64": {
+            "owner": "003a1bd0fb38ae84",
+            "mat": "b6832e8a261edea3",
+            "fixed_pal": "a5dbd60f73213bb1",
+            "pal_out": "c21edcb6932c968b",
+            "bias_q1e6": "95e414807e9e7e6c"
+          }
+        }
+      }
+    }
+  ]
+}

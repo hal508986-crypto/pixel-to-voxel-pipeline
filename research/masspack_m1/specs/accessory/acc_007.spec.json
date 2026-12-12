@@ -1,0 +1,43 @@
+{
+  "asset_id": "acc_007",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "飾りイヤリング / Drop Gem Earrings",
+  "display_name_en": "Drop Earrings",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "earrings"
+  },
+  "style_tags": [
+    "jewelry",
+    "merchant",
+    "villager",
+    "subtle"
+  ],
+  "silhouette_tags": [
+    "side_ear_drops"
+  ],
+  "interference_tags": [
+    "hair_universal"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "villager",
+    "cleric"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "左右耳下に2x3voxの金＋宝石ドロップを配置し、髪型を邪魔せず華やかさを追加。",
+    "rejected_summary": "1-vox点配置案は96pxでも消失したため2-vox幅のドロップ形状へ補強。"
+  }
+}

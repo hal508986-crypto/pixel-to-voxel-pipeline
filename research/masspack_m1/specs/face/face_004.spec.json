@@ -1,0 +1,49 @@
+{
+  "asset_id": "face_004",
+  "category": "face",
+  "slot": "face",
+  "display_name": "クールな顔 / Cool Composed Face",
+  "display_name_en": "Cool Composed",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "narrow_cool",
+    "brow_style": "flat_low",
+    "mouth_style": "small_neutral",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "cool",
+    "composed",
+    "calm",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "narrow_eye",
+    "low_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "merchant",
+    "guard",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "3vox高の涼やかな細目と低め直線眉で落ち着いたクール印象を明確化。",
+    "rejected_summary": "2vox高の極細目は64pxで閉眼に見えたため3vox高（虹彩2段+上まぶた）へ修正。"
+  }
+}

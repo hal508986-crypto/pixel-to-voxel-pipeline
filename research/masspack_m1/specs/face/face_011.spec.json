@@ -1,0 +1,49 @@
+{
+  "asset_id": "face_011",
+  "category": "face",
+  "slot": "face",
+  "display_name": "落ち着いた壮年顔 / Mature Seasoned Face",
+  "display_name_en": "Mature Seasoned",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "mature_steady",
+    "brow_style": "thick_steady",
+    "mouth_style": "firm_wide",
+    "cheek_style": "mature_cheek"
+  },
+  "style_tags": [
+    "mature",
+    "adult",
+    "steady",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "steady_eye",
+    "mature_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "artisan",
+    "merchant",
+    "guard",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "目尻の控えめな陰影と太めの安定眉で、3頭身デフォルメを崩さずに大人・壮年の年齢差を付与。",
+    "rejected_summary": "頬に長い皺線を入れた案は汚れに見えたため目尻下1voxの抑制的陰影に変更。"
+  }
+}

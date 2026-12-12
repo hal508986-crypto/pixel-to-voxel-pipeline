@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_011",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "街道旅人のチュニックコート / Road Traveler Coat",
+  "display_name_en": "Traveler Coat",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "high_collar",
+    "torso_layer": "cross_strap_tunic",
+    "sleeve": "long_cuff",
+    "belt": "leather_buckle",
+    "hem": "slit_tunic",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "traveler",
+    "ranger",
+    "practical",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "high_collar",
+    "cross_chest_strap"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "立て襟＋斜め革ベルトで街道旅人の機能美を64pxでも明快に表現。",
+    "rejected_summary": "襟を高くしすぎた案は顎と干渉したためz<=71に抑制。"
+  }
+}

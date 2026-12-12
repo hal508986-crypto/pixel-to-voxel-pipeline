@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_013",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "隊商のポンチョ風ケープ服 / Caravan Poncho Tunic",
+  "display_name_en": "Caravan Poncho",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "poncho_drape",
+    "torso_layer": "poncho_chest",
+    "sleeve": "long_cuff",
+    "belt": "cloth_sash",
+    "hem": "slit_tunic",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "traveler",
+    "caravan",
+    "regional",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "shoulder_drape_trim",
+    "v_poncho_front"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "traveler",
+    "merchant",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "V字アクセント縁取りのポンチョ胸掛けで異郷・隊商・山岳地域NPCのバリエーションを創出。",
+    "rejected_summary": "腕まで一体化したポンチョ案は腕ボーン跨ぎで破綻するため胴体＋上腕ケープへ安全分割。"
+  }
+}

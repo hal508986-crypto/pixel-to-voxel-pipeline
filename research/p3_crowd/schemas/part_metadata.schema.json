@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixel-to-voxel-pipeline.local/schemas/part_metadata.schema.json",
+  "title": "Modular Voxel Part Metadata (P2/P3 Compatible + MassPack M1)",
+  "type": "object",
+  "required": [
+    "asset_id",
+    "display_name",
+    "schema_version",
+    "target_base_id",
+    "target_base_revision",
+    "slot",
+    "compose_mode",
+    "bones",
+    "coordinate_space",
+    "origin",
+    "vox_per_meter",
+    "geometry_ref",
+    "color_categories",
+    "conflicts",
+    "priority",
+    "tags",
+    "stats"
+  ],
+  "properties": {
+    "asset_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "display_name": { "type": "string", "minLength": 1 },
+    "schema_version": { "type": "string" },
+    "target_base_id": { "const": "voxel_base3h_ref" },
+    "target_base_revision": { "type": "string", "minLength": 7 },
+    "category": { "type": "string", "enum": ["hair", "face", "outfit", "accessory", "lower", "feet"] },
+    "slot": { "type": "string", "enum": ["face", "hair", "upper", "lower", "feet", "headwear", "back"] },
+    "compose_mode": { "type": "string", "enum": ["paint", "overlay", "replace", "attachment"] },
+    "bones": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "socket": { "type": ["string", "null"] },
+    "coordinate_space": { "type": "string", "enum": ["body_world", "arm_local_L", "arm_local_R", "hybrid_body_arm"] },
+    "origin": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "vox_per_meter": { "const": 70.0 },
+    "geometry_ref": { "type": "string" },
+    "hide_mask_ref": { "type": ["string", "null"] },
+    "color_categories": { "type": "array", "items": { "type": "string" } },
+    "palette_behavior": {
+      "type": "object",
+      "properties": {
+        "primary_swappable": { "type": "boolean" },
+        "uses_fixed_colors": { "type": "boolean" },
+        "palette_channels": { "type": "array", "items": { "type": "string" } },
+        "recolor_resilience": { "type": "string", "enum": ["high", "medium", "low"] }
+      }
+    },
+    "style_tags": { "type": "array", "items": { "type": "string" } },
+    "silhouette_tags": { "type": "array", "items": { "type": "string" } },
+    "interference_tags": { "type": "array", "items": { "type": "string" } },
+    "compatible_with": { "type": "array", "items": { "type": "string" } },
+    "incompatible_with": { "type": "array", "items": { "type": "string" } },
+    "recommended_jobs": { "type": "array", "items": { "type": "string" } },
+    "conflicts": {
+      "type": "object",
+      "required": ["incompatible_slots", "incompatible_assets", "clipping_notes"],
+      "properties": {
+        "incompatible_slots": { "type": "array", "items": { "type": "string" } },
+        "incompatible_assets": { "type": "array", "items": { "type": "string" } },
+        "clipping_notes": { "type": "string" }
+      }
+    },
+    "priority": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "authoring_round": { "type": "string" },
+    "revision": { "type": "string" },
+    "status": { "type": "string", "enum": ["final", "candidate", "rejected", "deprecated"] },
+    "generator": {
+      "type": "object",
+      "properties": {
+        "module": { "type": "string" },
+        "function": { "type": "string" },
+        "spec_ref": { "type": "string" },
+        "params_sha256": { "type": "string" }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "stats": {
+      "type": "object",
+      "required": ["voxels", "hide_mask_voxels"],
+      "properties": {
+        "voxels": { "type": "integer", "minimum": 1 },
+        "hide_mask_voxels": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

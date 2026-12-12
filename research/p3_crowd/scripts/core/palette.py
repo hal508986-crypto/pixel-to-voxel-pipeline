@@ -190,6 +190,9 @@ def build_palette_rgba(
         else:
             base_hex = colors.get(cat_name, "#CCCCCC")
             ramp = generate_color_ramp(base_hex, cat_def.get("ramp_profile", "cloth"))
+            if cat_def.get("shade_mode") == "flat":
+                # 旧GLBの肌ランプも同じ基準色へ揃え、ノイズ状の色差を防ぐ。
+                ramp = [ramp[2]] * len(indices)
             for idx, rgb in zip(indices, ramp):
                 arr[0, idx, :3] = rgb
 
@@ -260,6 +263,10 @@ def compute_modular_palette_grid(
         if not np.any(m):
             continue
         cat_def = spec["categories"][cat_name]
+        if cat_def.get("shade_mode") == "flat":
+            # 局所AO・法線シェード・素材biasを肌色へ反映しない。
+            out[m] = np.uint8(cat_def["flat_palette_index"])
+            continue
         indices = cat_def["indices"]
         thresholds = cat_def["ramp_thresholds"]
         vals = shade[m]

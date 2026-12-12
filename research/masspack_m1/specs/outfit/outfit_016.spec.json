@@ -1,0 +1,49 @@
+{
+  "asset_id": "outfit_016",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "城門衛兵の肩当て制服 / Gate Guard Brigandine",
+  "display_name_en": "Guard Brigandine",
+  "compose_mode": "overlay",
+  "priority": 41,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "high_collar",
+    "torso_layer": "brigandine_studs",
+    "sleeve": "pauldron_bracer",
+    "belt": "metal_belt",
+    "hem": "short_vest",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "guard",
+    "brigandine",
+    "sturdy",
+    "martial"
+  ],
+  "silhouette_tags": [
+    "studded_vest",
+    "metal_bracers"
+  ],
+  "interference_tags": [
+    "motion_safe"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "guard",
+    "adventurer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "鋲打ちブリガンダイン＋軽肩当てで重すぎない中級衛兵・警備隊長に最適。",
+    "rejected_summary": "鋲を1-vox間隔で敷き詰めた案は64pxでモアレ化したため3-vox間隔の整然配列に変更。"
+  }
+}

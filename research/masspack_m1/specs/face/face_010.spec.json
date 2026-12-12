@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_010",
+  "category": "face",
+  "slot": "face",
+  "display_name": "聡明な顔 / Intelligent Calm Face",
+  "display_name_en": "Intelligent Calm",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "almond_sharp",
+    "brow_style": "sleek_arch",
+    "mouth_style": "polite_smile",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "intelligent",
+    "scholarly",
+    "refined",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "almond_eye",
+    "sleek_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "cleric",
+    "traveler"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "端正なアーモンド目と細アーチ眉で学者・商人・僧職向けの知的な普段顔を表現。",
+    "rejected_summary": "目幅を狭めた案はクール顔と重複したため横幅6voxを維持し上まつげ形状で差別化。"
+  }
+}

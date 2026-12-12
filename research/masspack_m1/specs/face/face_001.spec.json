@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_001",
+  "category": "face",
+  "slot": "face",
+  "display_name": "柔和な顔 / Gentle Warm Face",
+  "display_name_en": "Gentle Warm",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "droopy_round",
+    "brow_style": "soft_drop",
+    "mouth_style": "warm_smile",
+    "cheek_style": "soft_blush"
+  },
+  "style_tags": [
+    "gentle",
+    "warm",
+    "friendly",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "round_eye",
+    "soft_brow"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "farmer",
+    "cleric"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "目尻1vox下がりの丸目＋大きめハイライトで64pxでも優しい印象が一目で判別可能。",
+    "rejected_summary": "R1-Aの4x4小型目は64pxで表情が潰れ、R1-Bの二重まつげ＋鼻影はノイズ化したため不採用。"
+  }
+}

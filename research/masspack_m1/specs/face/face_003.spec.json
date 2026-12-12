@@ -1,0 +1,48 @@
+{
+  "asset_id": "face_003",
+  "category": "face",
+  "slot": "face",
+  "display_name": "活発な顔 / Lively Energetic Face",
+  "display_name_en": "Lively Energetic",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "bright_wide",
+    "brow_style": "arched_high",
+    "mouth_style": "open_grin",
+    "cheek_style": "soft_blush"
+  },
+  "style_tags": [
+    "active",
+    "youthful",
+    "bright",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "large_eye",
+    "open_smile"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "adventurer",
+    "traveler",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "縦5voxの明るい瞳と2段開きの笑顔で若者・見習い冒険者の活発さを64pxでも維持。",
+    "rejected_summary": "口を横に6vox広げた案は叫び顔に見えたため4vox幅の朗らかな口へ調整。"
+  }
+}

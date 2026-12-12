@@ -1,0 +1,46 @@
+{
+  "asset_id": "acc_005",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "丸メガネ / Round Spectacles",
+  "display_name_en": "Round Glasses",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "glasses"
+  },
+  "style_tags": [
+    "eyewear",
+    "scholar",
+    "merchant",
+    "artisan",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "front_glasses_frame"
+  ],
+  "interference_tags": [
+    "hair_universal"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_face",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "merchant",
+    "cleric",
+    "artisan",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "目の周囲を1-vox金属フレームで囲み瞳を隠さずに知性・商人・学者属性を追加。",
+    "rejected_summary": "レンズを不透明白塗りにした案は顔バリエーションを潰したためフレームのみ中抜き採用。"
+  }
+}

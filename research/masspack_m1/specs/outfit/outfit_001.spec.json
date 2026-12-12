@@ -1,0 +1,50 @@
+{
+  "asset_id": "outfit_001",
+  "category": "outfit",
+  "slot": "upper",
+  "display_name": "シンプル村人シャツ / Simple Villager Shirt",
+  "display_name_en": "Simple Shirt",
+  "compose_mode": "overlay",
+  "priority": 40,
+  "generator_module": "generators.gen_outfit",
+  "generator_fn": "build_outfit_from_spec",
+  "params": {
+    "collar": "open_v",
+    "torso_layer": "plain_shirt",
+    "sleeve": "rolled_half",
+    "belt": "thin_cord",
+    "hem": "short_shirt",
+    "base_mat": "primary"
+  },
+  "style_tags": [
+    "villager",
+    "simple",
+    "everyday",
+    "unisex"
+  ],
+  "silhouette_tags": [
+    "rolled_sleeves",
+    "clean_waist"
+  ],
+  "interference_tags": [
+    "motion_safe",
+    "all_acc_friendly"
+  ],
+  "compatible_with": [
+    "all_lower",
+    "all_feet",
+    "all_acc"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "farmer"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "開き襟＋革紐＋肘上ロール袖で最も汎用性の高い住民ベース衣装。",
+    "rejected_summary": "R1-Aの凹凸ゼロ単色シャツは64pxでのっぺり見えたため襟と袖ロールを追加。"
+  }
+}

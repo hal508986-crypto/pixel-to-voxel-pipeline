@@ -1,0 +1,43 @@
+{
+  "asset_id": "acc_001",
+  "category": "accessory",
+  "slot": "headwear",
+  "display_name": "サイドヘアピン / Side Hairpin",
+  "display_name_en": "Side Hairpin",
+  "compose_mode": "attachment",
+  "priority": 60,
+  "generator_module": "generators.gen_accessory",
+  "generator_fn": "build_accessory_from_spec",
+  "params": {
+    "kind": "hairpin"
+  },
+  "style_tags": [
+    "hair_acc",
+    "subtle",
+    "villager",
+    "youth"
+  ],
+  "silhouette_tags": [
+    "side_accent_pin"
+  ],
+  "interference_tags": [
+    "hair_universal"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "merchant",
+    "cleric"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "前髪左寄りに2-vox幅＋宝石アクセントで配置し、髪型を潰さず96/128pxで可愛らしい差分を付与。",
+    "rejected_summary": "1-vox極細ピンは96pxでも視認不能だったため2-vox厚へ視認性改善。"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "asset_id": "hair_012",
+  "category": "hair",
+  "slot": "hair",
+  "display_name": "ハーフアップロング / Half-Up Long Hair",
+  "display_name_en": "Half-Up Long",
+  "compose_mode": "overlay",
+  "priority": 50,
+  "generator_module": "generators.gen_hair",
+  "generator_fn": "build_hair_from_spec",
+  "params": {
+    "crown_boost": 2,
+    "part_x": 47,
+    "bangs_style": "wispy",
+    "side_style": "cheek_lock",
+    "back_style": "half_up",
+    "ahoge": false,
+    "tie": true
+  },
+  "style_tags": [
+    "long",
+    "refined",
+    "tied",
+    "bangs"
+  ],
+  "silhouette_tags": [
+    "half_tie_accent",
+    "long_drape"
+  ],
+  "interference_tags": [
+    "back_drape_long",
+    "hood_back_collision"
+  ],
+  "compatible_with": [
+    "hairpin",
+    "ribbon",
+    "circlet",
+    "glasses"
+  ],
+  "incompatible_with": [
+    "acc_004",
+    "acc_014",
+    "back_pack"
+  ],
+  "recommended_jobs": [
+    "cleric",
+    "merchant",
+    "adventurer",
+    "villager"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "後頭部のアクセント結び目＋下ろしロングの2段構造で背面ビューの情報量を向上。",
+    "rejected_summary": "結び目無しの案はストレートロングと背面差が小さかったためAccent留め具を追加。"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "asset_id": "face_005",
+  "category": "face",
+  "slot": "face",
+  "display_name": "眠たげな顔 / Sleepy Half-Lidded Face",
+  "display_name_en": "Sleepy Half-Lidded",
+  "compose_mode": "paint",
+  "priority": 10,
+  "generator_module": "generators.gen_face",
+  "generator_fn": "build_face_from_spec",
+  "params": {
+    "eye_style": "half_lidded",
+    "brow_style": "relaxed_drop",
+    "mouth_style": "small_soft",
+    "cheek_style": "none"
+  },
+  "style_tags": [
+    "sleepy",
+    "relaxed",
+    "mellow",
+    "everyday"
+  ],
+  "silhouette_tags": [
+    "heavy_lid",
+    "small_mouth"
+  ],
+  "interference_tags": [
+    "paint_zero_clip"
+  ],
+  "compatible_with": [
+    "all_hair",
+    "all_headwear",
+    "all_outfit"
+  ],
+  "incompatible_with": [],
+  "recommended_jobs": [
+    "villager",
+    "farmer",
+    "cleric",
+    "artisan"
+  ],
+  "authoring_round": "Final",
+  "status": "final",
+  "ab_decision": {
+    "round1_winner": "R1-C",
+    "adopted_reason": "厚め上まぶた＋下寄り虹彩＋緩やかな下がり眉で、クール顔と差別化された眠たげ感を表現。",
+    "rejected_summary": "ハイライトを完全に消した案は生気が無さすぎたため1vox弱ハイライトを残した。"
+  }
+}
