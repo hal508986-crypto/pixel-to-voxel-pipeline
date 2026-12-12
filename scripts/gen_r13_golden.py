@@ -115,5 +115,24 @@ def main():
     print("events", len(events), "final hash recorded; undo hash == initial:", gold["after_undo_hash"] == gold["initial_hash"])
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--crate" not in sys.argv:
     main()
+
+
+def build_crate_fixture():
+    """実パイプライン(Froxel)で crate を出力し、サイドカー一式を tests/data/r13 に置く（C++サイドカー検証用）。"""
+    import tempfile
+    from scripts.srpg_harbor_town_art import COLORS, PALETTE
+    from scripts.r13_destructible.sidecar import build_sidecar
+    from tests.r13_fixtures import crate_grid, export_asset
+    with tempfile.TemporaryDirectory() as tmp:
+        g = crate_grid()
+        glb, vox = export_asset(Path(tmp), "crate", g)
+        import shutil
+        shutil.copyfile(glb, OUT / "crate.glb")
+        shutil.copyfile(vox, OUT / "crate.vox")
+        build_sidecar("crate", g, PALETTE, list(COLORS.keys()), OUT / "crate.glb", OUT / "crate.vox", 24, 0)
+
+
+if __name__ == "__main__" and "--crate" in sys.argv:
+    build_crate_fixture()

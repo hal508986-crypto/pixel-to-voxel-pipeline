@@ -63,8 +63,13 @@ inline std::vector<BoxI> BoxCover(const std::vector<std::array<int, 3>>& c) {
 
 // coords の部分集合(添字配列)を6近傍連結成分に分ける（各成分は最小添字順で安定）。
 inline std::vector<std::vector<int>> ConnectedSubsets(const std::vector<std::array<int, 3>>& coords, const std::vector<int>& ids) {
-    std::map<std::array<int, 3>, int> where;  // 座標 -> ids 内の位置
-    for (size_t k = 0; k < ids.size(); ++k) where[coords[ids[k]]] = int(k);
+    // 部分集合のバウンディングボックス上に密配列を張って近傍を引く（std::map より桁違いに速い）。
+    int lo[3] = {1 << 30, 1 << 30, 1 << 30}, hi[3] = {-(1 << 30), -(1 << 30), -(1 << 30)};
+    for (int i : ids) for (int a = 0; a < 3; ++a) { lo[a] = std::min(lo[a], coords[i][a]); hi[a] = std::max(hi[a], coords[i][a]); }
+    long long s0 = hi[0] - lo[0] + 1, s1 = hi[1] - lo[1] + 1, s2 = hi[2] - lo[2] + 1;
+    std::vector<int> where(size_t(s0 * s1 * s2), -1);
+    auto cell = [&](int x, int y, int z) -> long long { return (x - lo[0]) + s0 * ((y - lo[1]) + s1 * (long long)(z - lo[2])); };
+    for (size_t k = 0; k < ids.size(); ++k) { const auto& c = coords[ids[k]]; where[size_t(cell(c[0], c[1], c[2]))] = int(k); }
     std::vector<uint8_t> seen(ids.size(), 0);
     std::vector<std::vector<int>> out;
     static const int D[6][3] = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
@@ -75,8 +80,10 @@ inline std::vector<std::vector<int>> ConnectedSubsets(const std::vector<std::arr
             int k = st.back(); st.pop_back(); comp.push_back(ids[k]);
             const auto& c = coords[ids[k]];
             for (auto& d : D) {
-                auto it = where.find({c[0] + d[0], c[1] + d[1], c[2] + d[2]});
-                if (it != where.end() && !seen[it->second]) { seen[it->second] = 1; st.push_back(it->second); }
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (x < lo[0] || y < lo[1] || z < lo[2] || x > hi[0] || y > hi[1] || z > hi[2]) continue;
+                int j = where[size_t(cell(x, y, z))];
+                if (j >= 0 && !seen[j]) { seen[j] = 1; st.push_back(j); }
             }
         }
         out.push_back(std::move(comp));
