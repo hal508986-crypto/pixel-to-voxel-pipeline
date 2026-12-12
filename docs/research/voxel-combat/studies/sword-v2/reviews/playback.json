@@ -1,0 +1,74 @@
+[
+  {
+    "tag": "reviews/v1",
+    "rate": 1,
+    "duration": 11.416667,
+    "wall": 11.49419999998808,
+    "frames": 274,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/R1",
+    "rate": 1,
+    "duration": 15.041667,
+    "wall": 15.11719999998808,
+    "frames": 361,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/R2",
+    "rate": 1,
+    "duration": 15,
+    "wall": 15.074400000035762,
+    "frames": 360,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/R3",
+    "rate": 1,
+    "duration": 14.916667,
+    "wall": 14.991899999976159,
+    "frames": 358,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/R4",
+    "rate": 1,
+    "duration": 14.916667,
+    "wall": 14.9915,
+    "frames": 358,
+    "dropped": 2
+  },
+  {
+    "tag": "showcase",
+    "rate": 1,
+    "duration": 14.833333,
+    "wall": 14.913,
+    "frames": 356,
+    "dropped": 2
+  },
+  {
+    "tag": "slow",
+    "rate": 1,
+    "duration": 59.333333,
+    "wall": 59.423399999976155,
+    "frames": 1424,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/comparison",
+    "rate": 1,
+    "duration": 11.625,
+    "wall": 11.705699999988079,
+    "frames": 279,
+    "dropped": 2
+  },
+  {
+    "tag": "reviews/lengths",
+    "rate": 1,
+    "duration": 12.083333,
+    "wall": 12.240400000035763,
+    "frames": 290,
+    "dropped": 0
+  }
+]

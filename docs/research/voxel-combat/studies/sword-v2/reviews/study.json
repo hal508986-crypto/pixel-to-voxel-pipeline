@@ -1,0 +1,6427 @@
+{
+  "v1": {
+    "clips": 13,
+    "flags": [
+      "Dash/support",
+      "Slash_01/support",
+      "Slash_02/support",
+      "Slash_03/support",
+      "Combo/support",
+      "Thrust/floor",
+      "Thrust/support",
+      "Guard/support"
+    ],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 5.3923407245672585,
+    "min_y": -0.2612173384441703,
+    "min_prop": 20.89620771060315,
+    "max_slip": 5.886708851020414,
+    "max_support_y": 1.6679719995823752,
+    "body_peak": [
+      4.56,
+      "Shin_R",
+      "Pelvis",
+      1.0,
+      82
+    ],
+    "prop_peak": [
+      0.14,
+      "Weapon_R",
+      "Forearm_R",
+      23.25,
+      1
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 64.05613726480064,
+        "projected_mean_64": 24.893271463690848,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.04972838064090599,
+        "blade_floor": 37.09410977162575
+      },
+      "Walk": {
+        "tip_depth": 69.85191080922246,
+        "projected_mean_64": 25.388193467406353,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.001998687657368991,
+        "blade_floor": 35.21255219206495
+      },
+      "Dash": {
+        "tip_depth": 44.37861093860539,
+        "projected_mean_64": 21.370679799805693,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.0019766042984094012,
+        "blade_floor": 20.981370991449584
+      },
+      "Slash_01": {
+        "tip_depth": 67.33598170943301,
+        "projected_mean_64": 20.813503929023188,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.491,
+            26.302,
+            26.856
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.9714129647884024,
+            "peak_speed": 2515.194720992762,
+            "edge_cos": 0.838020008254278,
+            "order": {
+              "Pelvis": 9.0625,
+              "Spine": 9.875,
+              "UpperArm_R": 9.0625,
+              "Forearm_R": 9.9375,
+              "Hand_R": 9.9375,
+              "Weapon_R": 9.9375
+            }
+          }
+        ],
+        "min_floor": 0.10046342360201256,
+        "blade_floor": 26.433407434523026
+      },
+      "Slash_02": {
+        "tip_depth": 63.02931112104655,
+        "projected_mean_64": 22.395629198154207,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.419,
+            26.762,
+            26.195
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.9528948427529553,
+            "peak_speed": 2695.2297905783726,
+            "edge_cos": -0.43133978251742805,
+            "order": {
+              "Pelvis": 10.9375,
+              "Spine": 10.0625,
+              "UpperArm_R": 10.9375,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.0625
+            }
+          }
+        ],
+        "min_floor": 0.11853662917330166,
+        "blade_floor": 32.47880362476036
+      },
+      "Slash_03": {
+        "tip_depth": 79.20860884713818,
+        "projected_mean_64": 22.181350083303936,
+        "below_8px": 4,
+        "projected_at_hits": [
+          [
+            3.356,
+            26.046,
+            24.619
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 13,
+            "last2": 0.9776241926313967,
+            "peak_speed": 2642.6884165811894,
+            "edge_cos": 0.9508351156200151,
+            "order": {
+              "Pelvis": 12.9375,
+              "Spine": 12.9375,
+              "UpperArm_R": 11.9375,
+              "Forearm_R": 11.0625,
+              "Hand_R": 11.0625,
+              "Weapon_R": 11.0625
+            }
+          }
+        ],
+        "min_floor": 0.0012042619085572137,
+        "blade_floor": 22.07823945906666
+      },
+      "Combo": {
+        "tip_depth": 80.59195831060183,
+        "projected_mean_64": 22.35832379172511,
+        "below_8px": 5,
+        "projected_at_hits": [
+          [
+            20.192,
+            26.811,
+            26.143
+          ],
+          [
+            25.442,
+            26.691,
+            18.576
+          ],
+          [
+            6.809,
+            6.829,
+            25.503
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.862737594393789,
+            "peak_speed": 2061.7321691294273,
+            "edge_cos": 0.6522436545053403,
+            "order": {
+              "Pelvis": 8.0625,
+              "Spine": 7.0625,
+              "UpperArm_R": 7.0625,
+              "Forearm_R": 8.9375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          },
+          {
+            "hit": 18,
+            "last2": 0.5702391686995826,
+            "peak_speed": 2174.722487310611,
+            "edge_cos": -0.5948299462614471,
+            "order": {
+              "Pelvis": 15.4375,
+              "Spine": 15.1875,
+              "UpperArm_R": 17.9375,
+              "Forearm_R": 17.0625,
+              "Hand_R": 17.9375,
+              "Weapon_R": 17.9375
+            }
+          },
+          {
+            "hit": 27,
+            "last2": 0.9391424217071902,
+            "peak_speed": 2443.1126889691327,
+            "edge_cos": 0.8658827616397444,
+            "order": {
+              "Pelvis": 26.9375,
+              "Spine": 26.9375,
+              "UpperArm_R": 26.9375,
+              "Forearm_R": 26.0625,
+              "Hand_R": 26.0625,
+              "Weapon_R": 26.0625
+            }
+          }
+        ],
+        "min_floor": 0.06113739862025447,
+        "blade_floor": 20.89620771060315
+      },
+      "Thrust": {
+        "tip_depth": 106.09087652671829,
+        "projected_mean_64": 23.950862308753788,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            24.138,
+            24.799,
+            24.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 10,
+            "last2": 0.3308892772924855,
+            "peak_speed": 1417.1394250570668,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.9375,
+              "Spine": 7.0625,
+              "UpperArm_R": 7.0625,
+              "Forearm_R": 7.0625,
+              "Hand_R": 7.9375,
+              "Weapon_R": 7.9375
+            }
+          }
+        ],
+        "min_floor": -0.2612173384441703,
+        "blade_floor": 31.81137205356469
+      },
+      "Guard": {
+        "tip_depth": 60.24120345288736,
+        "projected_mean_64": 24.790331752032973,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.09161096600880146,
+        "blade_floor": 40.22097196557783
+      }
+    }
+  },
+  "R1": {
+    "clips": 16,
+    "flags": [
+      "Dash/prop",
+      "Slash_01/prop",
+      "Slash_02/prop",
+      "Slash_03/prop",
+      "Combo/prop",
+      "Thrust/support",
+      "Thrust/prop",
+      "Heavy/prop",
+      "JumpSlash/body",
+      "JumpSlash/prop",
+      "DashSlash/floor",
+      "DashSlash/prop"
+    ],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.65269315046133,
+    "min_y": -0.763986057485279,
+    "min_prop": 3.9227277432717056,
+    "max_slip": 0.8320014600370069,
+    "max_support_y": 0.62400041712422,
+    "body_peak": [
+      10.56,
+      "Shin_L",
+      "Pelvis",
+      22.0,
+      190
+    ],
+    "prop_peak": [
+      8.99,
+      "Weapon_R",
+      "Forearm_R",
+      19.25,
+      64
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 67.43612303421696,
+        "projected_mean_64": 21.61775525266838,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.4596306843151714e-05,
+        "blade_floor": 35.718452140367205
+      },
+      "Walk": {
+        "tip_depth": 68.42864768103745,
+        "projected_mean_64": 21.61775486671102,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 41.0579269093906
+      },
+      "Dash": {
+        "tip_depth": -61.6382411951713,
+        "projected_mean_64": 26.487831838216927,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 40.89236898383783
+      },
+      "Slash_01": {
+        "tip_depth": 102.4033962098897,
+        "projected_mean_64": 21.860579380305204,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            12.572,
+            14.522,
+            21.931
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7403019573977356,
+            "peak_speed": 1829.1212546246902,
+            "edge_cos": 0.9636608428878568,
+            "order": {
+              "Pelvis": 9.5625,
+              "Spine": 9.5625,
+              "UpperArm_R": 9.5625,
+              "Forearm_R": 9.5,
+              "Hand_R": 9.5,
+              "Weapon_R": 9.5625
+            }
+          }
+        ],
+        "min_floor": -0.01184429317647116,
+        "blade_floor": 15.75860173044352
+      },
+      "Slash_02": {
+        "tip_depth": 95.60909411805031,
+        "projected_mean_64": 20.382910614403823,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            15.117,
+            17.747,
+            20.655
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6877395071775885,
+            "peak_speed": 1164.1212053855304,
+            "edge_cos": 0.6838090598881413,
+            "order": {
+              "Pelvis": 7.5625,
+              "Spine": 7.5625,
+              "UpperArm_R": 7.5,
+              "Forearm_R": 7.5,
+              "Hand_R": 7.5,
+              "Weapon_R": 7.4375
+            }
+          }
+        ],
+        "min_floor": -0.02118579688765806,
+        "blade_floor": 17.690113066054735
+      },
+      "Slash_03": {
+        "tip_depth": 98.85105743226543,
+        "projected_mean_64": 21.13372710486382,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            9.248,
+            13.512,
+            19.705
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.4802325035684848,
+            "peak_speed": 1657.4583561948193,
+            "edge_cos": 0.9995486604832815,
+            "order": {
+              "Pelvis": 8.9375,
+              "Spine": 8.9375,
+              "UpperArm_R": 9.0,
+              "Forearm_R": 9.0,
+              "Hand_R": 9.0,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -0.004049649714570552,
+        "blade_floor": 34.64628051087057
+      },
+      "Combo": {
+        "tip_depth": 102.4033962098897,
+        "projected_mean_64": 21.04412148506694,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            12.572,
+            14.522,
+            21.931
+          ],
+          [
+            15.117,
+            17.747,
+            20.655
+          ],
+          [
+            9.248,
+            13.512,
+            19.705
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.6951806080445917,
+            "peak_speed": 1829.1212546246902,
+            "edge_cos": 0.8426032016897297,
+            "order": {
+              "Pelvis": 6.5625,
+              "Spine": 6.5625,
+              "UpperArm_R": 6.5625,
+              "Forearm_R": 6.5,
+              "Hand_R": 6.5,
+              "Weapon_R": 6.5625
+            }
+          },
+          {
+            "hit": 18,
+            "last2": 0.6088562315122282,
+            "peak_speed": 1164.127794266816,
+            "edge_cos": 0.5732596452084054,
+            "order": {
+              "Pelvis": 16.5625,
+              "Spine": 16.5625,
+              "UpperArm_R": 16.5,
+              "Forearm_R": 16.5,
+              "Hand_R": 16.5,
+              "Weapon_R": 14.0625
+            }
+          },
+          {
+            "hit": 29,
+            "last2": 0.48023257302558364,
+            "peak_speed": 1657.4488677148972,
+            "edge_cos": 0.999548660498317,
+            "order": {
+              "Pelvis": 26.9375,
+              "Spine": 26.9375,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.0,
+              "Weapon_R": 26.9375
+            }
+          }
+        ],
+        "min_floor": -0.03630378367139963,
+        "blade_floor": 15.758602014398948
+      },
+      "Thrust": {
+        "tip_depth": 112.50824317669776,
+        "projected_mean_64": 21.299090396978926,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.372,
+            21.855,
+            22.108
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6012938308234085,
+            "peak_speed": 538.9781016158438,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 9.5625,
+              "UpperArm_R": 9.5,
+              "Forearm_R": 7.0625,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -0.016381061832514417,
+        "blade_floor": 30.920803834557976
+      },
+      "Guard": {
+        "tip_depth": 67.43612303421696,
+        "projected_mean_64": 24.086588048285225,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.0019571824781547727,
+        "blade_floor": 35.67081378409291
+      },
+      "Heavy": {
+        "tip_depth": 104.86509851555311,
+        "projected_mean_64": 22.200101590462477,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            3.358,
+            17.738,
+            22.423
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.41500101980810716,
+            "peak_speed": 1568.3829367444798,
+            "edge_cos": 0.6099888948483483,
+            "order": {
+              "Pelvis": 18.4375,
+              "Spine": 18.4375,
+              "UpperArm_R": 18.4375,
+              "Forearm_R": 18.4375,
+              "Hand_R": 18.4375,
+              "Weapon_R": 18.4375
+            }
+          }
+        ],
+        "min_floor": -0.004220793089773951,
+        "blade_floor": 3.9227277432717056
+      },
+      "JumpSlash": {
+        "tip_depth": 95.6532830270066,
+        "projected_mean_64": 21.859288382797114,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            12.138,
+            24.761,
+            26.644
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.39642774784402296,
+            "peak_speed": 1811.3047446360843,
+            "edge_cos": 0.923995569077439,
+            "order": {
+              "Pelvis": 18.4375,
+              "Spine": 18.4375,
+              "UpperArm_R": 18.4375,
+              "Forearm_R": 18.5,
+              "Hand_R": 18.5,
+              "Weapon_R": 18.4375
+            }
+          }
+        ],
+        "min_floor": -0.000752173792827129,
+        "blade_floor": 8.666578190593382
+      },
+      "DashSlash": {
+        "tip_depth": 98.85105739635594,
+        "projected_mean_64": 23.612216146365046,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            9.248,
+            13.512,
+            19.705
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.48023241278479,
+            "peak_speed": 1657.4678130263562,
+            "edge_cos": 0.9995486604847573,
+            "order": {
+              "Pelvis": 6.9375,
+              "Spine": 6.9375,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0,
+              "Weapon_R": 6.9375
+            }
+          }
+        ],
+        "min_floor": -0.763986057485279,
+        "blade_floor": 34.64628057508792
+      }
+    }
+  },
+  "R2": {
+    "clips": 16,
+    "flags": [
+      "Slash_01/prop",
+      "Slash_02/prop",
+      "Slash_03/prop",
+      "Combo/prop",
+      "Heavy/floor",
+      "JumpSlash/prop",
+      "DashSlash/prop"
+    ],
+    "mount_delta": 7.944109290391274e-15,
+    "animation_delta": null,
+    "rotation_step_deg": 9.662552643922767,
+    "min_y": -1.1111534281548359,
+    "min_prop": -1.1111534281548359,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.25,
+      104
+    ],
+    "prop_peak": [
+      13.34,
+      "Weapon_R",
+      "Forearm_R",
+      23.25,
+      95
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79519967262559,
+        "projected_mean_64": 24.351604109069747,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 30.705369213716985
+      },
+      "Walk": {
+        "tip_depth": 59.750304714511145,
+        "projected_mean_64": 24.351603672506457,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 35.836728506035655
+      },
+      "Dash": {
+        "tip_depth": -58.666619630629874,
+        "projected_mean_64": 26.48783184713391,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 36.80151609148843
+      },
+      "Slash_01": {
+        "tip_depth": 102.72616680955568,
+        "projected_mean_64": 22.58104310222461,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.507,
+            10.568,
+            21.931
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.888939011128457,
+            "peak_speed": 2175.890639592033,
+            "edge_cos": 0.964505677087977,
+            "order": {
+              "Pelvis": 9.9375,
+              "Spine": 9.9375,
+              "UpperArm_R": 9.9375,
+              "Forearm_R": 9.9375,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.0625
+            }
+          }
+        ],
+        "min_floor": -0.01910188512929242,
+        "blade_floor": 10.910762747427336
+      },
+      "Slash_02": {
+        "tip_depth": 94.07170720596335,
+        "projected_mean_64": 21.240850105925052,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.608,
+            10.909,
+            22.032
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.8196967787302132,
+            "peak_speed": 1919.040511581692,
+            "edge_cos": 0.7732865326492878,
+            "order": {
+              "Pelvis": 7.9375,
+              "Spine": 7.9375,
+              "UpperArm_R": 7.9375,
+              "Forearm_R": 7.9375,
+              "Hand_R": 8.0625,
+              "Weapon_R": 8.0625
+            }
+          }
+        ],
+        "min_floor": -0.040333810748135294,
+        "blade_floor": 27.008960167743076
+      },
+      "Slash_03": {
+        "tip_depth": 98.52735726716958,
+        "projected_mean_64": 21.895635059242228,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            16.817,
+            9.274,
+            19.705
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6709326497147315,
+            "peak_speed": 1917.6648323835084,
+            "edge_cos": 0.9995480687649048,
+            "order": {
+              "Pelvis": 9.6875,
+              "Spine": 9.6875,
+              "UpperArm_R": 9.6875,
+              "Forearm_R": 9.6875,
+              "Hand_R": 9.6875,
+              "Weapon_R": 9.6875
+            }
+          }
+        ],
+        "min_floor": -0.005975543279763098,
+        "blade_floor": 31.43925999195336
+      },
+      "Combo": {
+        "tip_depth": 102.72435922227791,
+        "projected_mean_64": 21.450652180056963,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.507,
+            10.568,
+            21.931
+          ],
+          [
+            16.608,
+            10.909,
+            22.032
+          ],
+          [
+            16.817,
+            9.274,
+            19.705
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.8375590087324274,
+            "peak_speed": 2175.890639592033,
+            "edge_cos": 0.8528534788962213,
+            "order": {
+              "Pelvis": 6.9375,
+              "Spine": 6.9375,
+              "UpperArm_R": 6.9375,
+              "Forearm_R": 6.9375,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.0625
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7289310567454257,
+            "peak_speed": 1919.0295391973457,
+            "edge_cos": 0.6080615848019998,
+            "order": {
+              "Pelvis": 15.9375,
+              "Spine": 15.9375,
+              "UpperArm_R": 15.9375,
+              "Forearm_R": 15.9375,
+              "Hand_R": 16.0625,
+              "Weapon_R": 16.0625
+            }
+          },
+          {
+            "hit": 30,
+            "last2": 0.6709323537929295,
+            "peak_speed": 1917.6429762508085,
+            "edge_cos": 0.9995480688622482,
+            "order": {
+              "Pelvis": 28.6875,
+              "Spine": 28.6875,
+              "UpperArm_R": 28.6875,
+              "Forearm_R": 28.6875,
+              "Hand_R": 28.6875,
+              "Weapon_R": 28.6875
+            }
+          }
+        ],
+        "min_floor": -0.040333810770963104,
+        "blade_floor": 10.910762811295832
+      },
+      "Thrust": {
+        "tip_depth": 113.89457670116028,
+        "projected_mean_64": 22.09638262511863,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.151,
+            21.576,
+            22.108
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7884206945100412,
+            "peak_speed": 817.2447932330209,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.1875,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -0.042695356145201965,
+        "blade_floor": 24.356135387154684
+      },
+      "Guard": {
+        "tip_depth": 58.7951996726256,
+        "projected_mean_64": 24.572331614942605,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 31.736477002362818
+      },
+      "Heavy": {
+        "tip_depth": 104.94035261188606,
+        "projected_mean_64": 22.426076035408745,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            7.515,
+            16.28,
+            22.423
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5508892214373472,
+            "peak_speed": 1614.1686198831542,
+            "edge_cos": 0.8951918644448786,
+            "order": {
+              "Pelvis": 19.3125,
+              "Spine": 19.3125,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.3125,
+              "Hand_R": 19.4375,
+              "Weapon_R": 19.4375
+            }
+          }
+        ],
+        "min_floor": -1.1111534281548359,
+        "blade_floor": -1.1111534281548359
+      },
+      "JumpSlash": {
+        "tip_depth": 94.29354393980205,
+        "projected_mean_64": 22.17599150252881,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            0.655,
+            22.003,
+            26.644
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5519743571640581,
+            "peak_speed": 2157.1484735521553,
+            "edge_cos": 0.9199522600177906,
+            "order": {
+              "Pelvis": 19.3125,
+              "Spine": 19.3125,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.3125,
+              "Hand_R": 19.3125,
+              "Weapon_R": 19.3125
+            }
+          }
+        ],
+        "min_floor": -0.0007500876302599903,
+        "blade_floor": 4.88713139275162
+      },
+      "DashSlash": {
+        "tip_depth": 104.15079689362904,
+        "projected_mean_64": 24.971933689349104,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            15.406,
+            12.804,
+            23.382
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6656141601556927,
+            "peak_speed": 2011.7897772816582,
+            "edge_cos": 0.9812721522858033,
+            "order": {
+              "Pelvis": 7.6875,
+              "Spine": 7.6875,
+              "UpperArm_R": 7.6875,
+              "Forearm_R": 7.6875,
+              "Hand_R": 7.6875,
+              "Weapon_R": 7.6875
+            }
+          }
+        ],
+        "min_floor": -0.020803862714480686,
+        "blade_floor": 20.278855815408225
+      }
+    }
+  },
+  "R3": {
+    "clips": 16,
+    "flags": [
+      "JumpSlash/prop"
+    ],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.662552643922767,
+    "min_y": -0.04534974863306122,
+    "min_prop": 5.321657640071974,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      8.71,
+      "Weapon_R",
+      "Forearm_R",
+      20.75,
+      62
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 99.11289347686667,
+        "projected_mean_64": 22.704056087822945,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.196,
+            10.542,
+            23.861
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.833995042648157,
+            "peak_speed": 1725.0496315338826,
+            "edge_cos": 0.9639732492280911,
+            "order": {
+              "Pelvis": 9.5625,
+              "Spine": 9.5625,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -0.01184325009518759,
+        "blade_floor": 14.52140188439294
+      },
+      "Slash_02": {
+        "tip_depth": 92.89378941449488,
+        "projected_mean_64": 21.42371329305803,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.512,
+            7.646,
+            23.336
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7853906148273373,
+            "peak_speed": 1762.4934219262796,
+            "edge_cos": 0.8436937520372322,
+            "order": {
+              "Pelvis": 7.5625,
+              "Spine": 7.5625,
+              "UpperArm_R": 8.4375,
+              "Forearm_R": 8.4375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -0.02118579688765806,
+        "blade_floor": 25.820699627728708
+      },
+      "Slash_03": {
+        "tip_depth": 95.71486097235292,
+        "projected_mean_64": 21.955566860325142,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.662421616699367,
+            "peak_speed": 1574.1753036725897,
+            "edge_cos": 0.9997329599221164,
+            "order": {
+              "Pelvis": 8.9375,
+              "Spine": 8.9375,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -0.004049649714570552,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 99.11264792529919,
+        "projected_mean_64": 21.6112729286026,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            16.196,
+            10.542,
+            23.861
+          ],
+          [
+            18.512,
+            7.646,
+            23.336
+          ],
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7882606586864351,
+            "peak_speed": 1725.0496315338826,
+            "edge_cos": 0.8572512605535999,
+            "order": {
+              "Pelvis": 6.5625,
+              "Spine": 6.5625,
+              "UpperArm_R": 7.0625,
+              "Forearm_R": 7.0625,
+              "Hand_R": 7.9375,
+              "Weapon_R": 7.9375
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7038855346513821,
+            "peak_speed": 1762.4981249812743,
+            "edge_cos": 0.6637549413073712,
+            "order": {
+              "Pelvis": 15.4375,
+              "Spine": 15.4375,
+              "UpperArm_R": 16.4375,
+              "Forearm_R": 16.4375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6624217835105446,
+            "peak_speed": 1574.1955985445882,
+            "edge_cos": 0.999732960313936,
+            "order": {
+              "Pelvis": 26.0625,
+              "Spine": 26.0625,
+              "UpperArm_R": 27.0625,
+              "Forearm_R": 27.0625,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -0.04534974863306122,
+        "blade_floor": 14.507312097556724
+      },
+      "Thrust": {
+        "tip_depth": 109.32730167648256,
+        "projected_mean_64": 22.08885706092954,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.151,
+            21.576,
+            22.108
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7770904812047746,
+            "peak_speed": 763.719431775406,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.1875,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 9.9375,
+              "Hand_R": 10.1875,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -0.042695356145201965,
+        "blade_floor": 26.60858750694927
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 101.91794977245837,
+        "projected_mean_64": 22.222325960913246,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            9.945,
+            10.083,
+            22.423
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5795589368692373,
+            "peak_speed": 1236.3772862091619,
+            "edge_cos": 0.8843386975783311,
+            "order": {
+              "Pelvis": 18.4375,
+              "Spine": 18.4375,
+              "UpperArm_R": 19.4375,
+              "Forearm_R": 19.5625,
+              "Hand_R": 20.9375,
+              "Weapon_R": 20.9375
+            }
+          }
+        ],
+        "min_floor": -0.0042197500084903816,
+        "blade_floor": 5.321657640071974
+      },
+      "JumpSlash": {
+        "tip_depth": 95.48879716847675,
+        "projected_mean_64": 22.11006871945594,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            7.291,
+            12.994,
+            26.644
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.6167049944951193,
+            "peak_speed": 1725.4212944919745,
+            "edge_cos": 0.9165240032147705,
+            "order": {
+              "Pelvis": 18.4375,
+              "Spine": 18.4375,
+              "UpperArm_R": 19.9375,
+              "Forearm_R": 20.0625,
+              "Hand_R": 20.9375,
+              "Weapon_R": 20.9375
+            }
+          }
+        ],
+        "min_floor": -0.0007500876302599903,
+        "blade_floor": 5.620795950214451
+      },
+      "DashSlash": {
+        "tip_depth": 103.44939165116052,
+        "projected_mean_64": 24.605783202008556,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6590227913620806,
+            "peak_speed": 1485.5843440671001,
+            "edge_cos": 0.9206461337618842,
+            "order": {
+              "Pelvis": 6.9375,
+              "Spine": 6.9375,
+              "UpperArm_R": 7.9375,
+              "Forearm_R": 7.9375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -0.017246114926892663,
+        "blade_floor": 16.227906649929885
+      }
+    }
+  },
+  "R4": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 101.48925712534054,
+        "projected_mean_64": 23.854114943602326,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.568,
+            17.075,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.8127753414157013,
+            "peak_speed": 1665.5818581498982,
+            "edge_cos": 0.9930198536760756,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.4375
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.061151273000895
+      },
+      "Slash_02": {
+        "tip_depth": 95.76169098867707,
+        "projected_mean_64": 21.362813279423836,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7867087993812824,
+            "peak_speed": 1769.3289972864084,
+            "edge_cos": 0.8709625519031734,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.375,
+              "Forearm_R": 8.375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 98.45204899912568,
+        "projected_mean_64": 21.955566763630095,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6645854866946962,
+            "peak_speed": 1588.3427459503703,
+            "edge_cos": 0.999682681281668,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 101.48925716594135,
+        "projected_mean_64": 22.197816883317977,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            18.568,
+            17.075,
+            24.913
+          ],
+          [
+            18.518,
+            7.685,
+            23.354
+          ],
+          [
+            22.905,
+            8.816,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7698644994781009,
+            "peak_speed": 1665.5818581498982,
+            "edge_cos": 0.8854345495178737,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0625,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.4375
+            }
+          },
+          {
+            "hit": 16,
+            "last2": 0.6466565471079787,
+            "peak_speed": 1858.546058067393,
+            "edge_cos": 0.5429542455975668,
+            "order": {
+              "Pelvis": 12.0625,
+              "Spine": 12.0625,
+              "UpperArm_R": 12.0625,
+              "Forearm_R": 12.0625,
+              "Hand_R": 15.9375,
+              "Weapon_R": 15.9375
+            }
+          },
+          {
+            "hit": 27,
+            "last2": 0.7183581120895995,
+            "peak_speed": 2114.6403058564247,
+            "edge_cos": 0.7233233231225829,
+            "order": {
+              "Pelvis": 25.5,
+              "Spine": 25.5,
+              "UpperArm_R": 26.25,
+              "Forearm_R": 26.25,
+              "Hand_R": 26.9375,
+              "Weapon_R": 26.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.061151290683247
+      },
+      "Thrust": {
+        "tip_depth": 112.79129161015825,
+        "projected_mean_64": 22.088856884996456,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.151,
+            21.576,
+            22.108
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7875724972027272,
+            "peak_speed": 823.8239775813317,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 25.68087263094809
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 104.71126179468959,
+        "projected_mean_64": 22.08300430928727,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            7.959,
+            12.416,
+            22.423
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5481157481654232,
+            "peak_speed": 1241.066095283542,
+            "edge_cos": 0.885284658458174,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.4375,
+              "Forearm_R": 19.5,
+              "Hand_R": 20.0625,
+              "Weapon_R": 20.875
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.179953462509964
+      },
+      "JumpSlash": {
+        "tip_depth": 100.07978087915295,
+        "projected_mean_64": 21.644120636371998,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            6.729,
+            19.601,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5627725023743233,
+            "peak_speed": 1510.6789806083889,
+            "edge_cos": 0.9713164701639242,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.5625,
+              "Forearm_R": 19.6875,
+              "Hand_R": 20.9375,
+              "Weapon_R": 20.3125
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 106.62954100436744,
+        "projected_mean_64": 24.649651781081364,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6617808402857626,
+            "peak_speed": 1500.9822579718586,
+            "edge_cos": 0.9218321936223998,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3590994495844345e-06,
+        "blade_floor": 18.327718776523128
+      }
+    }
+  },
+  "final": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 101.48925712534054,
+        "projected_mean_64": 24.604810726576254,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7967129030148136,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.9665413186868932,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.061151273000895
+      },
+      "Slash_02": {
+        "tip_depth": 91.79837387838104,
+        "projected_mean_64": 21.362813172667472,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7834624534186501,
+            "peak_speed": 1697.7601270232965,
+            "edge_cos": 0.8680069321488761,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 98.45204899912568,
+        "projected_mean_64": 21.955566763630095,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6645854866946962,
+            "peak_speed": 1588.3427459503703,
+            "edge_cos": 0.999682681281668,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 101.48925716594135,
+        "projected_mean_64": 22.23246225959406,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7534435743442279,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.8602642335953491,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7105005255960806,
+            "peak_speed": 1769.5792207191948,
+            "edge_cos": 0.6829374325301163,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6612189975129544,
+            "peak_speed": 1502.5896258937169,
+            "edge_cos": 0.999741460839148,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.061151282725945
+      },
+      "Thrust": {
+        "tip_depth": 112.51456671092025,
+        "projected_mean_64": 21.9908139476404,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7850383165159472,
+            "peak_speed": 819.9391774947889,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.919102826851333
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 105.42026217714114,
+        "projected_mean_64": 23.775717201933748,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5175301358929321,
+            "peak_speed": 1170.178301874039,
+            "edge_cos": 0.9704760339905492,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.179953462509967
+      },
+      "JumpSlash": {
+        "tip_depth": 100.0577078423832,
+        "projected_mean_64": 21.725052161691472,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5293022034326006,
+            "peak_speed": 1376.6216517530008,
+            "edge_cos": 0.9930920827413611,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 106.51213912164414,
+        "projected_mean_64": 24.531714882615894,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6617852594997711,
+            "peak_speed": 1500.9822579718586,
+            "edge_cos": 0.9219574413201987,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.583677022101938
+      }
+    }
+  },
+  "fixed": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 98.82805741007206,
+        "projected_mean_64": 24.60481067448601,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7949168719758217,
+            "peak_speed": 1560.8478273104208,
+            "edge_cos": 0.9673810310689025,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.42663938295407
+      },
+      "Slash_02": {
+        "tip_depth": 93.50132198556491,
+        "projected_mean_64": 21.362813129939763,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7830895620629589,
+            "peak_speed": 1714.0970953511198,
+            "edge_cos": 0.8683189427575934,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 95.91499704736361,
+        "projected_mean_64": 21.95556695829894,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.660207293281573,
+            "peak_speed": 1544.365375048314,
+            "edge_cos": 0.999502449544439,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.788951889547633
+      },
+      "Combo": {
+        "tip_depth": 98.82615654814377,
+        "projected_mean_64": 22.2324622625514,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7512574171618163,
+            "peak_speed": 1560.8478273104208,
+            "edge_cos": 0.8602948442885201,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.25,
+              "Forearm_R": 7.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7071414871033463,
+            "peak_speed": 1714.33670085141,
+            "edge_cos": 0.6799261462722119,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.25,
+              "Forearm_R": 16.25,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6571467939403126,
+            "peak_speed": 1466.196010085191,
+            "edge_cos": 0.9995727937302606,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.426639389334804
+      },
+      "Thrust": {
+        "tip_depth": 109.80558420152173,
+        "projected_mean_64": 21.990813800751468,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7830928894413801,
+            "peak_speed": 805.3652179546079,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 27.29975837059205
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 101.23590933905083,
+        "projected_mean_64": 23.77571719255184,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5176320005447771,
+            "peak_speed": 1137.1670148188111,
+            "edge_cos": 0.9713059329285769,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.35562553859392
+      },
+      "JumpSlash": {
+        "tip_depth": 96.13155673597117,
+        "projected_mean_64": 21.72505221334819,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5284214549308165,
+            "peak_speed": 1342.1680771635788,
+            "edge_cos": 0.992912804266045,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 103.87472294328032,
+        "projected_mean_64": 24.5317148336854,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6575544345562176,
+            "peak_speed": 1455.3167828297992,
+            "edge_cos": 0.9247034598102609,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.96008398274656
+      }
+    }
+  },
+  "short": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 11.989107234624187,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      7.85,
+      "Weapon_R",
+      "Forearm_R",
+      10.0,
+      41
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 45.164710488203674,
+        "projected_mean_64": 15.5596365456053,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 34.17383214454665
+      },
+      "Walk": {
+        "tip_depth": 46.120629398379805,
+        "projected_mean_64": 15.559636271733211,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 39.227614956524675
+      },
+      "Dash": {
+        "tip_depth": -42.94267067391223,
+        "projected_mean_64": 16.985311780274746,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 38.354901349149884
+      },
+      "Slash_01": {
+        "tip_depth": 86.42072948985694,
+        "projected_mean_64": 15.709768929825284,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            13.498,
+            12.842,
+            15.936
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7918424433696066,
+            "peak_speed": 1363.1364373399163,
+            "edge_cos": 0.9660501167736218,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 18.153404459016823
+      },
+      "Slash_02": {
+        "tip_depth": 77.2476698449207,
+        "projected_mean_64": 13.654803554671844,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            11.75,
+            4.888,
+            14.946
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7751779250054863,
+            "peak_speed": 1228.3417991776032,
+            "edge_cos": 0.8747019049449494,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 28.726704508498592
+      },
+      "Slash_03": {
+        "tip_depth": 83.49520173211519,
+        "projected_mean_64": 14.004536363641055,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            11.104,
+            4.299,
+            14.486
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6475590540955606,
+            "peak_speed": 1244.5460935585384,
+            "edge_cos": 0.9993334556950838,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 32.3427027421879
+      },
+      "Combo": {
+        "tip_depth": 86.12251709766525,
+        "projected_mean_64": 14.185768914430533,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            13.498,
+            12.842,
+            15.936
+          ],
+          [
+            11.74,
+            4.851,
+            14.946
+          ],
+          [
+            9.529,
+            4.618,
+            14.486
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7494749461297127,
+            "peak_speed": 1375.079060853234,
+            "edge_cos": 0.863347149965936,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7007470426536575,
+            "peak_speed": 1298.6582488184567,
+            "edge_cos": 0.6725453049728674,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.644128839271499,
+            "peak_speed": 1192.4884687120034,
+            "edge_cos": 0.9994450433571577,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 17.479698760756463
+      },
+      "Thrust": {
+        "tip_depth": 96.62010255865926,
+        "projected_mean_64": 14.061168890291171,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            13.517,
+            13.663,
+            13.865
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7864568317605423,
+            "peak_speed": 831.8434816285535,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.977654315082106
+      },
+      "Guard": {
+        "tip_depth": 45.43442115323971,
+        "projected_mean_64": 15.695398586524918,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 34.74994601050853
+      },
+      "Heavy": {
+        "tip_depth": 88.6995672661071,
+        "projected_mean_64": 15.179951011037431,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            11.588,
+            13.41,
+            15.895
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.51093587761367,
+            "peak_speed": 994.346676556881,
+            "edge_cos": 0.9673550907310812,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 13.99218146019236
+      },
+      "JumpSlash": {
+        "tip_depth": 85.0200804956768,
+        "projected_mean_64": 13.865121779358045,
+        "below_8px": 4,
+        "projected_at_hits": [
+          [
+            11.388,
+            15.179,
+            17.109
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5235818955117774,
+            "peak_speed": 1166.134650655805,
+            "edge_cos": 0.9929612129958693,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 11.989107234624187
+      },
+      "DashSlash": {
+        "tip_depth": 91.1680755579889,
+        "projected_mean_64": 15.658491347436005,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            10.529,
+            5.979,
+            14.554
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6433384116687559,
+            "peak_speed": 1098.9212789365724,
+            "edge_cos": 0.9405941786690569,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0625,
+              "Forearm_R": 8.0625,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 18.269510925886742
+      }
+    }
+  },
+  "long": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 2.842170943040401e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 6.775019390996369,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      7.09,
+      "Forearm_R",
+      "Weapon_R",
+      5.75,
+      57
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 70.82376551541533,
+        "projected_mean_64": 32.10955132269754,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.1738318981759
+      },
+      "Walk": {
+        "tip_depth": 71.79056822407995,
+        "projected_mean_64": 32.109550788445624,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.19753855516296
+      },
+      "Dash": {
+        "tip_depth": -71.46320158151617,
+        "projected_mean_64": 35.10386035576241,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 36.48681927898831
+      },
+      "Slash_01": {
+        "tip_depth": 116.00932466177002,
+        "projected_mean_64": 32.43553428680573,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.937,
+            26.438,
+            32.833
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7996217020824392,
+            "peak_speed": 1803.2076024849353,
+            "edge_cos": 0.9669025506597936,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 10.104049160672261
+      },
+      "Slash_02": {
+        "tip_depth": 106.13205413863193,
+        "projected_mean_64": 28.164203172539956,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            24.491,
+            10.154,
+            30.772
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7875919168914336,
+            "peak_speed": 2117.1191492461758,
+            "edge_cos": 0.8642704755754095,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 23.16996096330392
+      },
+      "Slash_03": {
+        "tip_depth": 112.92122628637344,
+        "projected_mean_64": 29.129599477745362,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            23.157,
+            8.838,
+            29.781
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6735869651645608,
+            "peak_speed": 1960.1696898957487,
+            "edge_cos": 0.9997605765404617,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.235201036907352
+      },
+      "Combo": {
+        "tip_depth": 116.0083817940658,
+        "projected_mean_64": 29.392019094917618,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.937,
+            26.438,
+            32.833
+          ],
+          [
+            24.482,
+            10.117,
+            30.772
+          ],
+          [
+            19.915,
+            9.427,
+            29.781
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7562202999261394,
+            "peak_speed": 1803.2076024849353,
+            "edge_cos": 0.8608720492452531,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7163163960438493,
+            "peak_speed": 2187.9494507251443,
+            "edge_cos": 0.683727623140639,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6703874985491669,
+            "peak_speed": 1839.8127741521057,
+            "edge_cos": 0.9997979103568317,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 13.681302319891396
+      },
+      "Thrust": {
+        "tip_depth": 127.45516157623405,
+        "projected_mean_64": 28.987914994685752,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.846,
+            28.157,
+            28.585
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7850337055862188,
+            "peak_speed": 831.194796146821,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 27.92290818319605
+      },
+      "Guard": {
+        "tip_depth": 70.82376551541533,
+        "projected_mean_64": 32.405271212037114,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.13637906009351
+      },
+      "Heavy": {
+        "tip_depth": 120.20228639666709,
+        "projected_mean_64": 31.157441591778746,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            23.951,
+            27.642,
+            32.791
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.521900617256991,
+            "peak_speed": 1327.259138526192,
+            "edge_cos": 0.9723191547237882,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 10.104049341550912
+      },
+      "JumpSlash": {
+        "tip_depth": 115.63079491911634,
+        "projected_mean_64": 28.615710095072217,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            23.467,
+            30.713,
+            35.179
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.535185041280321,
+            "peak_speed": 1540.905168506375,
+            "edge_cos": 0.9934528204004505,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 6.775019390996369
+      },
+      "DashSlash": {
+        "tip_depth": 121.0716944132769,
+        "projected_mean_64": 32.40542716858324,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.887,
+            12.166,
+            29.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6708038487800646,
+            "peak_speed": 1844.91474760389,
+            "edge_cos": 0.9181098921928788,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 16.686553393594647
+      }
+    }
+  },
+  "raw_short": {
+    "clips": 16,
+    "flags": [
+      "Combo/prop",
+      "Thrust/prop",
+      "DashSlash/prop"
+    ],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": 0,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 11.989107234624187,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      8.62,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      45
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 45.164710488203674,
+        "projected_mean_64": 15.5596365456053,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 34.17383214454665
+      },
+      "Walk": {
+        "tip_depth": 46.120629398379805,
+        "projected_mean_64": 15.559636271733211,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 39.227614956524675
+      },
+      "Dash": {
+        "tip_depth": -42.94267067391223,
+        "projected_mean_64": 16.985311780274746,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 38.354901349149884
+      },
+      "Slash_01": {
+        "tip_depth": 85.16916115256136,
+        "projected_mean_64": 15.709768965636956,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            13.498,
+            12.842,
+            15.936
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7924096212957968,
+            "peak_speed": 1337.7685376692884,
+            "edge_cos": 0.9656542669611065,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 18.153404459016823
+      },
+      "Slash_02": {
+        "tip_depth": 75.60578708926197,
+        "projected_mean_64": 13.654803525429655,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            11.75,
+            4.888,
+            14.946
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7761995381469433,
+            "peak_speed": 1227.6334044394487,
+            "edge_cos": 0.8745692724625402,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 28.726704508498592
+      },
+      "Slash_03": {
+        "tip_depth": 82.3745110260621,
+        "projected_mean_64": 14.004536303418876,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            11.104,
+            4.299,
+            14.486
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6496076604157167,
+            "peak_speed": 1232.0750413767503,
+            "edge_cos": 0.9995055826100534,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 32.3427027421879
+      },
+      "Combo": {
+        "tip_depth": 85.16902246982542,
+        "projected_mean_64": 14.185768951763693,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            13.498,
+            12.842,
+            15.936
+          ],
+          [
+            11.74,
+            4.851,
+            14.946
+          ],
+          [
+            9.529,
+            4.618,
+            14.486
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7492794212039592,
+            "peak_speed": 1337.7685376692884,
+            "edge_cos": 0.8589363670616744,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.700767810429623,
+            "peak_speed": 1301.0550688710764,
+            "edge_cos": 0.6772681792236779,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6462447655064794,
+            "peak_speed": 1179.8856042698367,
+            "edge_cos": 0.9996145962766506,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 18.153404460294848
+      },
+      "Thrust": {
+        "tip_depth": 95.58177632521719,
+        "projected_mean_64": 14.061168884218455,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            13.517,
+            13.663,
+            13.865
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7849724362313403,
+            "peak_speed": 807.9233826366527,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 29.915297470506616
+      },
+      "Guard": {
+        "tip_depth": 45.43442115323971,
+        "projected_mean_64": 15.695398586524918,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 34.74994601050853
+      },
+      "Heavy": {
+        "tip_depth": 88.6995672661071,
+        "projected_mean_64": 15.179951011037431,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            11.588,
+            13.41,
+            15.895
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.51093587761367,
+            "peak_speed": 994.346676556881,
+            "edge_cos": 0.9673550907310812,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 13.99218146019236
+      },
+      "JumpSlash": {
+        "tip_depth": 83.91293866053121,
+        "projected_mean_64": 13.865121773821311,
+        "below_8px": 4,
+        "projected_at_hits": [
+          [
+            11.388,
+            15.179,
+            17.109
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5247124470276542,
+            "peak_speed": 1149.6020421035423,
+            "edge_cos": 0.9927287509426131,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 11.989107234624187
+      },
+      "DashSlash": {
+        "tip_depth": 90.4126205870086,
+        "projected_mean_64": 15.658491448856891,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            10.529,
+            5.979,
+            14.554
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6469815297230113,
+            "peak_speed": 1164.2988355348555,
+            "edge_cos": 0.9279494850298803,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 18.269510925886742
+      }
+    }
+  },
+  "raw_long": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": 0,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 0.0016962870476842085,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      7.46,
+      "Forearm_R",
+      "Weapon_R",
+      10.75,
+      60
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 70.82376551541533,
+        "projected_mean_64": 32.10955132269754,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.1738318981759
+      },
+      "Walk": {
+        "tip_depth": 71.79056822407995,
+        "projected_mean_64": 32.109550788445624,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.19753855516296
+      },
+      "Dash": {
+        "tip_depth": -71.46320158151617,
+        "projected_mean_64": 35.10386035576241,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 36.48681927898831
+      },
+      "Slash_01": {
+        "tip_depth": 115.99644267684363,
+        "projected_mean_64": 32.453611116352555,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.937,
+            26.438,
+            32.833
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7997010648464907,
+            "peak_speed": 1803.2076024849353,
+            "edge_cos": 0.9668924420193997,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 6.685632348655176
+      },
+      "Slash_02": {
+        "tip_depth": 106.13205413863193,
+        "projected_mean_64": 28.164203172539956,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            24.491,
+            10.154,
+            30.772
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7875919168914336,
+            "peak_speed": 2117.1191492461758,
+            "edge_cos": 0.8642704755754095,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 23.16996096330392
+      },
+      "Slash_03": {
+        "tip_depth": 112.94837228500904,
+        "projected_mean_64": 28.97138062655535,
+        "below_8px": 1,
+        "projected_at_hits": [
+          [
+            23.157,
+            8.838,
+            29.781
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6735865552714889,
+            "peak_speed": 1960.1696898957487,
+            "edge_cos": 0.9997667733823788,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.235201036907355
+      },
+      "Combo": {
+        "tip_depth": 115.99500214552145,
+        "projected_mean_64": 29.332654817720822,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.937,
+            26.438,
+            32.833
+          ],
+          [
+            24.482,
+            10.117,
+            30.772
+          ],
+          [
+            19.915,
+            9.427,
+            29.781
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7563565993097946,
+            "peak_speed": 1803.2076024849353,
+            "edge_cos": 0.8609255264064621,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7162337484970466,
+            "peak_speed": 2187.9494507251443,
+            "edge_cos": 0.6861330003782142,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6703875970070917,
+            "peak_speed": 1839.8127749824434,
+            "edge_cos": 0.999802739779899,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 6.685632365833484
+      },
+      "Thrust": {
+        "tip_depth": 127.45516157623405,
+        "projected_mean_64": 28.987914994685752,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            27.846,
+            28.157,
+            28.585
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7850337055862188,
+            "peak_speed": 831.194796146821,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 27.92290818319605
+      },
+      "Guard": {
+        "tip_depth": 70.82376551541533,
+        "projected_mean_64": 32.405271212037114,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.13637906009351
+      },
+      "Heavy": {
+        "tip_depth": 120.20228639666709,
+        "projected_mean_64": 31.360495360334987,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            23.951,
+            27.642,
+            32.791
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5220918496273097,
+            "peak_speed": 1327.259138526192,
+            "edge_cos": 0.9723560286391334,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 4.794377998631113
+      },
+      "JumpSlash": {
+        "tip_depth": 114.52723931047368,
+        "projected_mean_64": 28.660552805669035,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            23.437,
+            31.257,
+            35.338
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.532594662400399,
+            "peak_speed": 1579.0796910177232,
+            "edge_cos": 0.9932846528727513,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 0.0016962870476842085
+      },
+      "DashSlash": {
+        "tip_depth": 120.97587647203332,
+        "projected_mean_64": 32.3611614477922,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.887,
+            12.166,
+            29.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6708094961022537,
+            "peak_speed": 1844.91474760389,
+            "edge_cos": 0.9182717962843628,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 9.449116612834317
+      }
+    }
+  },
+  "same_A": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 97.5952664035472,
+        "projected_mean_64": 24.604810716983643,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7952107303561506,
+            "peak_speed": 1532.983000857589,
+            "edge_cos": 0.9664985584813134,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.42663938295407
+      },
+      "Slash_02": {
+        "tip_depth": 91.79837387838104,
+        "projected_mean_64": 21.362813172667472,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7834624534186501,
+            "peak_speed": 1697.7601270232965,
+            "edge_cos": 0.8680069321488761,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 94.50393297271111,
+        "projected_mean_64": 21.955567012784055,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6613411013405448,
+            "peak_speed": 1527.8666803784502,
+            "edge_cos": 0.9996332015443089,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.788951889547633
+      },
+      "Combo": {
+        "tip_depth": 97.59295459609433,
+        "projected_mean_64": 22.23246234916388,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7508461473125206,
+            "peak_speed": 1532.983000857589,
+            "edge_cos": 0.8577107697453236,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.25,
+              "Forearm_R": 7.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7066085072914762,
+            "peak_speed": 1697.991135441278,
+            "edge_cos": 0.6789322703021622,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.25,
+              "Forearm_R": 16.25,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.65834156017307,
+            "peak_speed": 1449.676312342147,
+            "edge_cos": 0.9997016252818005,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.426639389334804
+      },
+      "Thrust": {
+        "tip_depth": 108.83239498648646,
+        "projected_mean_64": 21.990813848493236,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7778744123443587,
+            "peak_speed": 778.3990312235329,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.527842250679292
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 101.23590933905083,
+        "projected_mean_64": 23.77571719255184,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5176320005447771,
+            "peak_speed": 1137.1670148188111,
+            "edge_cos": 0.9713059329285769,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.35562553859392
+      },
+      "JumpSlash": {
+        "tip_depth": 96.13155673597117,
+        "projected_mean_64": 21.72505221334819,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5284214549308165,
+            "peak_speed": 1342.1680771635788,
+            "edge_cos": 0.992912804266045,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 102.89864337190377,
+        "projected_mean_64": 24.531714850663295,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6589721919317251,
+            "peak_speed": 1440.3662663468692,
+            "edge_cos": 0.9225847897547567,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.96008398274656
+      }
+    }
+  },
+  "same_B": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 101.82730831829372,
+        "projected_mean_64": 24.604810716983636,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.799264569510377,
+            "peak_speed": 1579.0274186183565,
+            "edge_cos": 0.960781908979502,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 11.065479429441028
+      },
+      "Slash_02": {
+        "tip_depth": 95.91022049702693,
+        "projected_mean_64": 21.362813172667472,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7855543449003062,
+            "peak_speed": 1722.8615044777484,
+            "edge_cos": 0.8678496937024238,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 98.45682829042612,
+        "projected_mean_64": 21.955567012784055,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.664199049022278,
+            "peak_speed": 1563.1558319075248,
+            "edge_cos": 0.9995463415012047,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.788951889547633
+      },
+      "Combo": {
+        "tip_depth": 101.82579049475464,
+        "projected_mean_64": 22.23246234916388,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7558117514270264,
+            "peak_speed": 1579.0274186183565,
+            "edge_cos": 0.8546384041307123,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.25,
+              "Forearm_R": 7.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7089445616165821,
+            "peak_speed": 1723.1054046321706,
+            "edge_cos": 0.6780789111569226,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.25,
+              "Forearm_R": 16.25,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.661589390185161,
+            "peak_speed": 1483.490613973707,
+            "edge_cos": 0.9995842598565841,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 11.065479437492042
+      },
+      "Thrust": {
+        "tip_depth": 113.71946717190767,
+        "projected_mean_64": 21.990813848493236,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7908286821679367,
+            "peak_speed": 857.1733944914071,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 27.826923024185746
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 105.32898348586107,
+        "projected_mean_64": 23.775717192551845,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.522826198648143,
+            "peak_speed": 1167.4941104930717,
+            "edge_cos": 0.9709610190220382,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 8.299899226772105
+      },
+      "JumpSlash": {
+        "tip_depth": 99.54946395574791,
+        "projected_mean_64": 21.72505221334819,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5316509368977477,
+            "peak_speed": 1371.078453779902,
+            "edge_cos": 0.9912960764254906,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 106.81629893743262,
+        "projected_mean_64": 24.531714850663295,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.662196553264397,
+            "peak_speed": 1474.0746696092317,
+            "edge_cos": 0.9240039708824255,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.1988728775248
+      }
+    }
+  },
+  "same_C": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 2.842257677890751e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      7.02,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      50
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 98.48236074624569,
+        "projected_mean_64": 24.604810681293465,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7933049289832241,
+            "peak_speed": 1555.5638184272082,
+            "edge_cos": 0.9714713533251855,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 9.9375,
+              "Forearm_R": 9.9375,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 13.215509993086936
+      },
+      "Slash_02": {
+        "tip_depth": 92.91162777542922,
+        "projected_mean_64": 21.362813219777802,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7855799900874599,
+            "peak_speed": 1763.4337910536694,
+            "edge_cos": 0.8715883179923896,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.4375,
+              "Forearm_R": 8.375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 95.71472716935949,
+        "projected_mean_64": 21.955566860027375,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6623587877106393,
+            "peak_speed": 1574.1752958102545,
+            "edge_cos": 0.9997296997413996,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 98.48227143006572,
+        "projected_mean_64": 22.232462193858566,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7495082413707742,
+            "peak_speed": 1555.5638184272082,
+            "edge_cos": 0.863490885426542,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 6.9375,
+              "Forearm_R": 6.9375,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7092974854727218,
+            "peak_speed": 1763.6804813387312,
+            "edge_cos": 0.6843630057299392,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.4375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6583893475266321,
+            "peak_speed": 1481.9069121223852,
+            "edge_cos": 0.9998071895489973,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 13.215510002574314
+      },
+      "Thrust": {
+        "tip_depth": 108.99777924697807,
+        "projected_mean_64": 21.990813862974502,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7746151648539735,
+            "peak_speed": 759.5337870236683,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.125,
+              "Forearm_R": 9.9375,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 29.597209601690615
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 102.76309275116952,
+        "projected_mean_64": 23.775717236335343,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.511672254231137,
+            "peak_speed": 1152.3472814633271,
+            "edge_cos": 0.9705867320654128,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.1875,
+              "Forearm_R": 19.25,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 10.135245611989404
+      },
+      "JumpSlash": {
+        "tip_depth": 98.06903055123215,
+        "projected_mean_64": 21.725052215193262,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5260094638442403,
+            "peak_speed": 1360.417696284145,
+            "edge_cos": 0.9945150159138689,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.1875,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 103.73219092858214,
+        "projected_mean_64": 24.531714808196288,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6589470286052639,
+            "peak_speed": 1485.5843445934247,
+            "edge_cos": 0.9206893618704775,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 7.9375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 14.135359812819193
+      }
+    }
+  },
+  "same_D": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 101.48925712534054,
+        "projected_mean_64": 24.604810726576254,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7967129030148136,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.9665413186868932,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.061151273000895
+      },
+      "Slash_02": {
+        "tip_depth": 95.76169098867707,
+        "projected_mean_64": 21.362813279423836,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7867087993812824,
+            "peak_speed": 1769.3289972864084,
+            "edge_cos": 0.8709625519031734,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.375,
+              "Forearm_R": 8.375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 98.45204899912568,
+        "projected_mean_64": 21.955566763630095,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6645854866946962,
+            "peak_speed": 1588.3427459503703,
+            "edge_cos": 0.999682681281668,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 101.48925716594135,
+        "projected_mean_64": 22.23246225959406,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7534435743442279,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.8602642335953491,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7105005255960806,
+            "peak_speed": 1769.5792207191948,
+            "edge_cos": 0.6829374325301163,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6612189975129544,
+            "peak_speed": 1502.5896258937169,
+            "edge_cos": 0.999741460839148,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.061151282725945
+      },
+      "Thrust": {
+        "tip_depth": 112.51456671092025,
+        "projected_mean_64": 21.9908139476404,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7850383165159472,
+            "peak_speed": 819.9391774947889,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.919102826851333
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 105.42026217714114,
+        "projected_mean_64": 23.775717201933748,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5175301358929321,
+            "peak_speed": 1170.178301874039,
+            "edge_cos": 0.9704760339905492,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.179953462509967
+      },
+      "JumpSlash": {
+        "tip_depth": 100.0577078423832,
+        "projected_mean_64": 21.725052161691472,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5293022034326006,
+            "peak_speed": 1376.6216517530008,
+            "edge_cos": 0.9930920827413611,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 106.51213912164414,
+        "projected_mean_64": 24.531714882615894,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6617852594997711,
+            "peak_speed": 1500.9822579718586,
+            "edge_cos": 0.9219574413201987,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.583677022101938
+      }
+    }
+  },
+  "fit_A": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 98.82805741007206,
+        "projected_mean_64": 24.60481067448601,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7949168719758217,
+            "peak_speed": 1560.8478273104208,
+            "edge_cos": 0.9673810310689025,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.42663938295407
+      },
+      "Slash_02": {
+        "tip_depth": 93.50132198556491,
+        "projected_mean_64": 21.362813129939763,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7830895620629589,
+            "peak_speed": 1714.0970953511198,
+            "edge_cos": 0.8683189427575934,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 95.91499704736361,
+        "projected_mean_64": 21.95556695829894,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.660207293281573,
+            "peak_speed": 1544.365375048314,
+            "edge_cos": 0.999502449544439,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.788951889547633
+      },
+      "Combo": {
+        "tip_depth": 98.82615654814377,
+        "projected_mean_64": 22.2324622625514,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7512574171618163,
+            "peak_speed": 1560.8478273104208,
+            "edge_cos": 0.8602948442885201,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.25,
+              "Forearm_R": 7.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7071414871033463,
+            "peak_speed": 1714.33670085141,
+            "edge_cos": 0.6799261462722119,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.25,
+              "Forearm_R": 16.25,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6571467939403126,
+            "peak_speed": 1466.196010085191,
+            "edge_cos": 0.9995727937302606,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.426639389334804
+      },
+      "Thrust": {
+        "tip_depth": 109.80558420152173,
+        "projected_mean_64": 21.990813800751468,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7830928894413801,
+            "peak_speed": 805.3652179546079,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 27.29975837059205
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 101.23590933905083,
+        "projected_mean_64": 23.77571719255184,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5176320005447771,
+            "peak_speed": 1137.1670148188111,
+            "edge_cos": 0.9713059329285769,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.35562553859392
+      },
+      "JumpSlash": {
+        "tip_depth": 96.13155673597117,
+        "projected_mean_64": 21.72505221334819,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5284214549308165,
+            "peak_speed": 1342.1680771635788,
+            "edge_cos": 0.992912804266045,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 103.87472294328032,
+        "projected_mean_64": 24.5317148336854,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6575544345562176,
+            "peak_speed": 1455.3167828297992,
+            "edge_cos": 0.9247034598102609,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.96008398274656
+      }
+    }
+  },
+  "fit_B": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      4.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 100.0547885894535,
+        "projected_mean_64": 24.60481067506123,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7993805028274458,
+            "peak_speed": 1547.0546092471245,
+            "edge_cos": 0.9605978740264212,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 11.065479429441028
+      },
+      "Slash_02": {
+        "tip_depth": 93.53124045106944,
+        "projected_mean_64": 21.362813146554128,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7853989932894451,
+            "peak_speed": 1715.73627710327,
+            "edge_cos": 0.8669680479659876,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.25,
+              "Forearm_R": 8.25,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 96.70953831836513,
+        "projected_mean_64": 21.95556696697673,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6652234763026875,
+            "peak_speed": 1545.6769589246046,
+            "edge_cos": 0.9995929679541221,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.788951889547633
+      },
+      "Combo": {
+        "tip_depth": 100.05588900187547,
+        "projected_mean_64": 22.232462268891563,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7551578897041391,
+            "peak_speed": 1547.0546092471245,
+            "edge_cos": 0.8526842420244028,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.25,
+              "Forearm_R": 7.25,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7077155588120608,
+            "peak_speed": 1715.9767997047018,
+            "edge_cos": 0.6762497477282996,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.25,
+              "Forearm_R": 16.25,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.662569626549643,
+            "peak_speed": 1462.732433666616,
+            "edge_cos": 0.9996449824808894,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 11.065479437492042
+      },
+      "Thrust": {
+        "tip_depth": 111.84545652170937,
+        "projected_mean_64": 21.9908139137421,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7831626438906598,
+            "peak_speed": 810.9104839310439,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.25,
+              "Forearm_R": 10.25,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.382467481596322
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 105.32898348586107,
+        "projected_mean_64": 23.775717192551845,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.522826198648143,
+            "peak_speed": 1167.4941104930717,
+            "edge_cos": 0.9709610190220382,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 8.299899226772105
+      },
+      "JumpSlash": {
+        "tip_depth": 99.54946395574791,
+        "projected_mean_64": 21.72505221334819,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5316509368977477,
+            "peak_speed": 1371.078453779902,
+            "edge_cos": 0.9912960764254906,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.75,
+              "Forearm_R": 19.75,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 105.44085188056218,
+        "projected_mean_64": 24.53171483432067,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6630803626968697,
+            "peak_speed": 1462.871908227816,
+            "edge_cos": 0.9220665550685754,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.198872877524817
+      }
+    }
+  },
+  "fit_C": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 2.842257677890751e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.85827571498124,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.83,
+      "Shin_L",
+      "Pelvis",
+      11.0,
+      105
+    ],
+    "prop_peak": [
+      7.02,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      50
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 99.98193649046826,
+        "projected_mean_64": 24.604810657675486,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7928986001704502,
+            "peak_speed": 1591.9744228553352,
+            "edge_cos": 0.9743050912545993,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 9.875,
+              "Forearm_R": 9.9375,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.3059875081896948e-06,
+        "blade_floor": 13.215509993086936
+      },
+      "Slash_02": {
+        "tip_depth": 94.88251774198946,
+        "projected_mean_64": 21.362813252834144,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.785030978175063,
+            "peak_speed": 1728.8006589950949,
+            "edge_cos": 0.8698420481859547,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.375,
+              "Forearm_R": 8.375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 96.96113028442493,
+        "projected_mean_64": 21.95556685957218,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6594440372281458,
+            "peak_speed": 1592.885898930603,
+            "edge_cos": 0.9996790140579216,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.698709129608272e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 99.98193649046826,
+        "projected_mean_64": 22.232462165155617,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7503274638410267,
+            "peak_speed": 1591.9744228553352,
+            "edge_cos": 0.8694323022861027,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 6.875,
+              "Forearm_R": 6.9375,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.710062663568504,
+            "peak_speed": 1729.11291434835,
+            "edge_cos": 0.6841430968127938,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6546342924926591,
+            "peak_speed": 1508.4581769351134,
+            "edge_cos": 0.9997833394271406,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 26.9375,
+              "Forearm_R": 26.9375,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 13.215510002574314
+      },
+      "Thrust": {
+        "tip_depth": 110.73380858544517,
+        "projected_mean_64": 21.990813911535515,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7904131124399935,
+            "peak_speed": 833.0610326919443,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.125,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 23.351287790902628
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 102.76309275116952,
+        "projected_mean_64": 23.775717236335343,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.511672254231137,
+            "peak_speed": 1152.3472814633271,
+            "edge_cos": 0.9705867320654128,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.1875,
+              "Forearm_R": 19.25,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 10.135245611989404
+      },
+      "JumpSlash": {
+        "tip_depth": 98.06903055123215,
+        "projected_mean_64": 21.725052215193262,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5260094638442403,
+            "peak_speed": 1360.417696284145,
+            "edge_cos": 0.9945150159138689,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.1875,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 104.70172603387542,
+        "projected_mean_64": 24.53171478379713,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6553112638719232,
+            "peak_speed": 1501.8879535016279,
+            "edge_cos": 0.9288891349468941,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 7.9375,
+              "Forearm_R": 7.9375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.4060350472633587e-06,
+        "blade_floor": 14.135359812819193
+      }
+    }
+  },
+  "fit_D": {
+    "clips": 16,
+    "flags": [],
+    "mount_delta": 1.4210854715202004e-14,
+    "animation_delta": null,
+    "rotation_step_deg": 9.6625625436994,
+    "min_y": -0.001955096315587634,
+    "min_prop": 5.620795950214467,
+    "max_slip": 0.20786990413611572,
+    "max_support_y": 0.14665019287929662,
+    "body_peak": [
+      5.78,
+      "Shin_L",
+      "Pelvis",
+      25.0,
+      104
+    ],
+    "prop_peak": [
+      6.88,
+      "Weapon_R",
+      "Forearm_R",
+      10.75,
+      49
+    ],
+    "detail": {
+      "Idle": {
+        "tip_depth": 58.79612732232028,
+        "projected_mean_64": 24.351604105382048,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -1.2510144276013043e-05,
+        "blade_floor": 33.6738318909761
+      },
+      "Walk": {
+        "tip_depth": 59.75432935983905,
+        "projected_mean_64": 24.35160369319979,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.043063685831088994,
+        "blade_floor": 38.71257662153717
+      },
+      "Dash": {
+        "tip_depth": -58.09425145970329,
+        "projected_mean_64": 26.610614068184937,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": 0.039278882760208855,
+        "blade_floor": 37.4208603140691
+      },
+      "Slash_01": {
+        "tip_depth": 101.48925712534054,
+        "projected_mean_64": 24.604810726576254,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7967129030148136,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.9665413186868932,
+            "order": {
+              "Pelvis": 9.5,
+              "Spine": 9.5,
+              "UpperArm_R": 10.0,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.0625,
+              "Weapon_R": 10.125
+            }
+          }
+        ],
+        "min_floor": -2.1079239232854e-06,
+        "blade_floor": 12.061151273000895
+      },
+      "Slash_02": {
+        "tip_depth": 95.76169098867707,
+        "projected_mean_64": 21.362813279423836,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            18.518,
+            7.685,
+            23.354
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.7867087993812824,
+            "peak_speed": 1769.3289972864084,
+            "edge_cos": 0.8709625519031734,
+            "order": {
+              "Pelvis": 7.5,
+              "Spine": 7.5,
+              "UpperArm_R": 8.375,
+              "Forearm_R": 8.375,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -3.016170843378556e-06,
+        "blade_floor": 25.774684862372396
+      },
+      "Slash_03": {
+        "tip_depth": 98.45204899912568,
+        "projected_mean_64": 21.955566763630095,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.507,
+            6.709,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.6645854866946962,
+            "peak_speed": 1588.3427459503703,
+            "edge_cos": 0.999682681281668,
+            "order": {
+              "Pelvis": 9.0,
+              "Spine": 9.0,
+              "UpperArm_R": 10.0625,
+              "Forearm_R": 10.0,
+              "Hand_R": 10.9375,
+              "Weapon_R": 10.9375
+            }
+          }
+        ],
+        "min_floor": -2.6035662537062025e-06,
+        "blade_floor": 31.78895188954763
+      },
+      "Combo": {
+        "tip_depth": 101.48925716594135,
+        "projected_mean_64": 22.23246225959406,
+        "below_8px": 2,
+        "projected_at_hits": [
+          [
+            21.168,
+            20.064,
+            24.913
+          ],
+          [
+            18.509,
+            7.648,
+            23.354
+          ],
+          [
+            15.046,
+            7.172,
+            22.612
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 8,
+            "last2": 0.7534435743442279,
+            "peak_speed": 1583.1637810427467,
+            "edge_cos": 0.8602642335953491,
+            "order": {
+              "Pelvis": 6.5,
+              "Spine": 6.5,
+              "UpperArm_R": 7.0,
+              "Forearm_R": 7.0,
+              "Hand_R": 7.0625,
+              "Weapon_R": 7.125
+            }
+          },
+          {
+            "hit": 17,
+            "last2": 0.7105005255960806,
+            "peak_speed": 1769.5792207191948,
+            "edge_cos": 0.6829374325301163,
+            "order": {
+              "Pelvis": 15.5,
+              "Spine": 15.5,
+              "UpperArm_R": 16.375,
+              "Forearm_R": 16.375,
+              "Hand_R": 16.9375,
+              "Weapon_R": 16.9375
+            }
+          },
+          {
+            "hit": 28,
+            "last2": 0.6612189975129544,
+            "peak_speed": 1502.5896258937169,
+            "edge_cos": 0.999741460839148,
+            "order": {
+              "Pelvis": 26.0,
+              "Spine": 26.0,
+              "UpperArm_R": 27.0,
+              "Forearm_R": 27.0,
+              "Hand_R": 27.9375,
+              "Weapon_R": 27.9375
+            }
+          }
+        ],
+        "min_floor": -2.9006180837821115e-06,
+        "blade_floor": 12.061151282725945
+      },
+      "Thrust": {
+        "tip_depth": 112.51456671092025,
+        "projected_mean_64": 21.9908139476404,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            21.129,
+            21.363,
+            21.685
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 11,
+            "last2": 0.7850383165159472,
+            "peak_speed": 819.9391774947889,
+            "edge_cos": null,
+            "order": {
+              "Pelvis": 7.0625,
+              "Spine": 10.25,
+              "UpperArm_R": 10.1875,
+              "Forearm_R": 10.0625,
+              "Hand_R": 10.25,
+              "Weapon_R": 7.0625
+            }
+          }
+        ],
+        "min_floor": -2.5876849281857532e-06,
+        "blade_floor": 28.919102826851333
+      },
+      "Guard": {
+        "tip_depth": 58.79612732232029,
+        "projected_mean_64": 24.572331649183496,
+        "below_8px": 0,
+        "projected_at_hits": [],
+        "hit_metrics": [],
+        "min_floor": -0.001955096315587634,
+        "blade_floor": 33.96384942327968
+      },
+      "Heavy": {
+        "tip_depth": 105.42026217714114,
+        "projected_mean_64": 23.775717201933748,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            18.156,
+            20.97,
+            24.871
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5175301358929321,
+            "peak_speed": 1170.178301874039,
+            "edge_cos": 0.9704760339905492,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.375,
+              "Hand_R": 19.9375,
+              "Weapon_R": 19.8125
+            }
+          }
+        ],
+        "min_floor": -2.711114485784119e-06,
+        "blade_floor": 9.179953462509967
+      },
+      "JumpSlash": {
+        "tip_depth": 100.0577078423832,
+        "projected_mean_64": 21.725052161691472,
+        "below_8px": 3,
+        "projected_at_hits": [
+          [
+            17.789,
+            23.721,
+            26.793
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 21,
+            "last2": 0.5293022034326006,
+            "peak_speed": 1376.6216517530008,
+            "edge_cos": 0.9930920827413611,
+            "order": {
+              "Pelvis": 18.5,
+              "Spine": 18.5,
+              "UpperArm_R": 19.3125,
+              "Forearm_R": 19.4375,
+              "Hand_R": 19.625,
+              "Weapon_R": 19.625
+            }
+          }
+        ],
+        "min_floor": -2.4477809027263994e-06,
+        "blade_floor": 5.620795950214467
+      },
+      "DashSlash": {
+        "tip_depth": 106.51213912164414,
+        "projected_mean_64": 24.531714882615894,
+        "below_8px": 0,
+        "projected_at_hits": [
+          [
+            16.563,
+            9.266,
+            22.713
+          ]
+        ],
+        "hit_metrics": [
+          {
+            "hit": 9,
+            "last2": 0.6617852594997711,
+            "peak_speed": 1500.9822579718586,
+            "edge_cos": 0.9219574413201987,
+            "order": {
+              "Pelvis": 7.0,
+              "Spine": 7.0,
+              "UpperArm_R": 8.0,
+              "Forearm_R": 8.0,
+              "Hand_R": 8.9375,
+              "Weapon_R": 8.9375
+            }
+          }
+        ],
+        "min_floor": -2.3591161356294604e-06,
+        "blade_floor": 13.583677022101938
+      }
+    }
+  }
+}

@@ -1,0 +1,422 @@
+[
+  {
+    "clip": "Dash",
+    "frame": 3,
+    "view": [
+      -50,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        56,
+        78
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Slash_01",
+    "frame": 19,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        69,
+        88
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Slash_01",
+    "frame": 22,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        77,
+        84
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Combo",
+    "frame": 40,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        76,
+        69
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Combo",
+    "frame": 41,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        81,
+        65
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Thrust",
+    "frame": 2,
+    "view": [
+      -90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        134,
+        73
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Thrust",
+    "frame": 2,
+    "view": [
+      90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        76,
+        73
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Guard",
+    "frame": 12,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        95,
+        48
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Guard",
+    "frame": 13,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        99,
+        47
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Guard",
+    "frame": 25,
+    "view": [
+      -50,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        119,
+        67
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Heavy",
+    "frame": 31,
+    "view": [
+      -90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        154,
+        102
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Heavy",
+    "frame": 31,
+    "view": [
+      90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        56,
+        102
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Heavy",
+    "frame": 39,
+    "view": [
+      -90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        140,
+        78
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "Heavy",
+    "frame": 39,
+    "view": [
+      90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        70,
+        78
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "JumpSlash",
+    "frame": 3,
+    "view": [
+      50,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        64,
+        131
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "JumpSlash",
+    "frame": 12,
+    "view": [
+      -90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        96,
+        45
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "JumpSlash",
+    "frame": 12,
+    "view": [
+      90,
+      0
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        114,
+        45
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "JumpSlash",
+    "frame": 24,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        67,
+        135
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "DashSlash",
+    "frame": 19,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        74,
+        69
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  },
+  {
+    "clip": "DashSlash",
+    "frame": 20,
+    "view": [
+      130,
+      22
+    ],
+    "h": 64,
+    "pixels": 1,
+    "xy": [
+      [
+        80,
+        65
+      ]
+    ],
+    "parts": [
+      "Weapon_R"
+    ],
+    "isolated_4x": 0,
+    "clipped": 0
+  }
+]

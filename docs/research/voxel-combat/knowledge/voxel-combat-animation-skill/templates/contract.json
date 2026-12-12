@@ -1,0 +1,20 @@
+{
+  "units": "vox",
+  "fps": 24,
+  "body_joints": 16,
+  "prop": null,
+  "root": {
+    "vertical": "baked",
+    "forward_mps": 0
+  },
+  "support": [],
+  "offset_windows": [],
+  "allow_scale": [],
+  "restore_frames": [],
+  "review": {
+    "yaw": -52,
+    "pitch": 20,
+    "height": 64
+  },
+  "metadata": "空欄は未設定。支持区間、許可ジョイント、時刻、局所変位上限、倍率上限、復元時刻を原画から記入する。"
+}

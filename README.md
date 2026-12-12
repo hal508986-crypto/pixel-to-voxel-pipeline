@@ -1,5 +1,7 @@
 # pixel-to-voxel-pipeline
 
+3頭身の戦闘アニメーションは[武闘家v3・両手槍兵v2・片手剣士v2の生成元、採用版と研究資料](docs/research/voxel-combat/README.md)から参照できます。[制作Skill](docs/research/voxel-combat/knowledge/voxel-combat-animation-skill/SKILL.md)と採用版の再生成手順はGoogle Driveへの接続なしで利用できます。
+
 **コード駆動プロシージャル造形や参考画像（4面図・イラスト）から、Khronos glTF 2.0 検証済み（`0 errors / 0 warnings`）の 3D ボクセル GLB（キャラクター・モンスター・大型ボス・SRPG 地形／建築）とリアルタイムボクセル VFX を生成し、C++ クォータービュー実機で検証するパイプライン＆ガイドライン集** です。
 
 > **AI コーディングエージェント（ローカル／ブラウザ版）での運用を前提に設計** しています。本リポジトリと参考画像をエージェントへ渡すだけで、密度規約・Greedy Meshing・剛体リグ・緩急アニメ・Khronos 0/0 検証・VFX 設計まで一貫して再現できます（実行手順書: [AGENTS.md](AGENTS.md)）。

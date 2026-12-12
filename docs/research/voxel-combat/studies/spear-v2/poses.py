@@ -1,0 +1,38 @@
+"""原画指定。体、装備の座標、足の目標を分けておく。単位はvoxと度。"""
+def pose(h=32,z=0,x=0,hip=-23,yaw=-54,bend=8,bank=0,look=0,
+         az=0,pitch=8,side=-20,rise=18,forward=7,slide=0,
+         step=0,lift=0,alt=0,tuck=0,roll=-56,spacing=0):
+    return dict(body=[h,z,x,hip,yaw,bend,bank,look],prop=[az,pitch,side,rise,forward,slide,roll,spacing],feet=[step,lift,alt,tuck])
+P={
+ 'ready':pose(),
+ 'breath':pose(31.1,-1,yaw=-57,bend=10,pitch=6,forward=6),
+ 'coil':pose(28,-5,hip=-12,yaw=-36,bend=15,pitch=1,rise=22,forward=-4,slide=-7),
+ 'point':pose(30,6,hip=-26,yaw=-73,bend=21,pitch=0,side=-18,rise=20,forward=25,slide=16,spacing=-3),
+ 'pull':pose(30,3,yaw=-64,bend=14,pitch=4,forward=11,slide=6),
+ 'sink':pose(26,-6,hip=-7,yaw=-33,bend=22,pitch=2,side=-19,rise=20,forward=-7,slide=-9),
+ 'stride':pose(30,2,hip=-26,yaw=-49,bend=19,pitch=1,forward=8,step=10,lift=7),
+ 'line':pose(27,11,3,-38,-78,29,1,3,pitch=-2,side=-17,rise=19,forward=30,slide=20,spacing=-5,step=17),
+ 'brake':pose(26,9,2,-31,-66,24,1,0,pitch=-6,rise=20,forward=19,slide=9,step=17),
+ 'back':pose(31,2,bend=12,pitch=2,step=8,lift=6),
+ 'open':pose(30,-3,-3,-46,-107,16,-8,0,-65,15,-20,21,4,-4),
+ 'arc':pose(29,4,0,-30,-70,17,-7,0,-12,2,-21,21,18,7),
+ 'wide':pose(31,4,3,5,13,8,8,5,62,5,-20,21,12,10),
+ 'turn':pose(29,1,2,8,32,14,6,0,78,19,-21,19,4,4),
+ 'high':pose(34,-3,-2,-18,-52,-8,-8,-20,-13,53,-23,29,1,-5),
+ 'peak':pose(33,0,0,-26,-65,-13,-11,-19,-8,61,-24,32,3,-3),
+ 'drop':pose(26,6,1,-25,-70,28,-8,15,2,-19,-20,20,21,11),
+ 'low':pose(25,5,1,-21,-63,24,-6,16,2,-21,-20,19,14,8),
+ 'cover':pose(31,1,0,-7,-17,9,0,2,65,26,-22,27,6,0),
+ 'recoil':pose(28,-3,-2,-9,-25,14,-4,5,61,32,-22,25,2,-4),
+ 'fold':pose(25,-4,0,-14,-38,24,-4,6,-10,-3,-20,20,-4,-6),
+ 'spring':pose(38,0,0,-19,-58,-4,0,-16,-6,30,-21,22,6,-4,alt=9,tuck=.3),
+ 'climb':pose(39,0,0,-24,-78,-13,-8,-18,-18,46,-23,26,5,-2,alt=88,tuck=.86),
+ 'hang':pose(37,1,2,-29,-86,-16,-16,20,-22,14,-21,22,8,1,alt=136,tuck=1),
+ 'aim':pose(34,2,0,-20,-51,18,-10,31,0,-46,-24,23,9,2,alt=130,tuck=.95),
+ 'fall':pose(36,3,0,-12,-52,29,-8,40,4,-64,-24,18,13,4,alt=81,tuck=.66),
+ 'hit':pose(34,5,1,-24,-55,34,-6,37,3,-58,-24,18,14,3,alt=37,tuck=.38),
+ 'catch':pose(29,5,0,-26,-63,30,-7,18,0,-22,-22,20,13,3),
+ 'crush':pose(24,3,0,-22,-59,33,-4,16,0,-17,-21,19,11,2),
+ 'run':pose(32,0,0,0,-47,23,0,4,-3,-4,-22,19,6,-3),
+ 'run2':pose(32,0,0,0,-56,18,0,2,2,3,-21,21,9,0)
+}

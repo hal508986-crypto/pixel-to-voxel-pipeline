@@ -1,0 +1,26 @@
+{
+  "M": {
+    "name": "voxel_base3h_martial_artist_astra_independent",
+    "zip_bytes": 79074745,
+    "zip_sha256": "af7f83ec890d3f6139aa0608213d23bff3adf56b237fef32ab1478cbac4ccc00",
+    "verified": 552,
+    "final": "1f3ed6a65613030b1a6b1ca4055e50b4eb8122134ebc35cc716137052893b617",
+    "base": "1b5c7b4305480a4ded5e560e2b8f3a74f88b58aff3c6028421863d84140e9b05"
+  },
+  "P": {
+    "name": "voxel_base3h_spearman_v2_astra_independent",
+    "zip_bytes": 200304240,
+    "zip_sha256": "312382c9222d3ad31fe111c1cb8c91f810c614e9bfb75a7dcabe7f71c9782222",
+    "verified": 380,
+    "final": "b1b8e2b125c5eea0c591308062c88685451d67e8febaca2afc5f97e4f0532412",
+    "base": "1b5c7b4305480a4ded5e560e2b8f3a74f88b58aff3c6028421863d84140e9b05"
+  },
+  "S": {
+    "name": "voxel_base3h_swordsman_v2_astra_independent",
+    "zip_bytes": 340538152,
+    "zip_sha256": "e6309497b72fa3a376728ca05be0f1c782fe7ea090bdd77952f9d3b47930985a",
+    "verified": 593,
+    "final": "883151eab98aaecfdf8e683c787183ef488b7a357c6481f49faac6badeedd456",
+    "base": "1b5c7b4305480a4ded5e560e2b8f3a74f88b58aff3c6028421863d84140e9b05"
+  }
+}

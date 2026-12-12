@@ -1,0 +1,146 @@
+[
+  {
+    "style": "M",
+    "version": "R1",
+    "clip": "Martial_Punch",
+    "hit": 8,
+    "before": 0.8699015709930465,
+    "at": 0.6973429857061741,
+    "after": 0.2135808575544338
+  },
+  {
+    "style": "M",
+    "version": "R2",
+    "clip": "Martial_Punch",
+    "hit": 7,
+    "before": 0.5982619408921954,
+    "at": 0.9099858958472228,
+    "after": 0.7833073585718217
+  },
+  {
+    "style": "M",
+    "version": "R3",
+    "clip": "Martial_Punch",
+    "hit": 7,
+    "before": 0.7119583307346921,
+    "at": 0.9114030331893057,
+    "after": 0.6540469338435396
+  },
+  {
+    "style": "M",
+    "version": "R4",
+    "clip": "Martial_Punch",
+    "hit": 7,
+    "before": 0.6989383076134147,
+    "at": 0.9063576334543979,
+    "after": 0.6546111849018144
+  },
+  {
+    "style": "M",
+    "version": "final",
+    "clip": "Martial_Punch",
+    "hit": 7,
+    "before": 0.6989383076134147,
+    "at": 0.9063576334543979,
+    "after": 0.6546111849018144
+  },
+  {
+    "style": "P",
+    "version": "R1",
+    "clip": "Spear_Thrust",
+    "hit": 10,
+    "before": 0.7837399090488393,
+    "at": 0.4834113323508568,
+    "after": 0.17470387932569836
+  },
+  {
+    "style": "P",
+    "version": "R2",
+    "clip": "Spear_Thrust",
+    "hit": 9,
+    "before": 0.8707981947353769,
+    "at": 0.8573540788288039,
+    "after": 0.38900394332586063
+  },
+  {
+    "style": "P",
+    "version": "R3",
+    "clip": "Spear_Thrust",
+    "hit": 9,
+    "before": 0.8707954460026596,
+    "at": 0.857713451395231,
+    "after": 0.38891425193083384
+  },
+  {
+    "style": "P",
+    "version": "R4",
+    "clip": "Spear_Thrust",
+    "hit": 9,
+    "before": 0.8454735708981768,
+    "at": 0.9262858474444293,
+    "after": 0.5160195872036394
+  },
+  {
+    "style": "P",
+    "version": "final",
+    "clip": "Spear_Thrust",
+    "hit": 9,
+    "before": 0.8454735708981768,
+    "at": 0.9262858474444293,
+    "after": 0.5160195872036394
+  },
+  {
+    "style": "S",
+    "version": "R1",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.9984635738309774,
+    "at": 0.7403019573977359,
+    "after": 0.3245103485981143
+  },
+  {
+    "style": "S",
+    "version": "R2",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.9998953279830495,
+    "at": 0.888939011128457,
+    "after": 0.4600166240505537
+  },
+  {
+    "style": "S",
+    "version": "R3",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.9987536227255277,
+    "at": 0.833995042648157,
+    "after": 0.5115517646205521
+  },
+  {
+    "style": "S",
+    "version": "R4",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.9993385379273951,
+    "at": 0.8127753414157013,
+    "after": 0.45899142073574106
+  },
+  {
+    "style": "S",
+    "version": "final",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.9992953838558847,
+    "at": 0.7967129030148138,
+    "after": 0.4373469021774066
+  },
+  {
+    "style": "S",
+    "version": "v1",
+    "clip": "Sword_Slash_01",
+    "hit": 11,
+    "before": 0.8595563254802068,
+    "at": 0.9714129647884024,
+    "after": 0.6315696520892119
+  }
+]

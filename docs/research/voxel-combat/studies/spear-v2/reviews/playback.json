@@ -1,0 +1,66 @@
+[
+  {
+    "tag": "reviews/R1",
+    "rate": 1,
+    "duration": 16,
+    "wall": 16.14439999997616,
+    "frames": 384,
+    "dropped": 0
+  },
+  {
+    "tag": "reviews/R2",
+    "rate": 1,
+    "duration": 14.875,
+    "wall": 14.927100000023842,
+    "frames": 357,
+    "dropped": 0
+  },
+  {
+    "tag": "reviews/R3",
+    "rate": 1,
+    "duration": 14.875,
+    "wall": 15.00780000001192,
+    "frames": 357,
+    "dropped": 0
+  },
+  {
+    "tag": "reviews/R4",
+    "rate": 1,
+    "duration": 14.708333,
+    "wall": 14.760099999964238,
+    "frames": 353,
+    "dropped": 0
+  },
+  {
+    "tag": "showcase",
+    "rate": 1,
+    "duration": 14.708333,
+    "wall": 14.8525,
+    "frames": 353,
+    "dropped": 0
+  },
+  {
+    "tag": "slow",
+    "rate": 1,
+    "duration": 58.833333,
+    "wall": 58.96830000001192,
+    "frames": 1412,
+    "dropped": 0
+  },
+  {
+    "tag": "reviews/comparison",
+    "rate": 1,
+    "duration": 7.958333,
+    "wall": 8.000099999964236,
+    "frames": 191,
+    "dropped": 0
+  },
+  {
+    "tag": "reviews/lengths",
+    "rate": 1,
+    "duration": 7.041667,
+    "wall": 7.183,
+    "frames": 169,
+    "dropped": 0
+  }
+]

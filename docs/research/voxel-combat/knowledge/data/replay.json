@@ -1,0 +1,56 @@
+{
+  "M": {
+    "R1": {
+      "clips": 16,
+      "world_samples": 3856,
+      "max_delta": 1.7763568394002505e-15,
+      "frames": 496,
+      "changed": 0,
+      "max_pixels": 0
+    },
+    "final": {
+      "clips": 16,
+      "world_samples": 3768,
+      "max_delta": 1.7763568394002505e-15,
+      "frames": 485,
+      "changed": 0,
+      "max_pixels": 0
+    }
+  },
+  "P": {
+    "R1": {
+      "clips": 16,
+      "world_samples": 4016,
+      "max_delta": 1.1102230246251565e-16,
+      "frames": 516,
+      "changed": 0,
+      "max_pixels": 0
+    },
+    "final": {
+      "clips": 16,
+      "world_samples": 3768,
+      "max_delta": 1.1102230246251565e-16,
+      "frames": 485,
+      "changed": 0,
+      "max_pixels": 0
+    }
+  },
+  "S": {
+    "R1": {
+      "clips": 16,
+      "world_samples": 3832,
+      "max_delta": 0,
+      "frames": 493,
+      "changed": 0,
+      "max_pixels": 0
+    },
+    "final": {
+      "clips": 16,
+      "world_samples": 3792,
+      "max_delta": 1.6653345369377348e-16,
+      "frames": 488,
+      "changed": 0,
+      "max_pixels": 0
+    }
+  }
+}

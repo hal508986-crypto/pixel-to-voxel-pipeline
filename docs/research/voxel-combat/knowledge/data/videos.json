@@ -1,0 +1,122 @@
+[
+  {
+    "style": "M",
+    "version": "R1",
+    "source": "reviews/R1.mp4",
+    "fps": 24.0,
+    "frames": 364,
+    "marker": 64
+  },
+  {
+    "style": "M",
+    "version": "R2",
+    "source": "reviews/R2.mp4",
+    "fps": 24.0,
+    "frames": 351,
+    "marker": 63
+  },
+  {
+    "style": "M",
+    "version": "R3",
+    "source": "reviews/R3.mp4",
+    "fps": 24.0,
+    "frames": 353,
+    "marker": 63
+  },
+  {
+    "style": "M",
+    "version": "R4",
+    "source": "reviews/R4.mp4",
+    "fps": 24.0,
+    "frames": 353,
+    "marker": 63
+  },
+  {
+    "style": "M",
+    "version": "final",
+    "source": "showcase.mp4",
+    "fps": 24.0,
+    "frames": 353,
+    "marker": 63
+  },
+  {
+    "style": "P",
+    "version": "R1",
+    "source": "reviews/R1.mp4",
+    "fps": 24.0,
+    "frames": 384,
+    "marker": 122
+  },
+  {
+    "style": "P",
+    "version": "R2",
+    "source": "reviews/R2.mp4",
+    "fps": 24.0,
+    "frames": 357,
+    "marker": 121
+  },
+  {
+    "style": "P",
+    "version": "R3",
+    "source": "reviews/R3.mp4",
+    "fps": 24.0,
+    "frames": 357,
+    "marker": 121
+  },
+  {
+    "style": "P",
+    "version": "R4",
+    "source": "reviews/R4.mp4",
+    "fps": 24.0,
+    "frames": 353,
+    "marker": 121
+  },
+  {
+    "style": "P",
+    "version": "final",
+    "source": "showcase.mp4",
+    "fps": 24.0,
+    "frames": 353,
+    "marker": 121
+  },
+  {
+    "style": "S",
+    "version": "R1",
+    "source": "reviews/R1.mp4",
+    "fps": 24.0,
+    "frames": 361,
+    "marker": 93
+  },
+  {
+    "style": "S",
+    "version": "R2",
+    "source": "reviews/R2.mp4",
+    "fps": 24.0,
+    "frames": 360,
+    "marker": 93
+  },
+  {
+    "style": "S",
+    "version": "R3",
+    "source": "reviews/R3.mp4",
+    "fps": 24.0,
+    "frames": 358,
+    "marker": 93
+  },
+  {
+    "style": "S",
+    "version": "R4",
+    "source": "reviews/R4.mp4",
+    "fps": 24.0,
+    "frames": 358,
+    "marker": 93
+  },
+  {
+    "style": "S",
+    "version": "final",
+    "source": "showcase.mp4",
+    "fps": 24.0,
+    "frames": 356,
+    "marker": 93
+  }
+]
