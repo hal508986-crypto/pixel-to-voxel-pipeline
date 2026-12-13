@@ -1,0 +1,24 @@
+{
+  "schema_version": "r13.asset_profiles.v1",
+  "note": "物理材質・アンカーはパレット名(または番号)と資産ごとの明示指定で決める。色から自動推定しない。アンカーは宣言したものだけ有効(床Z=0を無条件にアンカーにしない)。",
+  "palette_material_by_name": {
+    "cream": "plaster", "cream_d": "plaster", "timber": "timber_frame", "door": "wood_plank",
+    "glass": "glass", "lit": "glass", "roof_red": "roof_tile", "roof_red_l": "roof_tile",
+    "roof_teal": "roof_tile", "roof_teal_l": "roof_tile", "stone": "masonry_stone", "stone_l": "masonry_stone",
+    "stone_d": "masonry_stone", "wood": "wood_plank", "wood_l": "wood_plank", "grass": "soil", "grass_d": "soil",
+    "leaf": "soil", "trunk": "timber_frame", "sail": "cloth", "sail_w": "cloth", "iron": "iron", "gold": "iron",
+    "slate": "roof_tile", "slate_l": "roof_tile", "awn_red": "cloth", "awn_white": "cloth",
+    "blue": "cloth", "blue_l": "cloth", "orange": "wood_plank", "green_p": "wood_plank"
+  },
+  "default_material": "masonry_stone",
+  "assets": {
+    "crate": {"anchors": [{"kind": "z_plane", "z": 0}], "material_override": {"all": "wood_plank", "timber": "timber_frame"}},
+    "barrel": {"anchors": [{"kind": "z_plane", "z": 0}], "material_override": {"all": "wood_plank"}},
+    "cottage_s": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "cottage_l": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "chapel": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "lighthouse": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "lamp": {"anchors": [{"kind": "z_plane", "z": 0}]},
+    "pier": {"anchors": [{"kind": "z_plane", "z": 0}]}
+  }
+}

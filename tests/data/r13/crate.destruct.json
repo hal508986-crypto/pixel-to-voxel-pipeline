@@ -1,0 +1,260 @@
+{
+  "schema_version": "r13.destruct_sidecar.v1",
+  "asset_id": "crate",
+  "source": {
+    "occupancy": "generator_vox_exact",
+    "glb_file": "crate.glb",
+    "glb_sha256": "e974ccf0a72997f45cdda93d4e30999dc3cb263cbf7cfc68b0c8e289e33d00ec",
+    "vox_file": "crate.vox",
+    "vox_sha256": "374f677596f93d79b34b53eb994ccf0a84ff10b95de5a923e55251d9659df5d8"
+  },
+  "grid": {
+    "dims": [
+      24,
+      24,
+      15
+    ],
+    "tile_vox": 24,
+    "voxel_size_m": 0.041666666666666664,
+    "top_z_vox": 0.0,
+    "z_origin": 0.0,
+    "axis_mapping": {
+      "world_x": "(bx - Sx/2)/T",
+      "world_z": "-(by - Sy/2)/T",
+      "world_y": "(bz - z_origin)/T"
+    }
+  },
+  "destruction_tier": "chunked_dense",
+  "chunk_size": 16,
+  "vgrid": {
+    "file": "crate.vgrid",
+    "sha256": "6d6c297cb33b98a1d5a6422d4e944bb1ed9421780933d9a949a14ffa803e1477",
+    "order": "x_fastest",
+    "encoding": "rle_u16_u8"
+  },
+  "palette": [
+    [
+      233,
+      214,
+      176
+    ],
+    [
+      206,
+      184,
+      144
+    ],
+    [
+      112,
+      70,
+      48
+    ],
+    [
+      82,
+      52,
+      38
+    ],
+    [
+      62,
+      56,
+      72
+    ],
+    [
+      255,
+      214,
+      100
+    ],
+    [
+      170,
+      66,
+      52
+    ],
+    [
+      200,
+      94,
+      62
+    ],
+    [
+      46,
+      128,
+      138
+    ],
+    [
+      72,
+      160,
+      162
+    ],
+    [
+      150,
+      152,
+      158
+    ],
+    [
+      184,
+      184,
+      186
+    ],
+    [
+      112,
+      114,
+      122
+    ],
+    [
+      160,
+      108,
+      64
+    ],
+    [
+      192,
+      142,
+      88
+    ],
+    [
+      240,
+      246,
+      250
+    ],
+    [
+      52,
+      150,
+      190
+    ],
+    [
+      92,
+      192,
+      216
+    ],
+    [
+      34,
+      108,
+      156
+    ],
+    [
+      150,
+      215,
+      235
+    ],
+    [
+      112,
+      172,
+      60
+    ],
+    [
+      76,
+      132,
+      50
+    ],
+    [
+      92,
+      158,
+      52
+    ],
+    [
+      100,
+      66,
+      44
+    ],
+    [
+      238,
+      226,
+      196
+    ],
+    [
+      250,
+      248,
+      240
+    ],
+    [
+      60,
+      100,
+      190
+    ],
+    [
+      110,
+      150,
+      220
+    ],
+    [
+      200,
+      60,
+      56
+    ],
+    [
+      244,
+      240,
+      232
+    ],
+    [
+      240,
+      150,
+      50
+    ],
+    [
+      110,
+      180,
+      70
+    ],
+    [
+      50,
+      46,
+      58
+    ],
+    [
+      255,
+      208,
+      120
+    ],
+    [
+      88,
+      96,
+      116
+    ],
+    [
+      118,
+      126,
+      144
+    ],
+    [
+      52,
+      104,
+      52
+    ],
+    [
+      128,
+      188,
+      70
+    ],
+    [
+      180,
+      220,
+      104
+    ],
+    [
+      66,
+      42,
+      34
+    ],
+    [
+      132,
+      90,
+      60
+    ]
+  ],
+  "materials_ref": {
+    "file": "destructible_materials_v1.json",
+    "sha256": "56d9cff2cbc3126405049240e182b9e0a9c173d5ddfc0c7967ecd057ad5149eb"
+  },
+  "profiles_ref": {
+    "file": "destructible_asset_profiles_v1.json",
+    "sha256": "3d0fd087e2e09d6ce8dd7530d211f0097c5ec3d70047988cdedd857fd8bf3a28"
+  },
+  "verification": {
+    "status": "exact",
+    "expected": 1350,
+    "actual": 1350,
+    "matched": 1350,
+    "missing": 0,
+    "extra": 0,
+    "color_mismatch": 0
+  },
+  "fallback": "static"
+}
