@@ -1,0 +1,161 @@
+{
+  "schema_version": "r06-qa-profiles-v1",
+  "notes": "校正状態: calibrated=実測で閾値を決めたもの / uncalibrated=閾値未調整（shadow 専用）。promoted_codes は検証後に hard へ昇格した shadow 指標。初期は空。 existing_audit_hard=false のプロファイルでは既存 audit_animation の error を warn に降格（既存 audit は人型前提で、種族契約は R05/モンスター研究が正）。 mixel_mode: leg=回転不変の整数脚長（リグ付き）/ lattice=頂点の格子整列（静的プロップ。斜面を許容。回転部位があると偽陽性）。",
+  "profiles": {
+    "humanoid_3h": {
+      "description": "正式 3 頭身素体 voxel_base3h_ref と派生（無彩色・着色とも）",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 1,
+      "max_detached_triangle_ratio": 0.02,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 30000,
+      "airborne_clips": [
+        "Dash",
+        "Jump"
+      ],
+      "motion_bands": "humanoid_3h_v1",
+      "existing_audit_hard": true,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "humanoid_combat_1h": {
+      "description": "片手剣士（Weapon_R ソケット＋武装クリップ）。武器は別シェルになり得るため成分 2 まで許容",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 2,
+      "max_detached_triangle_ratio": 0.05,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 32000,
+      "airborne_clips": [
+        "Dash",
+        "Jump"
+      ],
+      "motion_bands": "humanoid_3h_v1",
+      "existing_audit_hard": true,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "monster_grounded": {
+      "description": "接地型モンスター。人型の運動強度帯・対称性は適用しない（種族契約は R05/モンスター研究が正）",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 3,
+      "max_detached_triangle_ratio": 0.1,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 40000,
+      "airborne_clips": [],
+      "motion_bands": null,
+      "existing_audit_hard": false,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "monster_floating": {
+      "description": "浮遊型モンスター。接地を要求しない",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": false,
+      "allow_floating": true,
+      "max_components": 8,
+      "max_detached_triangle_ratio": 0.3,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 40000,
+      "airborne_clips": [
+        "*"
+      ],
+      "motion_bands": null,
+      "existing_audit_hard": false,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "weapon_prop": {
+      "description": "単体武器プロップ（グリップ原点）。接地・アニメを要求しない",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": false,
+      "allow_floating": false,
+      "max_components": 1,
+      "max_detached_triangle_ratio": 0.02,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 12000,
+      "airborne_clips": [],
+      "motion_bands": null,
+      "existing_audit_hard": false,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "environment_prop": {
+      "description": "建物・地形・小物（24 vox/m を既定）",
+      "profile_version": "1",
+      "vox_per_meter": 24.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 4,
+      "max_detached_triangle_ratio": 0.2,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 60000,
+      "airborne_clips": [],
+      "motion_bands": null,
+      "existing_audit_hard": false,
+      "promoted_codes": [],
+      "mixel_mode": "lattice"
+    }
+  },
+  "motion_bands": {
+    "humanoid_3h_v1": {
+      "calibration": "uncalibrated: PoC 報告値を初期値として採用。独立検証（S03）まで shadow のみ",
+      "idle": {
+        "mi_omega_min": 0.04,
+        "mi_disp_min": 0.01
+      },
+      "walk": {
+        "mi_omega_min": 0.65,
+        "mi_disp_min": 0.2
+      },
+      "dash": {
+        "mi_omega_min": 1.4,
+        "mi_disp_min": 0.38
+      },
+      "jump": {
+        "mi_omega_min": 0.7,
+        "mi_disp_min": 0.45
+      },
+      "attack": {
+        "mi_omega_min": 1.1,
+        "mi_disp_min": 0.3
+      },
+      "guard": {
+        "mi_omega_min": 0.15,
+        "mi_disp_min": 0.08
+      },
+      "other": {
+        "mi_omega_min": 0.1,
+        "mi_disp_min": 0.05
+      }
+    }
+  }
+}
