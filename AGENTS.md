@@ -71,3 +71,4 @@
   - 別 venv の Python を子プロセス起動するときは `PYTHONHOME` / `PYTHONPATH` / `VIRTUAL_ENV` を環境変数から削除する。
   - Froxel サブプロセスの `stdout` / `stderr` は `tempfile.TemporaryFile` へ逃がし、パイプ詰まりデッドロックを防ぐ。
   - Froxel `compare_silhouette` は `--background #ff00ff --antialias false --tolerance 10` を明示する。
+  - **worktree の junction 削除事故に注意**: 本家の `.venv` / `external` / `assets` / `viewer/build` へ junction を張った worktree に `git worktree remove`（特に `--force`）や `Remove-Item -Recurse` を実行すると本家実体まで消える。極力 junction は張らず引数・環境変数で参照し、張った場合は worktree 削除前に必ず `cmd /c rmdir "<junction>"` で junction のみ解除する。

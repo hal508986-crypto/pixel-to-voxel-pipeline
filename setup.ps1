@@ -24,14 +24,14 @@ $VenvDir = Join-Path $RepoRoot ".venv"
 if (-not (Test-Path $VenvDir)) {
     python -m venv $VenvDir
 }
-& (Join-Path $VenvDir "Scripts\pip.exe") install --upgrade pip
-& (Join-Path $VenvDir "Scripts\pip.exe") install -r (Join-Path $RepoRoot "requirements.txt")
+& (Join-Path $VenvDir "Scripts\python.exe") -m pip install --upgrade pip
+& (Join-Path $VenvDir "Scripts\python.exe") -m pip install -r (Join-Path $RepoRoot "requirements.txt")
 
 Write-Host "`n=== 2. Froxel v0.4.0 (MIT License) ===" -ForegroundColor Cyan
 $FroxelDir = Join-Path $ExtDir "froxel-bin\v0.4.0"
 $FroxelZip = Join-Path $FroxelDir "froxel-0.4.0-windows-x64.zip"
 $FroxelExe = Join-Path $FroxelDir "froxel-0.4.0-windows-x64\froxel.exe"
-$FroxelSha = "0FA68F9D7D3A7421C0DDAD70EE38EF9A6501BA0EA347CC6F897E353BE277BAB"
+$FroxelSha = "0FA68F9D7D3A7421C0DDAD70EE38EF9A6501BA0EA347CC6F897E353BE0277BAB"
 New-Item -ItemType Directory -Force -Path $FroxelDir | Out-Null
 if (-not (Test-Path $FroxelExe)) {
     $url = "https://github.com/theromis/Froxel/releases/download/v0.4.0/froxel-0.4.0-windows-x64.zip"
