@@ -66,46 +66,51 @@ def crate(c) -> np.ndarray:
     return g
 
 
-def barrel(c) -> np.ndarray:
-    """樽: 中央がふくらむ輪郭・鉄の箍・縦の板目。24x24x18"""
-    H = 18
+def barrel(c, *, height: int = 18, base_radius: float = 6.0, bulge: float = 1.8, bands=(3, 14),
+           staves: int = 12) -> np.ndarray:
+    """樽: 中央がふくらむ輪郭・鉄の箍・縦の板目。24x24x18（引数は R11 の形状バリエーション用、既定は従来出力）"""
+    H = height
     g = _grid(T, T, H)
     cx = cy = (T - 1) / 2
     X, Y, Z = _mesh(g)
-    radius = 6.0 + 1.8 * np.sin(np.pi * (Z + 0.5) / H)
+    radius = base_radius + bulge * np.sin(np.pi * (Z + 0.5) / H)
     r = np.hypot(X - cx, Y - cy)
     body = r <= radius
     ang = np.arctan2(Y - cy, X - cx)
-    stave = (np.floor((ang + np.pi) / (2 * np.pi) * 12).astype(int) % 2) == 0
+    stave = (np.floor((ang + np.pi) / (2 * np.pi) * staves).astype(int) % 2) == 0
     g[body] = np.where(stave, c["wood"], c["wood_l"])[body]
-    band = body & (r >= radius - 1.2) & ((np.abs(Z - 3) < 1) | (np.abs(Z - 14) < 1))
+    band = body & (r >= radius - 1.2) & np.any([np.abs(Z - b) < 1 for b in bands], axis=0)
     g[band] = c["iron"]
     g[body & (Z == H - 1)] = c["wood_l"]
     return g
 
 
-def well(c) -> np.ndarray:
-    """石の井戸: 石積みの輪・水面・木の支柱と小さな切妻屋根・桶。48x48x54"""
-    g = _grid(2 * T, 2 * T, 54)
+def well(c, *, ring_inner: float = 10, ring_outer: float = 15, wall_h: int = 14, post_x: float = 13,
+         post_top: int = 40, roof_half: float = 14, roof_step: float = 1.4) -> np.ndarray:
+    """石の井戸: 石積みの輪・水面・木の支柱と小さな切妻屋根・桶。48x48x54
+
+    キーワード引数は R11 の形状バリエーション用（既定は従来出力と同一。高さは post_top+14）。
+    """
+    g = _grid(2 * T, 2 * T, post_top + 14)
     cx = cy = (2 * T - 1) / 2
     X, Y, Z = _mesh(g)
     r = np.hypot(X - cx, Y - cy)
     ang = np.arctan2(Y - cy, X - cx)
-    ring = (r <= 15) & (r >= 10) & (Z < 14)
+    ring = (r <= ring_outer) & (r >= ring_inner) & (Z < wall_h)
     block = np.floor((ang + np.pi) / (2 * np.pi) * 20).astype(int) + (Z // 3) % 2
     tone = np.vectorize(lambda a, z: (c["stone"], c["stone_l"], c["stone_d"])[_h(a, z // 3, 1) % 3])(block, Z)
     mortar = (Z % 3 == 0)
     g[ring] = np.where(mortar, c["stone_d"], tone)[ring]
-    g[ring & (Z >= 13)] = c["stone_l"]
-    g[(r < 10) & (Z <= 3)] = c["stone_d"]
-    g[(r < 10) & (Z == 9)] = c["deep"]
-    g[(r < 10) & (Z == 10)] = c["water"]
-    for px in (cx - 13, cx + 13):                                # 支柱
-        g[(np.abs(X - px) <= 1.5) & (np.abs(Y - cy) <= 1.5) & (Z >= 13) & (Z < 40)] = c["timber"]
-    g[(np.abs(Y - cy) <= 1.5) & (np.abs(X - cx) <= 15) & (Z >= 38) & (Z < 41)] = c["timber"]  # 横木
+    g[ring & (Z >= wall_h - 1)] = c["stone_l"]
+    g[(r < ring_inner) & (Z <= 3)] = c["stone_d"]
+    g[(r < ring_inner) & (Z == 9)] = c["deep"]
+    g[(r < ring_inner) & (Z == 10)] = c["water"]
+    for px in (cx - post_x, cx + post_x):                                # 支柱
+        g[(np.abs(X - px) <= 1.5) & (np.abs(Y - cy) <= 1.5) & (Z >= wall_h - 1) & (Z < post_top)] = c["timber"]
+    g[(np.abs(Y - cy) <= 1.5) & (np.abs(X - cx) <= post_x + 2) & (Z >= post_top - 2) & (Z < post_top + 1)] = c["timber"]  # 横木
     for k in range(10):                                           # 切妻屋根（棟はx方向）
-        half = 14 - k * 1.4
-        layer = (np.abs(Y - cy) <= half) & (np.abs(X - cx) <= 17) & (Z == 41 + k)
+        half = roof_half - k * roof_step
+        layer = (np.abs(Y - cy) <= half) & (np.abs(X - cx) <= post_x + 4) & (Z == post_top + 1 + k)
         g[layer] = c["roof_red_l"] if k % 3 == 0 else c["roof_red"]
     g[(np.abs(X - cx) <= 0.6) & (np.abs(Y - cy) <= 0.6) & (Z >= 22) & (Z < 38)] = c["wood_l"]  # 縄
     g[(np.abs(X - cx) <= 2.5) & (np.abs(Y - cy) <= 2.5) & (Z >= 19) & (Z < 24)] = c["wood"]    # 桶

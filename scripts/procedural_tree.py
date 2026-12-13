@@ -82,8 +82,13 @@ def _keep_ground_component(filled: np.ndarray) -> np.ndarray:
     return seen
 
 
-def build_broadleaf_tree(T: int, colors: TreeColors, seed: int = 701) -> np.ndarray:
-    """接地(z=0)した広葉樹。戻り値は [x, y, z] のパレット番号配列（0=空）。"""
+def build_broadleaf_tree(T: int, colors: TreeColors, seed: int = 701, *, lumps=None, trunk_height: float = 0.95,
+                         trunk_radius: float = 0.115, bump_amp: float = 0.34) -> np.ndarray:
+    """接地(z=0)した広葉樹。戻り値は [x, y, z] のパレット番号配列（0=空）。
+
+    lumps / trunk_height / trunk_radius / bump_amp は形状バリエーション用の任意引数（R11）。
+    既定値は従来の出力と完全に同一（tests/test_procedural_tree_params.py で SHA 固定）。
+    """
     W = _even(1.5 * T)
     H = int(round(2.0 * T))
     cx = cy = (W - 1) / 2
@@ -92,19 +97,19 @@ def build_broadleaf_tree(T: int, colors: TreeColors, seed: int = 701) -> np.ndar
     # --- 樹冠: 葉塊ごとの「1 - 正規化距離」の最大値に低周波ノイズで凹凸を足し、正なら葉
     bump = _hash_noise((W, W, H), max(2.0, T / 5), seed)
     field = np.full((W, W, H), -9.0)
-    for ox, oy, oz, rx, ry, rz in LUMPS:
+    for ox, oy, oz, rx, ry, rz in (LUMPS if lumps is None else lumps):
         d = np.sqrt(((xs - (cx + ox * T)) / (rx * T)) ** 2 + ((ys - (cy + oy * T)) / (ry * T)) ** 2
                     + ((zs + 0.5 - oz * T) / (rz * T)) ** 2)
         field = np.maximum(field, 1.0 - d)
-    crown = (field + (bump - 0.5) * 0.34) > 0
+    crown = (field + (bump - 0.5) * bump_amp) > 0
 
     # --- 幹: 根元で広がり上で細る。樹冠の下端より少し上まで通す
     trunk = np.zeros((W, W, H), dtype=bool)
-    trunk_h = int(round(0.95 * T))
+    trunk_h = int(round(trunk_height * T))
     for z in range(trunk_h):
         t = z / max(1.0, trunk_h - 1)
         flare = 0.10 * T * max(0.0, 1.0 - t / 0.28) ** 2
-        r = 0.115 * T * (1.1 - 0.35 * t) + flare
+        r = trunk_radius * T * (1.1 - 0.35 * t) + flare
         ang = np.arctan2(ys[:, :, z] - cy, xs[:, :, z] - cx)
         rib = 0.07 * T * np.abs(np.cos(2 * ang)) * (1.0 if t < 0.3 else 0.0)
         dist = np.hypot(xs[:, :, z] - cx, ys[:, :, z] - cy)

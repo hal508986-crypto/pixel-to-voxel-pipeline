@@ -141,9 +141,18 @@ def _sculpt_face(grid, points, colors):
     grid[(tongue <= 1) & (muzzle <= 1)] = colors["tongue"]
 
 
-def build_slime(colors) -> np.ndarray:
-    """パレット番号辞書から、1 タイルに収まる着色済みボクセル配列を作る。"""
+def build_slime(colors, *, scale=(1.0, 1.0, 1.0), tip_shear: float = 0.0) -> np.ndarray:
+    """パレット番号辞書から、1 タイルに収まる着色済みボクセル配列を作る。
+
+    scale=(幅, 奥行き, 高さ) と tip_shear（頂部の横ずれ, vox）は R11 の形状バリエーション用。
+    既定値は従来の出力と完全に同一（SHA 固定テストあり）。座標を逆写像して全ての造形・着色を追従させる。
+    """
     points = voxel_centers()
+    if tuple(scale) != (1.0, 1.0, 1.0) or tip_shear:
+        x, y, z = points
+        zz = z / scale[2]
+        points = ((x - 24.0) / scale[0] + 24.0 - tip_shear * (zz / 41.3) ** 2,
+                  (y - 24.0) / scale[1] + 24.0, zz)
     shape, dx, dy, radius = _silhouette(points)
     grid = np.zeros(shape.shape, dtype=np.uint8)
     _paint_gel(grid, points, shape, dx, dy, radius, colors)

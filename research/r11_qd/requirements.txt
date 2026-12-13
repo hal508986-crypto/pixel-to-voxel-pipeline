@@ -1,0 +1,2 @@
+# Optional dependencies for research/r11_qd (Quality-Diversity exploration)
+scipy>=1.11.0
