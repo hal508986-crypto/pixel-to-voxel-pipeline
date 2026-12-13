@@ -9,7 +9,7 @@
 
 | 区分 | 内容 | 本実装での扱い |
 | --- | --- | --- |
-| インターフェース | `ParamSpace` / `GeneratorAdapter` / `VoxelAsset` / `FeatureExtractor` / `QualityEvaluator` | 設計を踏襲して再実装（`scripts/qd/`）。 |
+| インターフェース | `ParamSpace` / `GeneratorAdapter` / `VoxelAsset` / `FeatureExtractor` / `QualityEvaluator` | 設計を踏襲して再実装（`research/r11_qd/qd/`）。 |
 | 特徴量・評価器 | 幾何・位相・色・3視点シルエット / 2段評価器 | 再実装。色関連は多様性指標から分離（§4）。 |
 | 探索 | `pyribs` 0.12.2 依存の MAP-Elites / CMA-ME / CMA-MAE、Novelty、Random、Quality-Max | `ribs` 未使用の自前 MAP-Elites・Random・Quality-Max。CMA 系は結果次第で後日。 |
 | 生成器 | 武器・スライム・ドラゴン・モジュラーキャラ・樹木の独自実装 | **採用しない**（§3）。再現の参照のみ。 |
@@ -60,7 +60,7 @@
 
 ## 5. 実装 SHA と main 差分
 
-- 作業ブランチは研究基準 SHA から最新 `main` まで 数コミット先行（base3h 戦闘研究・Masspack M1.1・キャラクタークリエイター）。`scripts/qd/` は新規ディレクトリで既存と衝突しない。
+- 作業ブランチは研究基準 SHA から最新 `main` まで 数コミット先行（base3h 戦闘研究・Masspack M1.1・キャラクタークリエイター）。`research/r11_qd/qd/` は新規ディレクトリで既存と衝突しない。
 - 既存ファイルへの変更は S03 の `procedural_tree.py` / `procedural_props.py` への任意引数追加と `requirements.txt` のみ（予定）。
 
 ## 6. 初期目標の事前計測（条件明記）

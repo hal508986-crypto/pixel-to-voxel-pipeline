@@ -164,3 +164,47 @@ def barrel_bd():
 def well_bd():
     """幅 × 正面充填率。aspect_hw は bbox_w と相関 -0.89 のため不採用。"""
     return ("bbox_w", "front_sil_ratio"), [(28.0, 42.0), (0.5, 0.75)]
+
+
+class SlimeGenerator(GeneratorAdapter):
+    """スライム（静的プロキシ）。種族別骨格・ソケット契約は別研究で未確定のため、スキン/リグ出力は行わない。
+
+    既存 `procedural_slime.build_slime` を座標逆写像（幅・奥行き・高さ・頂部の横ずれ）で変形する。
+    48 vox/tile。形状の自由度が小さい（拡縮と頂部のずれのみ）ため、多様性の主張は限定的。
+    """
+    generator_id, generator_version, category = "procedural_slime_warp", "1.0.0", "monster_slime_proxy"
+
+    def param_space(self) -> ParamSpace:
+        return ParamSpace((
+            ParamSpec("width", "continuous", 0.80, 1.18),
+            ParamSpec("depth", "continuous", 0.80, 1.18),
+            ParamSpec("height", "continuous", 0.70, 1.12),
+            ParamSpec("tip_shear", "continuous", -6.0, 6.0),
+        ))
+
+    def generate(self, vector, seed, asset_id=""):
+        from scripts import procedural_slime as ps
+        space = self.param_space()
+        q = space.quantize(vector)
+        p = space.decode(q)
+        try:
+            grid = ps.build_slime(ps.INDEX, scale=(p["width"], p["depth"], p["height"]), tip_shear=p["tip_shear"])
+        except Exception as exc:
+            raise GenerationError(str(exc)) from exc
+        palette = [tuple(ps.PALETTE[n]) for n in ps.INDEX]
+        return VoxelAsset(asset_id, self.category, grid, palette, 48.0, int(seed), q.tolist(), p,
+                          self.generator_id, self.generator_version,
+                          metadata={"export": {"kind": "static_tile", "tile_vox": 48, "restore_pivot": True},
+                                    "skeleton_contract": "none (static proxy; species rig unsettled)"})
+
+
+def slime_profile() -> QualityProfile:
+    return QualityProfile(name="monster_slime_proxy", ground_mode="z0", min_voxels=3000, max_voxels=80000,
+                          min_largest_cc6_ratio=0.99, max_spike_noise_ratio=0.15, min_unique_colors=8,
+                          target_occupancy=0.55, occupancy_sigma=0.2, target_compactness=0.5,
+                          target_front_sil=0.7, target_com_z=0.38, target_color_entropy=2.9, max_color_edge_ratio=0.8)
+
+
+def slime_bd():
+    """高さ/幅 × 幅/奥行き（ランダム100本で相関 0.02、範囲 0.67–1.31 × 0.80–1.53）。"""
+    return ("aspect_hw", "aspect_wd"), [(0.6, 1.4), (0.75, 1.6)]

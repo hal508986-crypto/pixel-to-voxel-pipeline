@@ -1,4 +1,4 @@
-"""探索 CLI。例: python -m scripts.qd.cli compare --category sword1h --budget 300 --seeds 42,137,2026 --out outputs/qd/sword1h"""
+"""探索 CLI。例: python -m research.r11_qd.qd.cli compare --category sword1h --budget 300 --seeds 42,137,2026 --out outputs/qd/sword1h"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +29,27 @@ def main(argv=None) -> int:
     x.add_argument("--archive", required=True)
     x.add_argument("--out", required=True)
     x.add_argument("--limit", type=int, default=None)
+    m = sub.add_parser("mount", help="片手剣 Elite を正式素体 Weapon_R へ装着して既存監査（全長の最短・最長を必ず含める）")
+    m.add_argument("--archive", required=True)
+    m.add_argument("--out", required=True)
+    m.add_argument("--limit", type=int, default=8)
     a = ap.parse_args(argv)
+    if a.cmd == "mount":
+        from .export import regenerate
+        from .mount import mount_and_audit
+        gen, _, _ = build("sword1h")
+        g = gen()
+        els = sorted(json.loads(Path(a.archive).read_text(encoding="utf-8"))["elites"], key=lambda e: e["bd"][0])
+        step = len(els) / max(1, a.limit)
+        sel = {0, len(els) - 1} | {int(i * step) for i in range(a.limit)}
+        rows = [mount_and_audit(regenerate(g, els[i]["recipe"], els[i]["content_hash"]), Path(a.out),
+                                els[i]["asset_id"]) for i in sorted(sel)]
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        (Path(a.out) / "mount_manifest.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+        for r in rows:
+            print(r["name"], r["weapon_total_len_vox"], "PASS" if r["all_gates_passed"] else
+                  "FAIL " + ",".join(k for k, v in r["audit_gates"].items() if not v))
+        return 0
     if a.cmd == "export":
         from .export import export_archive
         gen, _, _ = build(a.category)

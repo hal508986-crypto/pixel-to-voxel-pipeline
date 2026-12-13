@@ -6,11 +6,11 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts.qd.algorithms import ALGORITHMS, SearchConfig, run_search
-from scripts.qd.compare import run_comparison, save_comparison, summarize
-from scripts.qd.features import GeometryFeatureExtractor
-from scripts.qd.interfaces import GenerationError, GeneratorAdapter, ParamSpace, ParamSpec, VoxelAsset
-from scripts.qd.quality import LightweightQualityEvaluator, QualityProfile
+from research.r11_qd.qd.algorithms import ALGORITHMS, SearchConfig, run_search
+from research.r11_qd.qd.compare import run_comparison, save_comparison, summarize
+from research.r11_qd.qd.features import GeometryFeatureExtractor
+from research.r11_qd.qd.interfaces import GenerationError, GeneratorAdapter, ParamSpace, ParamSpec, VoxelAsset
+from research.r11_qd.qd.quality import LightweightQualityEvaluator, QualityProfile
 
 
 class ToyBoxGenerator(GeneratorAdapter):
@@ -110,7 +110,7 @@ class ComparisonTest(unittest.TestCase):
 class Sword1HTest(unittest.TestCase):
     def test_default_presets_pass_gates_with_high_fitness(self):
         """較正: 凍結済みプリセット3種はハードゲートを通り、Fitness が上位帯にある。"""
-        from scripts.qd.adapters import sword1h as m
+        from research.r11_qd.qd.adapters import sword1h as m
         mod = m._load()
         ext, ev = GeometryFeatureExtractor(*m.default_bd()), LightweightQualityEvaluator(m.default_profile())
         for name in ("STANDARD_SWORD_1H", "SHORT_SWORD_1H", "LONG_SWORD_1H"):
@@ -121,7 +121,7 @@ class Sword1HTest(unittest.TestCase):
             self.assertGreater(rep.fitness, 0.75, name)
 
     def test_generator_is_deterministic_and_grip_socket_is_solid(self):
-        from scripts.qd.adapters.sword1h import Sword1HGenerator
+        from research.r11_qd.qd.adapters.sword1h import Sword1HGenerator
         g = Sword1HGenerator()
         v = np.random.default_rng(3).random(g.param_space().dim)
         a, b = g.generate(v, 1), g.generate(v, 999)
@@ -130,7 +130,7 @@ class Sword1HTest(unittest.TestCase):
         self.assertGreater(a.grid[gx, gy, gz], 0)
 
     def test_real_generator_search_runs_and_recipes_regenerate(self):
-        from scripts.qd.registry import build
+        from research.r11_qd.qd.registry import build
         gen, ext, ev = build("sword1h")
         r = run_search("map_elites", gen(), ext(), ev(), SearchConfig(budget=60, seed=7, batch_size=10))
         self.assertGreater(len(r.archive), 3)

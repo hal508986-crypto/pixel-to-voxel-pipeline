@@ -31,6 +31,7 @@ CATEGORIES: Dict[str, Callable[[], Factory]] = {
     "env_tree": _env("BroadleafTreeGenerator", "tree_profile", "tree_bd"),
     "env_barrel": _env("BarrelGenerator", "barrel_profile", "barrel_bd"),
     "env_well": _env("WellGenerator", "well_profile", "well_bd"),
+    "monster_slime_proxy": _env("SlimeGenerator", "slime_profile", "slime_bd"),
 }
 
 

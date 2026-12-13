@@ -5,12 +5,12 @@ import numpy as np
 
 from scripts import procedural_props as pp
 from scripts import procedural_tree as pt
-from scripts.qd.adapters import env_props as E
-from scripts.qd.algorithms import SearchConfig, run_search
-from scripts.qd.features import GeometryFeatureExtractor, extract_features
-from scripts.qd.interfaces import VoxelAsset
-from scripts.qd.quality import LightweightQualityEvaluator
-from scripts.qd.registry import build
+from research.r11_qd.qd.adapters import env_props as E
+from research.r11_qd.qd.algorithms import SearchConfig, run_search
+from research.r11_qd.qd.features import GeometryFeatureExtractor, extract_features
+from research.r11_qd.qd.interfaces import VoxelAsset
+from research.r11_qd.qd.quality import LightweightQualityEvaluator
+from research.r11_qd.qd.registry import build
 
 
 def _default_assets():
@@ -50,6 +50,11 @@ class AdapterTest(unittest.TestCase):
         self.assertNotEqual(a.geometry_hash(), b.geometry_hash())
         self.assertEqual(a.palette, b.palette)
 
+    def test_slime_is_static_proxy_without_rig_claim(self):
+        a = E.SlimeGenerator().generate([0.5] * 4, 1)
+        self.assertIn("none", a.metadata["skeleton_contract"])
+        self.assertLessEqual(max(a.grid.shape[:2]), 48)
+
     def test_infeasible_trees_are_rejected_not_archived(self):
         gen, ext, ev = build("env_tree")
         g, e, q = gen(), ext(), ev()
@@ -59,7 +64,7 @@ class AdapterTest(unittest.TestCase):
         self.assertFalse(rep.passed_hard_gates)
 
     def test_search_and_regeneration_for_each_env_category(self):
-        for cat in ("env_tree", "env_barrel", "env_well"):
+        for cat in ("env_tree", "env_barrel", "env_well", "monster_slime_proxy"):
             gen, ext, ev = build(cat)
             r = run_search("map_elites", gen(), ext(), ev(), SearchConfig(budget=40, seed=3, batch_size=8))
             self.assertGreater(len(r.archive), 2, cat)

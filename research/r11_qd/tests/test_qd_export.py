@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 HAVE_TOOLS = (ROOT / "external" / "gltf-validator" / "node_modules" / "gltf-validator").exists() and \
     any((ROOT / "external" / "froxel-bin").glob("**/froxel.exe"))
 
@@ -13,8 +13,8 @@ HAVE_TOOLS = (ROOT / "external" / "gltf-validator" / "node_modules" / "gltf-vali
 @unittest.skipUnless(HAVE_TOOLS, "Froxel / Khronos validator が未導入")
 class ExportTest(unittest.TestCase):
     def check(self, category, vec):
-        from scripts.qd.export import export_asset
-        from scripts.qd.registry import build
+        from research.r11_qd.qd.export import export_asset
+        from research.r11_qd.qd.registry import build
         gen = build(category)[0]()
         asset = gen.generate(vec, 7, asset_id=f"t_{category}")
         with tempfile.TemporaryDirectory() as d:

@@ -50,7 +50,7 @@ S04はモンスター研究や正式素体側の進捗を確認して対象を�
 
 ## 実装境界と互換性
 
-- パッケージ候補: `scripts/qd/`（interfaces, features, quality, algorithms, io_export, catalog, cli, adapters）。テストは `tests/`。最終配置は最新mainの構成を優先する。
+- パッケージ候補: `research/r11_qd/qd/`（interfaces, features, quality, algorithms, io_export, catalog, cli, adapters）。テストは `tests/`。最終配置は最新mainの構成を優先する。
 - 既存の `scripts/vox_io.py` 等を再利用し、既存ビルダー・GLB出力経路・環境表現・HD-2D・群衆を置換しない。`AGENTS.md`、`INTEGRATION_GUIDE.md`、`THIRD_PARTY_LICENSES.md` と現行の正式契約を優先する。
 - 武器と素体の分離、密度ティア、座標系、スケール、パレット、ソケット、ボーン境界、Rigid Binding等をアセット種別ごとに検証する。浮遊・非対称・分離パーツ・非人型等の意図された表現を一律に棄却しない。
 - `pyribs`（Pythonパッケージ名 `ribs`）は任意依存候補。研究報告の版・ライセンスと推移的依存、Windows/Linux対応を検証して固定する。Random比較・コア契約は追加依存なしでも利用可能にすることを検討する。

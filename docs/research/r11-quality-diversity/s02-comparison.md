@@ -2,7 +2,7 @@
 
 ## 条件（全方式で同一）
 
-- 生成器: `scripts/qd/adapters/sword1h.py`（凍結済み v1 基準の `build_sword_voxels` を無改変で利用、11次元: 離散8＋連続3）。パレットは固定で探索軸に含めない。
+- 生成器: `research/r11_qd/qd/adapters/sword1h.py`（凍結済み v1 基準の `build_sword_voxels` を無改変で利用、11次元: 離散8＋連続3）。パレットは固定で探索軸に含めない。
 - 評価器: `LightweightQualityEvaluator`（プロファイル `sword1h`、Grip ソケット近傍が実体であることをゲートとする）。既定プリセット3種（短剣・標準・長剣）が全ゲート合格・Fitness 0.81〜0.82 になることをテストで固定（較正）。
 - BD: 全長（`bbox_long`, 36–96）× 最大幅（`bbox_h`, 8–24）、10×10 グリッド。ランダム500本の実測で相関 0.04 のため採用。`symmetry_x` は全個体で 1.0、`protrusion_ratio` は刀身厚 2 vox で二峰化するため不採用（範囲・相関は固定し、比較中は不変）。
 - Archive: 全方式が同一 `GridArchive` と同一挿入規則（セル内最高 Fitness）。Fitness 下限 0.20。範囲外 BD は丸めず `out_of_range` として計数（本比較では 0 件）。
@@ -10,7 +10,7 @@
 - 方式: Random / Quality-Max（Fitness のみの (μ,λ)-ES）/ MAP-Elites（一様親選択＋iso-line 変異、自前実装・追加依存なし）。
 - 環境: Windows 11 / Python 3.12 / numpy 2.5 / scipy 1.18、CPU 単一スレッド。
 
-再現: `.\.venv\Scripts\python.exe -m scripts.qd.cli compare --category sword1h --budget 300 --out outputs/qd/sword1h`
+再現: `.\.venv\Scripts\python.exe -m research.r11_qd.qd.cli compare --category sword1h --budget 300 --out outputs/qd/sword1h`
 
 ## 結果（平均±標準偏差、5 seed）
 

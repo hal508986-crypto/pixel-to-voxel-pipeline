@@ -3,10 +3,10 @@ import unittest
 
 import numpy as np
 
-from scripts.qd.archive import GridArchive
-from scripts.qd.features import GeometryFeatureExtractor, silhouette_signature, silhouette_distance
-from scripts.qd.interfaces import ParamSpace, ParamSpec, VoxelAsset
-from scripts.qd.quality import LightweightQualityEvaluator, QualityProfile
+from research.r11_qd.qd.archive import GridArchive
+from research.r11_qd.qd.features import GeometryFeatureExtractor, silhouette_signature, silhouette_distance
+from research.r11_qd.qd.interfaces import ParamSpace, ParamSpec, VoxelAsset
+from research.r11_qd.qd.quality import LightweightQualityEvaluator, QualityProfile
 
 PAL = [(200, 60, 60), (60, 200, 60), (60, 60, 200), (220, 220, 40)]
 

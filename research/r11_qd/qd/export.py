@@ -13,7 +13,7 @@ from typing import Any, Dict
 
 from .interfaces import GeneratorAdapter, VoxelAsset
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def _scripts_on_path() -> None:

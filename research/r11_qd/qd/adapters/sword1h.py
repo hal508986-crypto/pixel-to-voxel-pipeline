@@ -14,7 +14,7 @@ import numpy as np
 
 from ..interfaces import GeneratorAdapter, GenerationError, ParamSpace, ParamSpec, VoxelAsset
 
-_SRC = (Path(__file__).resolve().parents[3] / "docs" / "research" / "base3h-swordsman-1h" / "sources"
+_SRC = (Path(__file__).resolve().parents[4] / "docs" / "research" / "base3h-swordsman-1h" / "sources"
         / "generators" / "weapon_sword_1h.py")
 _MOD = None
 
