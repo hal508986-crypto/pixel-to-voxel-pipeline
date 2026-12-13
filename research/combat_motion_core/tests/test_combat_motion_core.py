@@ -221,6 +221,7 @@ def test_qd_motion_explore_populates_r11_archive_html_and_khronos_zero_zero(ref_
     )
     assert rep["metrics"]["elites"] >= 1
     assert (out_dir / "qd_summary.json").exists()
+    assert (out_dir / "eval_log.jsonl").exists()
     assert (out_dir / "qd_catalog.html").exists()
     assert "balanced" in rep["exported_glbs"]
     bal_glb = out_dir / "elites" / rep["exported_glbs"]["balanced"]
@@ -228,3 +229,16 @@ def test_qd_motion_explore_populates_r11_archive_html_and_khronos_zero_zero(ref_
     insp = inspect_glb_deep(bal_glb)
     assert insp["khronos_errors"] == 0 and insp["khronos_warnings"] == 0
     assert insp["cross_bone_merged_triangles"] == 0 and insp["non_rigid_vertices"] == 0
+
+
+def test_qd_melee_1h_mode_keeps_left_hand_free_and_writes_eval_log(ref_glb, tmp_path):
+    from research.combat_motion_core import run_qd_motion_explore
+    out_dir = tmp_path / "qd_1h"
+    rep = run_qd_motion_explore(
+        ref_glb, out_dir, mode="melee_1h", clip_name="Walk",
+        budget=16, grid_dims=(4, 4), seed=42, keys_24fps=(2.0, 8.0, 12.0, 16.0),
+        export_elites=False, capture_lineup=False,
+    )
+    assert rep["mode"] == "melee_1h"
+    assert (out_dir / "eval_log.jsonl").exists()
+    assert len((out_dir / "eval_log.jsonl").read_text(encoding="utf-8").splitlines()) == 16

@@ -4,9 +4,10 @@
 ハード制約を満たしたまま、「安全だが地味」な局所最適を突破する多様なモーション候補を探索する。
 
 対応モード:
-- `archer_draw`: 弓射撃クリップの半身ひねり角 × 引き絞り距離の 2D MAP-Elites 探索
+- `archer_draw`: 弓射撃クリップの半身ひねり角 × 前後引き絞り幅の 2D MAP-Elites 探索
   （矢先を弓レストへ自動追従・保護区間は厳密不変保持）
-- `melee_windup`: 近接強攻撃クリップのスイング弧角 × 解放ピーク角速度の 2D MAP-Elites 探索
+- `melee_windup`: 両手近接強攻撃クリップのスイング弧角 × 解放ピーク角速度の 2D MAP-Elites 探索
+- `melee_1h`: 片手武器（片手斧・片手剣等）の強攻撃探索（左手は武器に拘束せず自由なカウンターバランス腕として開く）
 """
 from __future__ import annotations
 
@@ -58,6 +59,50 @@ _MELEE_BOUNDS = np.array([
     [0.0, 8.0],       # side_vox
     [-15.0, 20.0],    # blade_yaw_deg
 ], dtype=np.float64)
+
+_MELEE_1H_BOUNDS = np.array([
+    [10.0, 80.0],     # cock_deg (右手首・武器の振りかぶり後方倒し)
+    [5.0, 45.0],      # lift_deg (右肩からの振り上げ角)
+    [0.0, 22.0],      # lean_deg (上体反らし)
+    [-15.0, 35.0],    # twist_deg (上体ひねり)
+    [0.0, 10.0],      # side_vox (右手外側逃がし＝頭部回避)
+    [0.0, 45.0],      # offhand_open_deg (左手カウンターバランス開き角)
+], dtype=np.float64)
+
+PARAM_NAMES_BY_MODE: dict[str, tuple[str, ...]] = {
+    "archer_draw": ("torso_yaw_deg", "torso_lean_deg", "bow_push_vox", "draw_pull_vox", "draw_out_vox", "elbow_lift"),
+    "melee_windup": ("cock_deg", "lift_deg", "lean_deg", "twist_deg", "side_vox", "blade_yaw_deg"),
+    "melee_1h": ("cock_deg", "lift_deg", "lean_deg", "twist_deg", "side_vox", "offhand_open_deg"),
+}
+
+
+def _rz(deg: float) -> np.ndarray:
+    a = np.radians(deg)
+    c, s = float(np.cos(a)), float(np.sin(a))
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=np.float64)
+
+
+def _sample_from_prior(bounds: np.ndarray, prior_doc: dict[str, Any], rng: np.random.Generator) -> np.ndarray:
+    """PoC-1: priors.json の各次元ビン別失敗率から低失敗率区間へ重み付きサンプリングする。"""
+    dims_info = prior_doc.get("dimensions", [])
+    span = bounds[:, 1] - bounds[:, 0]
+    vec = np.empty(len(bounds), dtype=np.float64)
+    for d in range(len(bounds)):
+        lo, hi = float(bounds[d, 0]), float(bounds[d, 1])
+        info = dims_info[d] if d < len(dims_info) else None
+        rates = info.get("bin_fail_rates") if isinstance(info, dict) else None
+        edges = info.get("bin_edges") if isinstance(info, dict) else None
+        if rates and edges and len(edges) == len(rates) + 1:
+            # 失敗率が低いビンほど高重み（完全排除せず 0.05 の下限を残して探索多様性を維持）
+            weights = np.array([max(0.05, 1.0 - float(r)) ** 2 for r in rates], dtype=np.float64)
+            weights /= weights.sum()
+            b_idx = int(rng.choice(len(rates), p=weights))
+            blo = max(lo, float(edges[b_idx]))
+            bhi = min(hi, float(edges[b_idx + 1]))
+            vec[d] = blo + float(rng.random()) * max(bhi - blo, 1e-6)
+        else:
+            vec[d] = lo + float(rng.random()) * float(span[d])
+    return np.clip(vec, bounds[:, 0], bounds[:, 1])
 
 
 def _auto_detect_draw_keys(rig: RigGLB, clip_name: str) -> tuple[float, float, float, float]:
@@ -319,6 +364,95 @@ def _apply_melee_windup_to_times(
     return np.asarray(Rs, dtype=np.float64), reach_fails, reach_max, min_elbow_dot, span_deg, peak_omega
 
 
+def _apply_melee_1h_to_times(
+    rig: RigGLB,
+    clip_name: str,
+    times: np.ndarray,
+    params: dict[str, float],
+    keys: tuple[float, float, float, float],
+    wpn_axis_local: np.ndarray | None,
+) -> tuple[np.ndarray, int, float, float, float, float]:
+    """片手武器（片手斧・片手剣）向けの prepare_only 変調。右手のみ 2-bone IK で解き、左手はカウンターバランスとして自然に開く。"""
+    js, jh = rig.ix["Spine"], rig.ix["Head"]
+    jp = rig.parent[js]
+    jul = rig.ix["UpperArm_L"]
+    jhr = rig.ix["Hand_R"]
+    jur = rig.ix["UpperArm_R"]
+    wpn_j = rig.ix.get("Weapon_R")
+
+    cock = float(params["cock_deg"])
+    lift = float(params["lift_deg"])
+    lean = float(params["lean_deg"])
+    twist = float(params["twist_deg"])
+    side_v = float(params["side_vox"])
+    off_open = float(params["offhand_open_deg"])
+
+    Rs = []
+    reach_fails = 0
+    reach_max = 0.0
+    min_elbow_dot = 1.0
+    prev_n_r: np.ndarray | None = None
+    dirs: list[np.ndarray] = []
+
+    for t in times:
+        fr = float(t) * 24.0
+        w = _envelope(fr, keys)
+        T, R, S = rig.local_trs(clip_name, float(t))
+        W0 = rig.world(T, R, S)
+        if w <= 0.0:
+            Rs.append(R.copy())
+            prev_n_r = None
+            W1 = W0
+        else:
+            R = R.copy()
+            Wsp = W0[js][:3, :3]
+            Wpar = W0[jp][:3, :3] if jp >= 0 else np.eye(3, dtype=np.float64)
+            Rt = _ry(-twist * w)
+            newsp = Rt @ _rx(-lean * w) @ Wsp
+            R[js] = mat3_to_quat(Wpar.T @ newsp)
+            newhead = _rx(0.5 * lean * w) @ W0[jh][:3, :3]
+            R[jh] = mat3_to_quat(newsp.T @ newhead)
+            # 左手は武器に拘束せず、Z軸外転でカウンターバランスとして自然に開く
+            R_ul0 = W0[jul][:3, :3]
+            R_ul_new = newsp @ _rz(off_open * w) @ (Wsp.T @ R_ul0)
+            R[jul] = mat3_to_quat(newsp.T @ R_ul_new)
+
+            W1 = rig.world(T, R, S)
+            spo = W0[js][:3, 3]
+            sr = W1[jur][:3, 3]
+            hr_m = W0[jhr]
+            Rc = _rx(-cock * w)
+            Rl = _rx(-lift * w)
+            p_base = Rl @ (hr_m[:3, 3] - sr) + sr + np.array([-side_v * w / rig.vpm, 0.0, 0.0])
+            Ht = p_base + (Rt @ (p_base - spo) + spo - p_base)
+            Rht = Rt @ Rl @ Rc @ hr_m[:3, :3]
+
+            res = solve_arm_two_bone(rig, T, R, W1, "R", Ht, Rht, outward=0.55, prev_bend_normal=prev_n_r)
+            if not res.reached:
+                reach_fails += 1
+            reach_max = max(reach_max, res.reach_ratio)
+            if prev_n_r is not None:
+                min_elbow_dot = min(min_elbow_dot, float(np.dot(prev_n_r, res.bend_normal)))
+            prev_n_r = res.bend_normal
+            W1 = rig.world(T, R, S)
+            Rs.append(R)
+
+        if wpn_j is not None and wpn_axis_local is not None:
+            v = W1[wpn_j][:3, :3] @ wpn_axis_local
+            nv = float(np.linalg.norm(v))
+            if nv > 1e-6:
+                dirs.append(v / nv)
+
+    span_deg, peak_omega = 0.0, 0.0
+    if len(dirs) >= 2 and len(times) >= 2:
+        D = np.asarray(dirs, dtype=np.float64)
+        span_deg = float(math.degrees(math.acos(float(np.clip((D @ D.T).min(), -1.0, 1.0)))))
+        dts = np.maximum(np.diff(times), 1e-4)
+        step_deg = np.degrees(np.arccos(np.clip(np.sum(D[:-1] * D[1:], axis=1), -1.0, 1.0)))
+        peak_omega = float((step_deg / dts).max())
+    return np.asarray(Rs, dtype=np.float64), reach_fails, reach_max, min_elbow_dot, span_deg, peak_omega
+
+
 def _measure_penetrations(rig: RigGLB, body: BodyVolume, clip_name: str,
                           times: np.ndarray, Rs: np.ndarray) -> dict[str, int]:
     bow_bone = next((b for b in ("Bow_L", "Weapon_L", "Bow_R") if b in rig.ix and len(body.occ.get(b, [])) > 0), None)
@@ -401,18 +535,29 @@ def run_qd_motion_explore(
     max_arm_spine_vox: int = 220,
     max_wpn_spine_vox: int = 80,
     max_bow_spine_vox: int = 40,
+    init_prior: dict[str, Any] | str | Path | None = None,
     export_elites: bool = True,
     capture_lineup: bool = False,
     vox_per_meter: float = 70.0,
 ) -> dict[str, Any]:
-    """R11 GridArchive (MAP-Elites) を用いてモーション調整パラメータの多様性探索を実行する。"""
-    if mode not in ("archer_draw", "melee_windup"):
-        raise ValueError(f"未対応 mode です: {mode!r}（'archer_draw' または 'melee_windup'）")
+    """R11 GridArchive (MAP-Elites) を用いてモーション調整パラメータの多様性探索を実行する。
+
+    - 全評価（失敗含む）を `eval_log.jsonl` へ保存し、Run Ledger・失敗領域蒸留（PoC-1）へ接続可能にする。
+    - `init_prior` 指定時は初期サンプリングを低失敗率領域へ重み付け（warm start）する。
+    """
+    if mode not in ("archer_draw", "melee_windup", "melee_1h"):
+        raise ValueError(f"未対応 mode です: {mode!r}（'archer_draw', 'melee_windup', 'melee_1h'）")
 
     t0 = time.perf_counter()
     in_path = Path(in_glb)
     odir = Path(out_dir)
     odir.mkdir(parents=True, exist_ok=True)
+
+    prior_doc: dict[str, Any] | None = None
+    if isinstance(init_prior, (str, Path)):
+        prior_doc = json.loads(Path(init_prior).read_text(encoding="utf-8"))
+    elif isinstance(init_prior, dict):
+        prior_doc = init_prior
 
     rig = RigGLB(in_path, vox_per_meter=vox_per_meter)
     if clip_name not in rig.clips:
@@ -433,11 +578,20 @@ def run_qd_motion_explore(
     ]), 6))
 
     arrow_axis_hr = _weapon_axis_in_hand_r(rig, body) if mode == "archer_draw" else None
-    wpn_axis_local = _weapon_principal_axis_local(rig, body) if mode == "melee_windup" else None
+    wpn_axis_local = _weapon_principal_axis_local(rig, body) if mode in ("melee_windup", "melee_1h") else None
 
-    bounds = _ARCHER_BOUNDS if mode == "archer_draw" else _MELEE_BOUNDS
-    bd_bounds = ((0.0, 78.0), (4.0, 42.0)) if mode == "archer_draw" else ((70.0, 185.0), (400.0, 1400.0))
-    bd_labels = ("実効半身ひねり角 [deg]", "前後引き絞り幅 dz [vox]") if mode == "archer_draw" else ("スイング弧角 [deg]", "解放ピーク角速度 [deg/s]")
+    if mode == "archer_draw":
+        bounds = _ARCHER_BOUNDS
+        bd_bounds = ((0.0, 78.0), (4.0, 42.0))
+        bd_labels = ("実効半身ひねり角 [deg]", "前後引き絞り幅 dz [vox]")
+    elif mode == "melee_1h":
+        bounds = _MELEE_1H_BOUNDS
+        bd_bounds = ((70.0, 185.0), (400.0, 2400.0))
+        bd_labels = ("スイング弧角 [deg]", "解放ピーク角速度 [deg/s]")
+    else:
+        bounds = _MELEE_BOUNDS
+        bd_bounds = ((70.0, 185.0), (400.0, 1400.0))
+        bd_labels = ("スイング弧角 [deg]", "解放ピーク角速度 [deg/s]")
 
     archive = GridArchive(grid_dims, bd_bounds)
     rng = np.random.default_rng(seed)
@@ -452,6 +606,13 @@ def run_qd_motion_explore(
             params = ArcherDrawParams(*(round(float(x), 3) for x in vec))
             Rs, rfail, rmax, min_dot, bd0, bd1 = _apply_archer_draw_to_times(rig, clip_name, eval_times, params, keys, arrow_axis_hr)
             param_dict = asdict(params)
+        elif mode == "melee_1h":
+            param_dict = {
+                "cock_deg": round(float(vec[0]), 2), "lift_deg": round(float(vec[1]), 2),
+                "lean_deg": round(float(vec[2]), 2), "twist_deg": round(float(vec[3]), 2),
+                "side_vox": round(float(vec[4]), 2), "offhand_open_deg": round(float(vec[5]), 2),
+            }
+            Rs, rfail, rmax, min_dot, bd0, bd1 = _apply_melee_1h_to_times(rig, clip_name, eval_times, param_dict, keys, wpn_axis_local)
         else:
             cfg = HeavyWindupConfig(
                 mode="prepare_only",
@@ -515,12 +676,15 @@ def run_qd_motion_explore(
     # ベースライン（ゼロ変調）を評価 0 として必ず計測
     _evaluate_vec(np.zeros(len(bounds), dtype=np.float64), 0)
 
-    # MAP-Elites ループ（初期一様探索 → Elite 突然変異）
+    # MAP-Elites ループ（初期サンプリング: prior があれば低失敗率領域へ warm start → Elite 突然変異）
     span = bounds[:, 1] - bounds[:, 0]
     for idx in range(1, budget):
         elites_map = archive.elites()
         if idx < init_n or not elites_map:
-            vec = bounds[:, 0] + rng.random(len(bounds)) * span
+            if prior_doc is not None:
+                vec = _sample_from_prior(bounds, prior_doc, rng)
+            else:
+                vec = bounds[:, 0] + rng.random(len(bounds)) * span
         else:
             keys_list = list(elites_map.keys())
             parent = elites_map[keys_list[int(rng.integers(len(keys_list)))]].payload
@@ -550,6 +714,8 @@ def run_qd_motion_explore(
             if mode == "archer_draw":
                 p = ArcherDrawParams(**item["params"])
                 Rs_full, _, _, _, _, _ = _apply_archer_draw_to_times(rig, clip_name, full_times, p, keys, arrow_axis_hr)
+            elif mode == "melee_1h":
+                Rs_full, _, _, _, _, _ = _apply_melee_1h_to_times(rig, clip_name, full_times, item["params"], keys, wpn_axis_local)
             else:
                 cfg = HeavyWindupConfig(mode="prepare_only", hit_lean_deg=0.0, keys_24fps=keys, **item["params"])
                 Rs_full, _, _, _, _, _ = _apply_melee_windup_to_times(rig, clip_name, full_times, cfg, wpn_axis_local)
@@ -576,6 +742,13 @@ def run_qd_motion_explore(
         "ms_per_eval": round(1000.0 * elapsed / max(budget, 1), 1),
     })
 
+    # G2 解消: 全評価（合格・不合格とも）を eval_log.jsonl へ保存して Run Ledger / 蒸留へ繋ぐ
+    eval_log_path = odir / "eval_log.jsonl"
+    eval_log_path.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in eval_records) + "\n",
+        encoding="utf-8",
+    )
+
     summary = {
         "mode": mode,
         "clip": clip_name,
@@ -584,8 +757,12 @@ def run_qd_motion_explore(
         "grid_dims": list(grid_dims),
         "bd_labels": list(bd_labels),
         "bd_bounds": [list(b) for b in bd_bounds],
+        "param_names": list(PARAM_NAMES_BY_MODE[mode]),
+        "param_bounds": bounds.tolist(),
         "seed": seed,
+        "used_prior": prior_doc is not None,
         "metrics": metrics,
+        "eval_log_file": eval_log_path.name,
         "baseline": {k: v for k, v in eval_records[0].items() if k != "vec"},
         "representatives": reps,
         "exported_glbs": {k: str(v.name) for k, v in rep_glbs.items()},

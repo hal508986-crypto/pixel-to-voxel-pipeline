@@ -23,18 +23,6 @@ ROOT = Path(__file__).resolve().parents[2]
 GOTCHAS_JSONL = ROOT / "research" / "r06_qa" / "reflexion_memory" / "gotchas.jsonl"
 VIEWER_EXE = ROOT / "viewer" / "build" / "quarter_viewer.exe"
 
-# 所見コード -> 優先 Reflexion レコード ID の直接対応
-_CODE_TO_GOTCHA: dict[str, list[str]] = {
-    "L3_ARM_TORSO_PENETRATION": ["FAIL-ANIM-022"],
-    "L3_WEAPON_TORSO_PENETRATION": ["FAIL-ANIM-022"],
-    "L3_ARM_HEAD_PENETRATION": ["FAIL-ANIM-014", "FAIL-ANIM-022"],
-    "L3_WEAPON_HEAD_PENETRATION": ["FAIL-ANIM-014", "FAIL-ANIM-022"],
-    "L3_SHALLOW_SWING_ARC": ["FAIL-ANIM-023"],
-    "L3_AUDIT_SELF_COLLISION": ["FAIL-ANIM-022"],
-    "L3_AUDIT_GROUND_PENETRATION": ["FAIL-ANIM-024"],
-    "L3_AUDIT_BOTH_FEET_AIRBORNE": ["FAIL-ANIM-015"],
-}
-
 
 def _query_reflexion_for_evidence(
     r06_report: dict[str, Any],
@@ -43,10 +31,11 @@ def _query_reflexion_for_evidence(
     asset_type: str = "character_combat",
     top_k: int = 4,
 ) -> tuple[list[dict[str, Any]], str]:
-    """所見コードの直接マッピング＋BM25 検索で該当する過去失敗知識だけを抽出する（所見ゼロ時は空）。"""
+    """PoC-0: gotchas.jsonl の `trigger_codes` から自動生成したマップ＋BM25 で該当失敗知識だけを抽出する。"""
     if not GOTCHAS_JSONL.exists():
         return [], ""
     records = rf.load_records(GOTCHAS_JSONL)
+    code_map = rf.build_code_to_gotcha_map(records)
     store = rf.MemoryStore(records)
     eligible = {r["failure_id"]: r for r in store.eligible({"asset_type": asset_type, "context_flags": []})}
 
@@ -57,7 +46,7 @@ def _query_reflexion_for_evidence(
     )
     direct_ids: list[str] = []
     for f in all_findings:
-        for gid in _CODE_TO_GOTCHA.get(f["code"], []):
+        for gid in code_map.get(f["code"], []):
             if gid in eligible and gid not in direct_ids:
                 direct_ids.append(gid)
 

@@ -16,7 +16,7 @@
 | `windup.py` | 強攻撃振りかぶり強化エンベロープ（既定 `mode="prepare_only"` で接触・ヒットストップ・回収の保護区間を厳密不変保持；打点変更は `mode="prepare_and_impact"` で明示指定） |
 | `verify.py` | 固定格子（96Hz）∪ 全関連キー ∪ キー間中点によるサブフレーム回帰検証（両手把持差分・回転差・実メッシュ頂点の武器最低 Y・体積貫通・スイング弧角） |
 | `audit_pack.py` | 異種モデル監査用の 3 層分離（`blind/`・`evidence/`・`private/`）監査パッケージ自動生成（実戦闘クリップの左右匿名化撮影・所見コード連動 Reflexion 抽出） |
-| `qd_search.py` | R11 `GridArchive`（MAP-Elites）連携によるモーション多様性探索（`archer_draw` / `melee_windup`、HTML 比較カタログ＋代表 3 案 GLB＋横並び撮影） |
+| `qd_search.py` | R11 `GridArchive`（MAP-Elites）連携によるモーション多様性探索（`archer_draw` / `melee_windup` / `melee_1h`、全評価ログ `eval_log.jsonl`、失敗領域事前分布 `--prior` による warm-start、HTML 比較カタログ＋代表 3 案 GLB＋横並び撮影） |
 
 ---
 
@@ -30,7 +30,9 @@
 .\.venv\Scripts\python.exe -m research.combat_motion_core windup out_brushup.glb out_final.glb --clip Greatsword_Heavy --mode prepare_only --cock 55 --lift 25 --lean 10 --report heavy_report.json
 
 # 3. R11 QD モーション探索（安全だが地味な局所最適を突破する多様性カタログ＋代表3案生成）
+#    片手武器は --mode melee_1h（左手を自由なカウンターバランス腕に保持）、履歴蒸留 priors.json は --prior で投入可
 .\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore in.glb --mode archer_draw --clip Archer_PowerShot --budget 80 --out-dir outputs/qd_archer --capture
+.\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore in.glb --mode melee_1h --clip Axe_Heavy --budget 80 --prior outputs/ledger/priors.json --out-dir outputs/qd_axe --capture
 
 # 4. 真のキー間中点込みサブフレーム検証（前後比較；片手武装は --no-two-hand）
 .\.venv\Scripts\python.exe -m research.combat_motion_core verify out_final.glb --orig in.glb --hz 96 --pen-fps 24 --out verify_diff.json

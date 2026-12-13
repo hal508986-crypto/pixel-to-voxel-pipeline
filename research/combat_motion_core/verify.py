@@ -61,6 +61,7 @@ def verify_model(
     body = BodyVolume(rig)
     wpn_verts = rig.joint_vertices("Weapon_R")
     has_wpn = "Weapon_R" in rig.ix and len(wpn_verts) > 0
+    bow_bone = next((b for b in ("Bow_L", "Weapon_L", "Bow_R") if b in rig.ix and len(body.occ.get(b, [])) > 0), None)
     wpn_axis = _weapon_principal_axis(rig, body)
 
     target_clips = list(clips) if clips else list(rig.clips.keys())
@@ -72,6 +73,7 @@ def verify_model(
         dur, _ = rig.clips[name]
         n_pen = max(1, int(round(dur * penetration_fps)))
         arm_sp, arm_hd, wpn_sp, wpn_hd = 0, 0, 0, 0
+        bow_sp, bow_hd = 0, 0
         arm_hd_d1, wpn_hd_d1 = 0, 0
         worst_arm_sp_f = 0
         dirs: list[np.ndarray] = []
@@ -98,6 +100,9 @@ def verify_model(
                 nv = float(np.linalg.norm(v))
                 if nv > 1e-6:
                     dirs.append(v / nv)
+            if bow_bone is not None:
+                bow_sp = max(bow_sp, body.intrude(skin, bow_bone, "Spine", 2)[0])
+                bow_hd = max(bow_hd, body.intrude(skin, bow_bone, "Head", 2)[0])
 
         span_deg, cum_deg = 0.0, 0.0
         if len(dirs) >= 2:
@@ -131,6 +136,8 @@ def verify_model(
             "wpn_spine_max_vox": int(wpn_sp),
             "wpn_head_max_vox": int(wpn_hd),
             "wpn_head_d1_max_vox": int(wpn_hd_d1),
+            "bow_spine_max_vox": int(bow_sp),
+            "bow_head_max_vox": int(bow_hd),
             "weapon_min_y_vox": wpn_min_y,
             "swing_arc_span_deg": round(span_deg, 1),
             "swing_arc_cum_deg": round(cum_deg, 1),

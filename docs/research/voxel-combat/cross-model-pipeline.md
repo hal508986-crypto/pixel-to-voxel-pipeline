@@ -50,10 +50,14 @@ flowchart LR
 
 ### 2-2. 共通コア適用 ＆ R11 QD モーション探索（適用対象を限定）
 
-- **R11 QD モーション探索（`qd-explore`）**: 貫通ゼロの安全姿勢を優先して「正面気味・浅い引き絞り・控えめな振りかぶり」へ収束した（`L3_SHALLOW_ARCHER_STANCE` / `L3_SHALLOW_BOW_DRAW` / `L3_LOW_SWING_PEAK_SPEED` 等）場合、`qd-explore`（R11 MAP-Elites）で半身ひねり角×引き絞り距離（`--mode archer_draw`）またはスイング弧角×解放速度（`--mode melee_windup`）の 2D 空間を探索し、貫通ゼロ制約を満たす `cleanest` / `balanced` / `dynamic` の 3 代表案と HTML 比較カタログを自動生成します。
+- **R11 QD モーション探索（`qd-explore`）**: 貫通ゼロの安全姿勢を優先して「正面気味・浅い引き絞り・控えめな振りかぶり」へ収束した（`L3_SHALLOW_ARCHER_STANCE` / `L3_SHALLOW_BOW_DRAW` / `L3_LOW_SWING_PEAK_SPEED` 等）場合、`qd-explore`（R11 MAP-Elites）で半身ひねり角×引き絞り距離（`--mode archer_draw`）、両手武器スイング弧角×解放速度（`--mode melee_windup`）、または片手武器向け自由左手カウンターバランス付き探索（`--mode melee_1h`）の 2D 空間を探索し、全評価履歴 `eval_log.jsonl` と代表 3 案（`cleanest` / `balanced` / `dynamic`）・HTML 比較カタログを自動生成します。過去 run から `research.motion_ledger` で蒸留した失敗領域事前分布 `priors.json` がある場合は `--prior` で warm-start できます。
 
 ```powershell
+# 弓使い（射撃フォーム探索）
 .\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore outputs/<job>/stage1/candidate.glb --mode archer_draw --clip Archer_PowerShot --budget 80 --out-dir outputs/<job>/stage2/qd_archer --capture
+
+# 片手武器（左手を自由なカウンターバランス腕に保つ強攻撃探索・任意で --prior 併用）
+.\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore outputs/<job>/stage1/candidate.glb --mode melee_1h --clip Axe_Heavy --budget 80 --out-dir outputs/<job>/stage2/qd_axe --capture
 ```
 
 - **両手持ち胸貫通回避（`brushup`）**: **`humanoid_combat_2h`（両手武装）で `L3_ARM_TORSO_PENETRATION` / `L3_WEAPON_TORSO_PENETRATION` が出た場合のみ**適用します（片手武装や非単位スケールトラックを含む素手クリップには適用しません）。肩・肘・手首に有意なオフセットが入るため、**必ず専用の変位契約 JSON（`--contract`）と側面 64px 目視確認を併用**してください。

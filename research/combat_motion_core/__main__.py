@@ -79,11 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     pq = sub.add_parser("qd-explore", help="R11 MAP-Elites で貫通ゼロ制約下のモーション多様性探索を実行")
     pq.add_argument("inp", help="入力 GLB")
     pq.add_argument("--out-dir", required=True, help="探索結果・HTML カタログ・代表 Elite GLB の出力先")
-    pq.add_argument("--mode", choices=("archer_draw", "melee_windup"), default="archer_draw")
-    pq.add_argument("--clip", required=True, help="探索対象クリップ名（例: Archer_PowerShot / Greatsword_Heavy）")
+    pq.add_argument("--mode", choices=("archer_draw", "melee_windup", "melee_1h"), default="archer_draw")
+    pq.add_argument("--clip", required=True, help="探索対象クリップ名（例: Archer_PowerShot / Axe_Heavy / Greatsword_Heavy）")
     pq.add_argument("--budget", type=int, default=80, help="評価予算（既定 80）")
     pq.add_argument("--seed", type=int, default=42)
     pq.add_argument("--keys", type=_parse_floats, default=None, help="変調エンベロープ 4 値（省略時は自動検出）")
+    pq.add_argument("--prior", default="", help="PoC-1 蒸留済み priors.json（指定時は低失敗率領域から warm start）")
     pq.add_argument("--max-arm-spine", type=int, default=220)
     pq.add_argument("--max-wpn-spine", type=int, default=80)
     pq.add_argument("--max-bow-spine", type=int, default=40)
@@ -157,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
             max_arm_spine_vox=args.max_arm_spine,
             max_wpn_spine_vox=args.max_wpn_spine,
             max_bow_spine_vox=args.max_bow_spine,
+            init_prior=args.prior or None,
             export_elites=not args.no_export,
             capture_lineup=args.capture,
         )

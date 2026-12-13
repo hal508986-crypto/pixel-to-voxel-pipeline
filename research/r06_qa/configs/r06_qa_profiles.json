@@ -41,7 +41,9 @@
       "airborne_clips": [
         "Dash",
         "Jump",
-        "Sword_Dash"
+        "Sword_Dash",
+        "*_Dash",
+        "*Jump*"
       ],
       "motion_bands": "humanoid_3h_v1",
       "combat_thresholds": "humanoid_3h_combat_v1",
@@ -69,7 +71,9 @@
         "Spear_JumpStart",
         "Spear_JumpAttack",
         "Greatsword_Dash",
-        "Greatsword_JumpSlash"
+        "Greatsword_JumpSlash",
+        "*_Dash",
+        "*Jump*"
       ],
       "motion_bands": "humanoid_3h_v1",
       "combat_thresholds": "humanoid_3h_combat_v1",
@@ -96,7 +100,9 @@
         "Archer_Dash",
         "Archer_JumpShot",
         "Bow_Dash",
-        "Bow_JumpShot"
+        "Bow_JumpShot",
+        "*_Dash",
+        "*Jump*"
       ],
       "motion_bands": "humanoid_3h_v1",
       "combat_thresholds": "humanoid_3h_archer_v1",

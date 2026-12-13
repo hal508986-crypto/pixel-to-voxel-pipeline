@@ -72,8 +72,13 @@ class MemoryStore:
 
     @staticmethod
     def _text(r: dict) -> str:
-        return " ".join([r["failure_id"], r.get("taxonomy", ""), " ".join(r.get("asset_types", [])), " ".join(r.get("tags", [])),
-                         r["symptom"], r["root_cause"], r["fix_pattern"].get("summary", ""), " ".join(r.get("apply_when", []))])
+        dm = r.get("detection_method") or {}
+        return " ".join([
+            r["failure_id"], r.get("taxonomy", ""), " ".join(r.get("asset_types", [])),
+            " ".join(r.get("tags", [])), " ".join(r.get("trigger_codes", [])),
+            str(dm.get("command_or_rule", "")),
+            r["symptom"], r["root_cause"], r["fix_pattern"].get("summary", ""), " ".join(r.get("apply_when", [])),
+        ])
 
     def eligible(self, ctx: dict, include_unreviewed: bool = False) -> list[dict]:
         allowed = set(INJECTABLE) | ({"needs_review"} if include_unreviewed else set())
@@ -122,3 +127,15 @@ class MemoryStore:
                          f"適用外={', '.join(r.get('do_not_apply_when') or ['なし'])}")
         text = "\n".join(lines)
         return text, max(1, int(len(text) / 2.2))  # 概算（日英混在 ≒ 2.2 文字/トークン）
+
+
+def build_code_to_gotcha_map(records: list[dict]) -> dict[str, list[str]]:
+    """PoC-0: gotchas.jsonl の `trigger_codes` から所見コード -> failure_id リストを自動生成する。"""
+    mapping: dict[str, list[str]] = {}
+    for r in records:
+        fid = r["failure_id"]
+        for code in r.get("trigger_codes", []):
+            bucket = mapping.setdefault(str(code), [])
+            if fid not in bucket:
+                bucket.append(fid)
+    return mapping

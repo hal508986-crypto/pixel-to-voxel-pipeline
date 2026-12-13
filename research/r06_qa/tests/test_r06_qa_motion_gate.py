@@ -116,7 +116,21 @@ def test_estimate_vpm_never_returns_wrong_density_on_ref(ref_glb):
 
 def test_humanoid_combat_1h_allows_sword_dash_airborne():
     p = load_profile("humanoid_combat_1h")
-    assert {"Dash", "Jump", "Sword_Dash"}.issubset(set(p["airborne_clips"]))
+    assert {"Dash", "Jump", "Sword_Dash", "*Jump*"}.issubset(set(p["airborne_clips"]))
+
+
+def test_pack_contrast_metrics_and_shadow_finding():
+    from research.r06_qa import l3_penetration as l3p
+    clips = {
+        "Axe_Overhead": {"swing_kind": "swing", "action_kind": "swing", "swing_peak_deg_s": 1600.0},
+        "Axe_Heavy": {"swing_kind": "heavy", "action_kind": "heavy", "swing_peak_deg_s": 1200.0},
+        "Archer_Shot": {"swing_kind": "none", "action_kind": "shot", "draw_dz_max_vox": 37.5, "torso_yaw_max_deg": 62.0},
+        "Archer_PowerShot": {"swing_kind": "none", "action_kind": "shot", "draw_dz_max_vox": 38.0, "torso_yaw_max_deg": 63.0},
+    }
+    contrast, fs = l3p.evaluate_pack_contrast(clips, {"heavy_to_swing_speed_ratio_min": 1.0, "archer_power_draw_delta_min_vox": 2.0})
+    assert contrast["melee_heavy_to_swing_speed_ratio"] == 0.75
+    assert contrast["archer_draw_dz_delta_vox"] == 0.5
+    assert [f.code for f in fs] == ["L3_WEAK_HEAVY_CONTRAST", "L3_WEAK_HEAVY_CONTRAST"]
 
 
 def test_humanoid_combat_2h_profile_and_thresholds():

@@ -98,3 +98,13 @@ def test_retrieval_eval_guard_blocks_all_traps_and_selective_is_cheaper():
     assert r["negative_transfer_leaks_without_guard"] > 0          # ガードに実効性がある（トラップが自明でない）
     assert r["tokens_estimate"]["selective_mean"] < r["tokens_estimate"]["all_records"] / 3
     assert "LLM 生成成功率は未測定" in r["caveats"]
+
+
+@pytest.mark.skipif(not JSONL.exists(), reason="gotchas.jsonl 未配置")
+def test_poc0_all_l3_penetration_codes_have_direct_gotcha_edges():
+    """PoC-0 網羅ゲート: l3_penetration が発行する全コードが gotchas.jsonl の trigger_codes で 100% 網羅されること。"""
+    from research.r06_qa.l3_penetration import ALL_L3_PENETRATION_CODES
+    recs = rf.load_records(JSONL)
+    code_map = rf.build_code_to_gotcha_map(recs)
+    missing = [c for c in ALL_L3_PENETRATION_CODES if not code_map.get(c)]
+    assert missing == [], f"trigger_codes 未登録の L3 コード: {missing}"

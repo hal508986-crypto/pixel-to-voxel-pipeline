@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import fnmatch
 import math
 import sys
 import time
@@ -116,7 +117,8 @@ def evaluate(glb: Path, profile: dict, *, audit=None) -> LayerResult:
     if not rig.clips:
         return LayerResult.skipped(L, "アニメーションクリップが無い")
     import audit_animation as aa
-    airborne = [c.name for c in rig.clips] if "*" in profile.get("airborne_clips", []) else list(profile.get("airborne_clips", []))
+    pats = list(profile.get("airborne_clips", []))
+    airborne = [c.name for c in rig.clips if any(fnmatch.fnmatchcase(c.name, pat) for pat in pats)]
     rep = (audit or aa.audit_glb)(glb, vox_per_meter=float(profile["vox_per_meter"]), airborne_clips=airborne)
     t_audit = time.perf_counter() - t0
     fs = audit_findings(rep)
@@ -152,6 +154,11 @@ def evaluate(glb: Path, profile: dict, *, audit=None) -> LayerResult:
         if bands:
             fs += band_findings(name, mi, bands)
     metrics["motion_ms"] = round((time.perf_counter() - t_motion) * 1000, 1)
+    if combat_th:
+        contrast, c_findings = l3p.evaluate_pack_contrast(metrics["clips"], combat_th)
+        if contrast:
+            metrics["pack_contrast"] = contrast
+        fs += c_findings
     if not bands:
         metrics["motion_bands"] = "このプロファイルには校正済みの運動強度帯が無いため未評価"
     if not combat_th:

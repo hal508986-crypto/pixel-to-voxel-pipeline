@@ -22,6 +22,21 @@ TORSO_TARGETS = ("Spine", "Head")
 SHOULDER_EXCL_VOX = 7.0  # 肩ソケット近傍（バインド空間ピボットから 7 vox 以内）の接触は構造上不可避として除外
 MAX_VOXEL_GRID_EXTENT = 256  # 異常メッシュのメモリ爆発防止上限
 
+# PoC-0 単一正本: l3_penetration が発行し得る全コード（gotchas.jsonl の trigger_codes で 100% 網羅を自動テスト）
+ALL_L3_PENETRATION_CODES: tuple[str, ...] = (
+    "L3_ARM_TORSO_PENETRATION",
+    "L3_ARM_HEAD_PENETRATION",
+    "L3_WEAPON_TORSO_PENETRATION",
+    "L3_WEAPON_HEAD_PENETRATION",
+    "L3_BOW_TORSO_PENETRATION",
+    "L3_BOW_HEAD_PENETRATION",
+    "L3_SHALLOW_SWING_ARC",
+    "L3_LOW_SWING_PEAK_SPEED",
+    "L3_SHALLOW_ARCHER_STANCE",
+    "L3_SHALLOW_BOW_DRAW",
+    "L3_WEAK_HEAVY_CONTRAST",
+)
+
 _HEAVY_WORDS = ("heavy",)
 _SWING_WORDS = ("slash", "sweep", "swing", "cleave")
 _THRUST_WORDS = ("thrust", "lunge", "poke", "jab")
@@ -512,3 +527,52 @@ def penetration_and_arc_findings(clip_name: str, stats: dict[str, Any],
                 float(stats["swing_arc_span_deg"]), float(lim),
             ))
     return out
+
+
+def evaluate_pack_contrast(clip_metrics: dict[str, dict[str, Any]],
+                           thresholds: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[Finding]]:
+    """パック単位の技強弱差対比（強攻撃 vs 通常攻撃の弧角・速度・引き絞り差）を計測する。"""
+    contrast: dict[str, Any] = {}
+    findings: list[Finding] = []
+    th = thresholds or {}
+
+    heavies = [(nm, m) for nm, m in clip_metrics.items() if m.get("swing_kind") == "heavy"]
+    swings = [(nm, m) for nm, m in clip_metrics.items() if m.get("swing_kind") == "swing"]
+    if heavies and swings:
+        h_name, h_m = max(heavies, key=lambda x: x[1].get("swing_peak_deg_s", 0.0))
+        s_peaks = [m.get("swing_peak_deg_s", 0.0) for _, m in swings]
+        s_med = float(np.median(s_peaks)) if s_peaks else 0.0
+        ratio = round(float(h_m.get("swing_peak_deg_s", 0.0)) / max(s_med, 1.0), 3)
+        contrast["melee_heavy_clip"] = h_name
+        contrast["melee_heavy_peak_deg_s"] = h_m.get("swing_peak_deg_s", 0.0)
+        contrast["melee_swing_median_peak_deg_s"] = round(s_med, 1)
+        contrast["melee_heavy_to_swing_speed_ratio"] = ratio
+        min_r = th.get("heavy_to_swing_speed_ratio_min")
+        if min_r is not None and ratio < float(min_r):
+            findings.append(Finding(
+                "L3_WEAK_HEAVY_CONTRAST", L, "shadow",
+                f"{h_name}: 強攻撃/通常攻撃ピーク速度比 {ratio:.2f} < {float(min_r):.2f}（強弱差が弱い）",
+                float(ratio), float(min_r),
+            ))
+
+    shots = [(nm, m) for nm, m in clip_metrics.items() if m.get("action_kind") == "shot"]
+    power_shots = [(nm, m) for nm, m in shots if any(w in nm.lower() for w in ("power", "heavy", "charge"))]
+    base_shots = [(nm, m) for nm, m in shots if nm not in {p[0] for p in power_shots} and "jump" not in nm.lower() and "rapid" not in nm.lower()]
+    if power_shots and base_shots:
+        p_nm, p_m = power_shots[0]
+        b_nm, b_m = base_shots[0]
+        dz_delta = round(float(p_m.get("draw_dz_max_vox", 0.0)) - float(b_m.get("draw_dz_max_vox", 0.0)), 2)
+        yaw_delta = round(float(p_m.get("torso_yaw_max_deg", 0.0)) - float(b_m.get("torso_yaw_max_deg", 0.0)), 1)
+        contrast["archer_power_clip"] = p_nm
+        contrast["archer_base_clip"] = b_nm
+        contrast["archer_draw_dz_delta_vox"] = dz_delta
+        contrast["archer_torso_yaw_delta_deg"] = yaw_delta
+        min_dz = th.get("archer_power_draw_delta_min_vox")
+        if min_dz is not None and dz_delta < float(min_dz):
+            findings.append(Finding(
+                "L3_WEAK_HEAVY_CONTRAST", L, "shadow",
+                f"{p_nm} vs {b_nm}: 強射撃の引き絞り増分 {dz_delta:.1f} vox < {float(min_dz):.1f} vox（強弱差が弱い）",
+                float(dz_delta), float(min_dz),
+            ))
+
+    return contrast, findings
