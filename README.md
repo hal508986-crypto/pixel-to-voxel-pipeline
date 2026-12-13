@@ -107,6 +107,8 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 | [docs/research/voxel-combat/README.md](docs/research/voxel-combat/README.md) | 3 頭身戦闘アニメ研究（武闘家 v3 / 両手槍兵 v2 / 片手剣士 v2・制作 Skill・[正本監査](docs/research/voxel-combat/AUDIT.md)） |
 | [docs/research/masspack-m1/handoff_m1_1.md](docs/research/masspack-m1/handoff_m1_1.md) | モジュラー素材パック M1.1 規格・受入パイプライン・Web キャラクタークリエイター運用 |
 | [research/p3_crowd/README.md](research/p3_crowd/README.md) | モジュラー NPC 群衆研究（P3.1/P3.2 独立 C++/Python ビルド・GPU ベンチ・[引き継ぎ](docs/research/p3-crowd/agent_handoff.md)） |
+| [docs/research/r06-quality-gate-reflexion/README.md](docs/research/r06-quality-gate-reflexion/README.md) | 次世代品質ゲート（Shadow Mode）・Reflexion 失敗経験メモリ（`research/r06_qa/`） |
+| [docs/research/r11-quality-diversity/README.md](docs/research/r11-quality-diversity/README.md) | Quality-Diversity / MAP-Elites アセット探索・比較カタログ（`research/r11_qd/`） |
 | [docs/realtime-engine-and-action-findings.md](docs/realtime-engine-and-action-findings.md) | C++ 描画最適化・9×9 VFX ベンチマーク・モジュラーキャラクリ・アクション手触り・再現性検証レポート |
 | [docs/voxel-quality-findings.md](docs/voxel-quality-findings.md) | 過去フェーズからの品質比較・ルック開発の検証ログ |
 | [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | C++ ゲームエンジン組み込み向け契約・座標／シェーダーの注意点 |
@@ -120,7 +122,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 - `scripts/` — ボクセル造形・リグ構築・座標正規化・地形／山岳／宝箱ビルダー・Khronos 検証・監査スクリプト群
 - `viewer/` — 本家 C++17 + raylib 5.5 実機ビューワー（永続 GPU インスタンシング / 6 方向面カリング / 影・DoF / ボクセル VFX / Cel + 3D インクアウトライン / HD-2D ビューワー）
 - `tools/` — ローカル運用ツール・Web UI・CLI（`tools/character_creator/` Web キャラクリ＆素材パック受入 CLI、`tools/anim_editor.html`）
-- `research/` — 本家から隔離して独立ビルド・検証する研究モジュール（`snake_case`：`research/p3_crowd/`, `research/masspack_m1/`）
+- `research/` — 本家から隔離して独立ビルド・検証する研究モジュール（`snake_case`：`research/p3_crowd/`, `research/masspack_m1/`, `research/r06_qa/`, `research/r11_qd/`）
 - `docs/` — 設計ガイドライン・用途別プレイブック・検証レポート・委譲テンプレート・`docs/research/` 配下の研究記録／採用記録／制作 Skill（`kebab-case`）
 - `tests/` — 自動回帰テスト（`pytest`）
 - `workflows/` — （任意）ローカル ComfyUI 連携用ワークフロー JSON

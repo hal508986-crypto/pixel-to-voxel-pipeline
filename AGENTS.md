@@ -23,7 +23,7 @@
 | `configs/` | 追跡 | 正式骨格・基本動作定義（`voxel_base3h_ref_*.json` 等）・各種スキーマ JSON |
 | `viewer/` | 追跡 | 本家 C++17 + raylib 5.5 実機ビューワー（`viewer/build/` は除外） |
 | `tools/` | 追跡 | ローカル運用ツール・Web UI・受入 CLI（`tools/character_creator/`, `tools/anim_editor.html`） |
-| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`） |
+| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`, `r06_qa/`, `r11_qd/`） |
 | `docs/`・`docs/research/` | 追跡 | 設計規約・手順書・研究レポート・採用記録・正本監査・Skill（`docs/research/` は **`kebab-case`**） |
 | `tests/` | 追跡 | 自動回帰テスト（`pytest`） |
 | `workflows/` | 追跡 | （任意）ローカル ComfyUI 連携ワークフロー JSON |
@@ -42,6 +42,8 @@
 | **3 頭身 戦闘アニメ制作・研究・Drive 配布物**（武闘家v3 / 両手槍兵v2 / 片手剣士v2・Skill・正本監査・旧基準v1） | [docs/research/voxel-combat/README.md](docs/research/voxel-combat/README.md) · [AUDIT.md](docs/research/voxel-combat/AUDIT.md) · [基本動作A/B改善](docs/research/base3h-animation-refinement/README.md) · [片手剣士v1(比較基準)](docs/research/base3h-swordsman-1h/README.md) |
 | **モジュラー素材パック受入・Web キャラクリ運用** | [docs/research/masspack-m1/handoff_m1_1.md](docs/research/masspack-m1/handoff_m1_1.md) · [asset_pack_spec.md](docs/research/masspack-m1/asset_pack_spec.md) · [intake_pipeline.md](docs/research/masspack-m1/intake_pipeline.md) · [web_viewer_operations.md](docs/research/masspack-m1/web_viewer_operations.md) |
 | **モジュラー NPC 群衆研究**（C++/Python 独立ビルド・GPU ベンチ） | [research/p3_crowd/README.md](research/p3_crowd/README.md) · [docs/research/p3-crowd/agent_handoff.md](docs/research/p3-crowd/agent_handoff.md) |
+| **品質ゲート（Shadow Mode）・Reflexion メモリ（R06）** | [docs/research/r06-quality-gate-reflexion/README.md](docs/research/r06-quality-gate-reflexion/README.md) · [S02-library.md](docs/research/r06-quality-gate-reflexion/S02-library.md) · [S03-S05-report.md](docs/research/r06-quality-gate-reflexion/S03-S05-report.md) |
+| **Quality-Diversity アセット探索・比較カタログ（R11）** | [docs/research/r11-quality-diversity/README.md](docs/research/r11-quality-diversity/README.md) · [s05-catalog-and-boundaries.md](docs/research/r11-quality-diversity/s05-catalog-and-boundaries.md) |
 | **SRPG モジュラー地形・建築・山岳・宝箱・ジオラマ** | [docs/srpg-terrain-pipeline.md](docs/srpg-terrain-pipeline.md) · [docs/voxel-asset-guideline.md](docs/voxel-asset-guideline.md) |
 | **4 面ドット絵 → ボクセル化・旧量産リグ・Froxel CLI・品質ゲート／実機目視** | [docs/four-view-voxel-workflow.md](docs/four-view-voxel-workflow.md) |
 | **Voxel → Pixel / HD-2D Hybrid パイプライン** | [docs/voxel-to-pixel-hd2d-guideline.md](docs/voxel-to-pixel-hd2d-guideline.md) · [docs/voxel-to-hd2d-final-report.md](docs/voxel-to-hd2d-final-report.md) |
