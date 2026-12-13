@@ -133,11 +133,7 @@ def test_leg_ik_local_rotations_flex_knee_plus_x_and_reach_target(contract):
     ex_lo = qmath.to_euler_xyz_deg(q_lo)
     assert ex_lo[0] > 20.0, "膝は +X 屈曲"
     assert ex_up[0] < -20.0, "腿は -X 振り上げ"
-    # 正式素体の脛はレストで腿に対し約 4.8° 内側へ傾く（ピボット X が 1vox ずれる）。その差だけ Z に残り、
-    # 軸まわりのねじれ（Y）は入らない。
-    rest_lean = math.degrees(math.atan2(abs((tip - mid)[0] - (mid - root)[0]), 0.1714))
-    assert abs(ex_lo[1]) < 1.0, "膝にねじれ(Y)を入れない"
-    assert abs(abs(ex_lo[2]) - rest_lean) < 0.6
+    assert abs(ex_lo[1]) < 1e-6 and abs(ex_lo[2]) < 1e-6, "膝はヒンジ(X)のみ。他軸のねじれを入れない"
     pos, _ = contract.fk({"Thigh_L": q_up, "Shin_L": q_lo}, {})
     assert np.linalg.norm(pos["Foot_L"] - target) < 1e-3
 
@@ -265,3 +261,28 @@ def test_procedural_walk_appends_beside_manual_walk(base3h_glb, contract, tmp_pa
     assert m["khronos_errors"] == 0 and m["khronos_warnings"] == 0
     names = [c.name for c in gltf_rig_eval.load_rig(out).clips]
     assert "Walk" in names and "Walk_Proc" in names, "既存の手動 Walk を維持して並置する"
+
+
+def test_arm_ik_bent_rest_elbow_is_hinge_only_and_reaches(contract):
+    """A ポーズの腕（レストで曲がった肢）でも肘はヒンジのみ・目標へ届く（肘屈曲 = −X 側）。"""
+    root, mid, tip = (contract.rest_world(n) for n in ("UpperArm_L", "Forearm_L", "Hand_L"))
+    target = root + np.array([0.02, -0.17, 0.12])
+    sol = ik.solve_two_bone(root, mid, tip, target, pole=mid + np.array([0.0, 0.0, -1.0]))
+    q_up, q_lo = ik.two_bone_local_rotations(sol, root, mid, tip, parent_world_q=qmath.IDENTITY,
+                                             flex_axis=(-1.0, 0.0, 0.0))
+    assert abs(abs(q_lo[0]) - np.linalg.norm(q_lo[:3])) < 1e-9 and q_lo[0] < 0, "肘は X 軸のみ・−X 屈曲"
+    pos, _ = contract.fk({"UpperArm_L": q_up, "Forearm_L": q_lo}, {})
+    assert np.linalg.norm(pos["Hand_L"] - target) < 1e-3
+
+
+def test_two_bone_rotations_for_rest_bent_limb_use_rest_plane_hinge():
+    """レストで 30° 以上曲がった肢: ヒンジはレスト曲げ面の法線（flex_axis 側）。他軸のねじれ無しで目標へ届く。"""
+    root, mid, tip = np.array([0, 1.0, 0]), np.array([0, 0.8, 0.0]), np.array([0.1, 0.7, 0.0])
+    target = root + np.array([0.06, -0.2, 0.08])
+    sol = ik.solve_two_bone(root, mid, tip, target, pole=mid + np.array([0, 0, 1.0]))
+    q_up, q_lo = ik.two_bone_local_rotations(sol, root, mid, tip, parent_world_q=qmath.IDENTITY,
+                                             flex_axis=(0.0, 0.0, 1.0))
+    hinge = qmath.normalize(np.cross(mid - root, tip - mid))
+    assert abs(abs(float(np.dot(qmath.normalize(q_lo[:3]), hinge))) - 1.0) < 1e-9
+    tip_w = root + qmath.rotate(q_up, (mid - root) + qmath.rotate(q_lo, tip - mid))
+    assert np.linalg.norm(tip_w - target) < 1e-3

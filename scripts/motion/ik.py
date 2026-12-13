@@ -65,38 +65,63 @@ def solve_two_bone(root, mid, tip, target, pole, soften: float = 0.98, prev_norm
     return TwoBoneSolution(root.copy(), new_mid, new_tip, normal, err, err <= reach_tol)
 
 
-def _align_frame(a_rest, n_rest, a_solved, n_solved) -> np.ndarray:
-    """方向 a と面法線 n の組を (rest → solved) へ写す最小ねじれ回転。"""
-    q1 = qmath.from_to(a_rest, a_solved)
-    n1 = qmath.rotate(q1, n_rest)
-    q2 = qmath.from_axis_angle(a_solved, qmath.signed_angle(n1, n_solved, a_solved))
-    return qmath.qnorm(qmath.mul(q2, q1))
+def _rot_about(axis, angle, v):
+    """ロドリゲス回転（軸は単位ベクトル）。"""
+    c, sn = math.cos(angle), math.sin(angle)
+    return v * c + np.cross(axis, v) * sn + axis * float(np.dot(axis, v)) * (1.0 - c)
 
 
 def two_bone_local_rotations(sol: TwoBoneSolution, rest_root, rest_mid, rest_tip, parent_world_q,
                              flex_axis=(1.0, 0.0, 0.0), straight_deg: float = 15.0):
     """解の位置から (上腕/腿, 前腕/脛) のローカル四元数を返す。レスト回転は恒等前提。
 
-    rest_* はバインド（レスト）のワールド位置、parent_world_q は上位ボーンの現在のワールド回転。
-    レストでほぼ直線の肢は flex_axis を曲げ面の基準にして上腕へねじれを入れない。
+    下位ボーン（膝・肘）は **ヒンジ軸まわりの回転のみ**（他軸のねじれを入れない）:
+      1. ヒンジ角 θ を、|u_r + R_h(θ) l_r| = 目標までの弦長 となるよう解く（屈曲側の根）。
+      2. 上位ボーンを、その先端ベクトルが弦方向を向くよう回し、弦まわりのねじれでヒンジ軸を曲げ面法線へ合わせる。
+    レストでほぼ直線の肢は flex_axis（膝 +X / 肘 −X）がヒンジ、曲がっている肢（A ポーズの腕）は
+    レスト曲げ面の法線（flex_axis 側へ向ける）がヒンジ。rest_* はバインドのワールド位置、
+    parent_world_q は上位ボーンの現在のワールド回転。
     """
     rest_root, rest_mid, rest_tip = (np.asarray(x, dtype=np.float64) for x in (rest_root, rest_mid, rest_tip))
     u_r, l_r = rest_mid - rest_root, rest_tip - rest_mid
-    u_s, l_s = sol.mid - sol.root, sol.tip - sol.mid
-    n_r_raw = np.cross(u_r, l_r)
-    sin_bend = np.linalg.norm(n_r_raw) / max(np.linalg.norm(u_r) * np.linalg.norm(l_r), EPS)
+    chord = sol.tip - sol.root
+    d = float(np.linalg.norm(chord))
+    n_raw = np.cross(u_r, l_r)
+    sin_bend = np.linalg.norm(n_raw) / max(np.linalg.norm(u_r) * np.linalg.norm(l_r), EPS)
+    fa = qmath.normalize(np.asarray(flex_axis, dtype=np.float64))
     if sin_bend > math.sin(math.radians(straight_deg)):
-        n_r = qmath.normalize(n_r_raw)
+        h = qmath.normalize(n_raw)
+        if float(np.dot(h, fa)) < 0.0:
+            h = -h
     else:
-        fa = np.asarray(flex_axis, dtype=np.float64)
-        n_r = qmath.normalize(fa - qmath.normalize(u_r) * float(np.dot(fa, qmath.normalize(u_r))))
-    n_s_raw = np.cross(u_s, l_s)
-    n_s = qmath.normalize(n_s_raw) if np.linalg.norm(n_s_raw) > 1e-6 * np.linalg.norm(u_s) * np.linalg.norm(l_s) \
-        else sol.normal
-    r_up = _align_frame(u_r, n_r, u_s, n_s)
-    r_lo = _align_frame(l_r, n_r, l_s, n_s)
+        h = fa
+
+    thetas = np.linspace(-math.pi, math.pi, 1441)
+    reach = np.array([np.linalg.norm(u_r + _rot_about(h, t, l_r)) for t in thetas])
+    i0 = int(np.argmax(reach))
+    theta = float(thetas[i0])
+    if d < reach[i0]:  # ピーク（最も伸びた姿勢）より屈曲側で弦長に一致する根を二分法で求める
+        lo, hi = float(thetas[i0]), None
+        for k in range(i0, len(thetas) - 1):
+            if reach[k + 1] <= d:
+                hi = float(thetas[k + 1])
+                lo = float(thetas[k])
+                break
+        if hi is not None:
+            for _ in range(60):
+                mid_t = 0.5 * (lo + hi)
+                if np.linalg.norm(u_r + _rot_about(h, mid_t, l_r)) > d:
+                    lo = mid_t
+                else:
+                    hi = mid_t
+            theta = 0.5 * (lo + hi)
+    tip_local = u_r + _rot_about(h, theta, l_r)
+    q1 = qmath.from_to(tip_local, chord)
+    h1 = qmath.rotate(q1, h)
+    q2 = qmath.from_axis_angle(chord, qmath.signed_angle(h1, sol.normal, chord))
+    r_up = qmath.qnorm(qmath.mul(q2, q1))
     q_up = qmath.qnorm(qmath.mul(qmath.conj(parent_world_q), r_up))
-    q_lo = qmath.qnorm(qmath.mul(qmath.conj(r_up), r_lo))
+    q_lo = qmath.from_axis_angle(h, theta)
     return q_up, q_lo
 
 

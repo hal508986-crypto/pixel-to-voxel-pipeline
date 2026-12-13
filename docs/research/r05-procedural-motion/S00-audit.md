@@ -2,7 +2,7 @@
 
 - 実装担当の監査日: 2026-12-13
 - 研究基準 SHA: `6aecfcbd43cee0aaa90e8e72d576753023acba22`（固定）
-- 実装開始時の main: `dd57174`（研究基準から Masspack M1.1 等が進んでいる。R05 が触る領域との衝突なし）
+- 調査・初期実装は研究基準 `6aecfcb` 系列で実施。`dd57174`（Masspack M1.1・キャラクリ）は後から `3861982` で取り込み、全テストを再実行した。`6aecfcb..main` で `scripts/` `configs/` の差分は無く（変更は `research/masspack_m1/` `tools/` `docs/`）、R05 が触る領域との衝突なし
 - 研究資料は管理者保管（非公開）。本リポジトリには出典の要約だけを残し、リンク・識別子・生成バイナリは収録しない。
 
 ## 1. 研究値の扱い
@@ -25,7 +25,7 @@
 ## 3. 正式素体 `voxel_base3h_ref` の契約確認
 
 - 16 ジョイント（Root, Pelvis, Spine, Head, 腕 L/R×3, 脚 L/R×3）。`Ponytail` / `Cape` / `Weapon_R` / `Offhand_L` は `optional_sockets`（JSON 上のピボット定義）のみで、**main の正式 GLB には骨として出力されない**（`build_voxel_base3h_ref.py` は `OPTIONAL_SOCKETS` をメタ情報に書くだけ）。
-- 結論: main には複数節の髪・マント骨を持つ正式素体が存在しない。S02 は (a) ソルバー単体＋合成フィクスチャ（テスト内で骨ノードを追加した GLB）で検証し、(b) 正式素体への適用は「対象骨が GLB に存在する場合のみ有効、無ければ明示エラー」とする。髪 PR #7（`bake_sway`）は未マージのため取り込まない。
+- 結論: main には複数節の髪・マント骨を持つ正式素体が存在しない。**`dd57174` 取り込み後に再確認済み**: Masspack M1.1 の髪・アクセサリは `Head` / `Spine` に剛体バインドされる静的パーツ（`Ponytail` / `Cape` ソケット基準）で、揺れ用の鎖ボーンは出力しない。S02 は (a) ソルバー単体＋合成フィクスチャ（テスト内で骨ノードを追加した GLB）で検証し、(b) 正式素体への適用は「対象骨が GLB に存在する場合のみ有効、無ければ明示エラー」とする。髪 PR #7（`bake_sway`）は未マージのため取り込まない。
 - ジョイントのレスト回転: 全リポジトリの `outputs/**/*.glb` のうちリグ付き 368 本を走査し、レスト回転が恒等でないものは 8 本（旧 phase5/6 の実験 GLB、各 1 ノード）。正式素体は全ノード恒等。IK のチェーン→四元数変換は恒等レストを前提にするため、**非恒等レストは黙って誤角度を出さず例外にする**。
 - 座標規約: ボクセル Z-up/-Y 前 → glTF Y-up/+Z 前。X 符号は保存されるため、膝曲げ = +X、肘曲げ = −X（AGENTS.md）。IK の回帰テストでこの符号を固定する。
 
@@ -45,3 +45,7 @@
 - worktree には `.venv/` と `external/`（gitignore）が無い。`external` は main リポジトリへのディレクトリジャンクション、Python は main の `.venv` を使用する。
 - 既存テストのベースライン（実装前）: `test_patch_glb_animations.py` `test_humanoid_base3h.py` `test_procedural_skeleton.py` `test_dragon_rig.py` → 54 passed / 30 skipped（スキップは worktree に `outputs/` が無いことによる）。
 - 新規依存なし（numpy / pygltflib / pillow は `requirements.txt` 済み）。
+
+## 7. 配置方針の注記
+
+最新 main の AGENTS.md は「新規研究は `research/<snake_case>/`、本家 `scripts/` を直接改変しない」としている。本 PR は親 PR の計画（`scripts/motion/`）に従い **新規ファイルの追加のみ**で既存スクリプトは変更していないが、再利用基盤（`scripts/motion/` と `scripts/motion_eval.py`）を `research/` 配下へ移すかはレビューで判断してほしい（移す場合は import パスの置換のみ）。
