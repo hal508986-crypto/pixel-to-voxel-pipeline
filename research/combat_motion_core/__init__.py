@@ -10,6 +10,7 @@ from __future__ import annotations
 from .brushup import PRESETS, BrushupConfig, run_brushup
 from .glb_rig import ARM_BONES, SIDES, VOX_PER_METER, BodyVolume, RigGLB
 from .ik import TwoBoneResult, mat3_to_quat, quat_to_mat3, rot_between, solve_arm_two_bone
+from .qd_search import ArcherDrawParams, run_qd_motion_explore
 from .verify import compare_models, verify_model
 from .windup import HeavyWindupConfig, run_heavy_windup
 
@@ -29,6 +30,8 @@ __all__ = [
     "run_brushup",
     "HeavyWindupConfig",
     "run_heavy_windup",
+    "ArcherDrawParams",
+    "run_qd_motion_explore",
     "verify_model",
     "compare_models",
 ]

@@ -23,7 +23,7 @@ _SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 def classify_clip(name: str) -> str:
     """運動強度帯（MI）向けの主分類。DashSlash / JumpSlash 等の攻撃複合語は attack を優先する。"""
     n = name.lower()
-    if any(w in n for w in ("slash", "attack", "thrust", "combo", "swing", "strike", "punch", "palm", "uppercut", "sweep", "heavy", "kick", "lunge", "cleave")):
+    if any(w in n for w in ("slash", "attack", "thrust", "combo", "swing", "strike", "punch", "palm", "uppercut", "sweep", "heavy", "kick", "lunge", "cleave", "shot", "shoot", "volley", "snipe")):
         return "attack"
     for key, words in (("idle", ("idle",)), ("guard", ("guard", "block")), ("dash", ("dash", "run", "sprint")), ("walk", ("walk",)), ("jump", ("jump",))):
         if any(w in n for w in words):

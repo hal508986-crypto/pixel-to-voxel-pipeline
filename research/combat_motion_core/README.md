@@ -16,6 +16,7 @@
 | `windup.py` | 強攻撃振りかぶり強化エンベロープ（既定 `mode="prepare_only"` で接触・ヒットストップ・回収の保護区間を厳密不変保持；打点変更は `mode="prepare_and_impact"` で明示指定） |
 | `verify.py` | 固定格子（96Hz）∪ 全関連キー ∪ キー間中点によるサブフレーム回帰検証（両手把持差分・回転差・実メッシュ頂点の武器最低 Y・体積貫通・スイング弧角） |
 | `audit_pack.py` | 異種モデル監査用の 3 層分離（`blind/`・`evidence/`・`private/`）監査パッケージ自動生成（実戦闘クリップの左右匿名化撮影・所見コード連動 Reflexion 抽出） |
+| `qd_search.py` | R11 `GridArchive`（MAP-Elites）連携によるモーション多様性探索（`archer_draw` / `melee_windup`、HTML 比較カタログ＋代表 3 案 GLB＋横並び撮影） |
 
 ---
 
@@ -28,10 +29,13 @@
 # 2. 強攻撃クリップの振りかぶり強化（既定 prepare_only で接触以降を完全保持）
 .\.venv\Scripts\python.exe -m research.combat_motion_core windup out_brushup.glb out_final.glb --clip Greatsword_Heavy --mode prepare_only --cock 55 --lift 25 --lean 10 --report heavy_report.json
 
-# 3. 真のキー間中点込みサブフレーム検証（前後比較；片手武装は --no-two-hand）
+# 3. R11 QD モーション探索（安全だが地味な局所最適を突破する多様性カタログ＋代表3案生成）
+.\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore in.glb --mode archer_draw --clip Archer_PowerShot --budget 80 --out-dir outputs/qd_archer --capture
+
+# 4. 真のキー間中点込みサブフレーム検証（前後比較；片手武装は --no-two-hand）
 .\.venv\Scripts\python.exe -m research.combat_motion_core verify out_final.glb --orig in.glb --hz 96 --pen-fps 24 --out verify_diff.json
 
-# 4. 3 層分離ブラインド監査パッケージ生成（blind/・evidence/・private/）
+# 5. 3 層分離ブラインド監査パッケージ生成（blind/・evidence/・private/）
 .\.venv\Scripts\python.exe -m research.combat_motion_core audit-pack out_final.glb --orig in.glb --profile humanoid_combat_2h --out-dir outputs/review_pack --capture
 ```
 

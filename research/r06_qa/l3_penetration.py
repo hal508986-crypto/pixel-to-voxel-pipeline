@@ -25,16 +25,19 @@ MAX_VOXEL_GRID_EXTENT = 256  # 異常メッシュのメモリ爆発防止上限
 _HEAVY_WORDS = ("heavy",)
 _SWING_WORDS = ("slash", "sweep", "swing", "cleave")
 _THRUST_WORDS = ("thrust", "lunge", "poke", "jab")
+_SHOT_WORDS = ("shot", "shoot", "arrow", "draw", "snipe", "volley")
 _STRIKE_WORDS = ("punch", "palm", "uppercut", "kick", "strike")
 _COMBO_WORDS = ("combo",)
 _GUARD_WORDS = ("guard", "block")
 
 
 def classify_action_kind(clip_name: str) -> str:
-    """攻撃・演技種別を移動種別と独立して分類する（DashSlash / JumpSlash / Combo 等の取りこぼし防止）。"""
+    """攻撃・演技種別を移動種別と独立して分類する（DashSlash / JumpSlash / Combo / Shot 等の取りこぼし防止）。"""
     n = clip_name.lower()
     if any(w in n for w in _GUARD_WORDS):
         return "guard"
+    if any(w in n for w in _SHOT_WORDS):
+        return "shot"
     if any(w in n for w in _THRUST_WORDS):
         return "thrust"
     if any(w in n for w in _HEAVY_WORDS):
@@ -183,13 +186,15 @@ class BodyOccupancy:
         self.grids: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         self.arm_bones: list[str] = []
         self.has_weapon: bool = False
+        self.bow_bone: str | None = None
         self.wpn_axis_local: np.ndarray | None = None
         self.shoulder_pivots: dict[str, np.ndarray] = {}
 
         if not self._has_required_bones():
             return
 
-        needed = [b for b in (*TORSO_TARGETS, *ARM_BONES, "Weapon_R") if b in self.name_to_node]
+        bow_cands = [b for b in ("Bow_L", "Weapon_L", "Bow_R") if b in self.name_to_node]
+        needed = [b for b in (*TORSO_TARGETS, *ARM_BONES, "Weapon_R", *bow_cands) if b in self.name_to_node]
         pos = np.asarray(rig.positions, dtype=np.float64)
         j0 = np.asarray(rig.joints0, dtype=np.int64)
         idx = np.asarray(rig.triangles, dtype=np.int64).reshape(-1, 3)
@@ -205,6 +210,10 @@ class BodyOccupancy:
                 self.shoulder_pivots[name] = piv
 
         self.arm_bones = [b for b in ARM_BONES if len(self.occ.get(b, [])) > 0]
+        for b in bow_cands:
+            if len(self.occ.get(b, [])) > 0:
+                self.bow_bone = b
+                break
         if "Weapon_R" in self.occ and len(self.occ["Weapon_R"]) > 0:
             self.has_weapon = True
             jidx = self.node_to_jidx[self.name_to_node["Weapon_R"]]
@@ -299,9 +308,17 @@ def evaluate_clip_penetration_and_arc(body: BodyOccupancy, world_series: list[di
     arm_hd_max, arm_hd_f = 0, 0
     wpn_sp_max, wpn_sp_f = 0, 0
     wpn_hd_max, wpn_hd_f = 0, 0
+    bow_sp_max, bow_sp_f = 0, 0
+    bow_hd_max, bow_hd_f = 0, 0
     dirs: list[np.ndarray] = []
+    torso_yaws: list[float] = []
+    hand_dists_vox: list[float] = []
+    draw_dzs_vox: list[float] = []
 
     wpn_node = body.name_to_node.get("Weapon_R")
+    spine_node = body.name_to_node.get("Spine")
+    hl_node = body.name_to_node.get("Hand_L")
+    hr_node = body.name_to_node.get("Hand_R")
     active_root, active_tip, active_effector = (None, None, "Weapon_R")
     if not (body.has_weapon and body.wpn_axis_local is not None and wpn_node is not None):
         active_root, active_tip, active_effector = _select_active_limb_pair(body, world_series, clip_name)
@@ -322,6 +339,23 @@ def evaluate_clip_penetration_and_arc(body: BodyOccupancy, world_series: list[di
                 w_hd = body.intrude_vox(W, "Weapon_R", "Head")[0]
                 if w_hd > wpn_hd_max:
                     wpn_hd_max, wpn_hd_f = w_hd, f_idx
+        if body.bow_bone is not None:
+            b_sp = body.intrude_vox(W, body.bow_bone, "Spine")[0]
+            if b_sp > bow_sp_max:
+                bow_sp_max, bow_sp_f = b_sp, f_idx
+            if "Head" in body.grids:
+                b_hd = body.intrude_vox(W, body.bow_bone, "Head")[0]
+                if b_hd > bow_hd_max:
+                    bow_hd_max, bow_hd_f = b_hd, f_idx
+
+        # 実効半身ひねり角（Pelvis+Spine 合成でのワールド +Z 基準方位角）と両手引き絞り距離
+        if spine_node is not None:
+            sp_fwd = W[spine_node][:3, 2]
+            torso_yaws.append(float(math.degrees(math.atan2(float(sp_fwd[0]), float(sp_fwd[2])))))
+        if hl_node is not None and hr_node is not None:
+            diff = W[hl_node][:3, 3] - W[hr_node][:3, 3]
+            hand_dists_vox.append(float(np.linalg.norm(diff)) * body.vpm)
+            draw_dzs_vox.append(abs(float(diff[2])) * body.vpm)
 
         if body.has_weapon and body.wpn_axis_local is not None and wpn_node is not None:
             v = W[wpn_node][:3, :3] @ body.wpn_axis_local
@@ -347,6 +381,11 @@ def evaluate_clip_penetration_and_arc(body: BodyOccupancy, world_series: list[di
         med = float(np.median(omega_deg_s))
         peak_median_ratio = round(peak_omega_deg_s / max(med, 1.0), 2)
 
+    torso_yaw_max = max((abs(y) for y in torso_yaws), default=0.0)
+    draw_dist_max = max(hand_dists_vox, default=0.0)
+    draw_dz_max = max(draw_dzs_vox, default=0.0)
+    draw_span = (max(hand_dists_vox) - min(hand_dists_vox)) if len(hand_dists_vox) >= 2 else 0.0
+
     return {
         "arm_spine_max_vox": int(arm_sp_max),
         "arm_spine_worst_frame": int(arm_sp_f),
@@ -356,6 +395,10 @@ def evaluate_clip_penetration_and_arc(body: BodyOccupancy, world_series: list[di
         "wpn_spine_worst_frame": int(wpn_sp_f),
         "wpn_head_max_vox": int(wpn_hd_max),
         "wpn_head_worst_frame": int(wpn_hd_f),
+        "bow_spine_max_vox": int(bow_sp_max),
+        "bow_spine_worst_frame": int(bow_sp_f),
+        "bow_head_max_vox": int(bow_hd_max),
+        "bow_head_worst_frame": int(bow_hd_f),
         "action_kind": classify_action_kind(clip_name),
         "swing_kind": classify_swing_kind(clip_name),
         "active_effector": active_effector,
@@ -363,6 +406,10 @@ def evaluate_clip_penetration_and_arc(body: BodyOccupancy, world_series: list[di
         "swing_arc_cum_deg": round(cum_deg, 1),
         "swing_peak_deg_s": round(peak_omega_deg_s, 1),
         "swing_snap_ratio": peak_median_ratio,
+        "torso_yaw_max_deg": round(torso_yaw_max, 1),
+        "draw_dist_max_vox": round(draw_dist_max, 2),
+        "draw_dz_max_vox": round(draw_dz_max, 2),
+        "draw_span_vox": round(draw_span, 2),
         "sample_fps": float(fps),
     }
 
@@ -405,6 +452,40 @@ def penetration_and_arc_findings(clip_name: str, stats: dict[str, Any],
             f"{clip_name}: 武器→頭部貫通 {stats['wpn_head_max_vox']} vox > {wpn_hd_lim} vox (@f{stats['wpn_head_worst_frame']})",
             float(stats["wpn_head_max_vox"]), float(wpn_hd_lim),
         ))
+
+    bow_sp_lim = thresholds.get("bow_spine_max_vox")
+    if bow_sp_lim is not None and stats.get("bow_spine_max_vox", 0) > bow_sp_lim:
+        out.append(Finding(
+            "L3_BOW_TORSO_PENETRATION", L, "shadow",
+            f"{clip_name}: 弓→胴体貫通 {stats['bow_spine_max_vox']} vox > {bow_sp_lim} vox (@f{stats['bow_spine_worst_frame']})",
+            float(stats["bow_spine_max_vox"]), float(bow_sp_lim),
+        ))
+
+    bow_hd_lim = thresholds.get("bow_head_max_vox")
+    if bow_hd_lim is not None and stats.get("bow_head_max_vox", 0) > bow_hd_lim:
+        out.append(Finding(
+            "L3_BOW_HEAD_PENETRATION", L, "shadow",
+            f"{clip_name}: 弓→頭部貫通 {stats['bow_head_max_vox']} vox > {bow_hd_lim} vox (@f{stats['bow_head_worst_frame']})",
+            float(stats["bow_head_max_vox"]), float(bow_hd_lim),
+        ))
+
+    if stats.get("action_kind") == "shot":
+        yaw_lim = thresholds.get("shot_torso_yaw_min_deg")
+        if yaw_lim is not None and stats.get("torso_yaw_max_deg", 0.0) < yaw_lim:
+            out.append(Finding(
+                "L3_SHALLOW_ARCHER_STANCE", L, "shadow",
+                f"{clip_name}(shot): 半身ひねり角 {stats.get('torso_yaw_max_deg', 0.0):.1f}° < {yaw_lim:.1f}°（正面気味で引き絞りシルエットが浅い）",
+                float(stats.get("torso_yaw_max_deg", 0.0)), float(yaw_lim),
+            ))
+        draw_lim = thresholds.get("shot_draw_dz_min_vox") or thresholds.get("shot_draw_dist_min_vox")
+        if draw_lim is not None:
+            val = stats.get("draw_dz_max_vox", stats.get("draw_dist_max_vox", 0.0))
+            if val < draw_lim:
+                out.append(Finding(
+                    "L3_SHALLOW_BOW_DRAW", L, "shadow",
+                    f"{clip_name}(shot): 最大前後引き絞り幅 {val:.1f} vox < {draw_lim:.1f} vox（引き絞りが浅い）",
+                    float(val), float(draw_lim),
+                ))
 
     sk = stats.get("swing_kind", "none")
     if sk == "heavy":

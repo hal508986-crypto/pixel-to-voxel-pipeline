@@ -42,11 +42,19 @@ flowchart LR
 
 # 両手武装（両手槍・大剣など）
 .\.venv\Scripts\python.exe -m research.r06_qa --glb outputs/<job>/stage1/candidate.glb --profile humanoid_combat_2h --out outputs/<job>/stage2/r06_before.json
+# 弓使い・射撃系
+.\.venv\Scripts\python.exe -m research.r06_qa --glb outputs/<job>/stage1/candidate.glb --profile humanoid_combat_archer --out outputs/<job>/stage2/r06_before.json
 ```
 
 > **注意**: 通常実行の終了コードは常に 0（Shadow Mode）です。最終ゲートで hard failure を非 0 終了で機械停止させる場合は `--enforce` を付与し、あわせて Shadow 所見・未検証項目（`audit_unverified`）を個別確認してください。
 
-### 2-2. 共通コア適用（適用対象を限定）
+### 2-2. 共通コア適用 ＆ R11 QD モーション探索（適用対象を限定）
+
+- **R11 QD モーション探索（`qd-explore`）**: 貫通ゼロの安全姿勢を優先して「正面気味・浅い引き絞り・控えめな振りかぶり」へ収束した（`L3_SHALLOW_ARCHER_STANCE` / `L3_SHALLOW_BOW_DRAW` / `L3_LOW_SWING_PEAK_SPEED` 等）場合、`qd-explore`（R11 MAP-Elites）で半身ひねり角×引き絞り距離（`--mode archer_draw`）またはスイング弧角×解放速度（`--mode melee_windup`）の 2D 空間を探索し、貫通ゼロ制約を満たす `cleanest` / `balanced` / `dynamic` の 3 代表案と HTML 比較カタログを自動生成します。
+
+```powershell
+.\.venv\Scripts\python.exe -m research.combat_motion_core qd-explore outputs/<job>/stage1/candidate.glb --mode archer_draw --clip Archer_PowerShot --budget 80 --out-dir outputs/<job>/stage2/qd_archer --capture
+```
 
 - **両手持ち胸貫通回避（`brushup`）**: **`humanoid_combat_2h`（両手武装）で `L3_ARM_TORSO_PENETRATION` / `L3_WEAPON_TORSO_PENETRATION` が出た場合のみ**適用します（片手武装や非単位スケールトラックを含む素手クリップには適用しません）。肩・肘・手首に有意なオフセットが入るため、**必ず専用の変位契約 JSON（`--contract`）と側面 64px 目視確認を併用**してください。
 - **強攻撃振りかぶり強化（`windup`）**: 既定 `mode="prepare_only"` では準備区間のみを変更し、打点以降・回収・保護区間を厳密不変に保持します。打点時の前傾・押し込みまで変える場合のみ `--mode prepare_and_impact` を明示指定します。

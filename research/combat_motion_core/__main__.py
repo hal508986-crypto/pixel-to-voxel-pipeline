@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .audit_pack import build_audit_pack
 from .brushup import PRESETS, BrushupConfig, run_brushup
+from .qd_search import run_qd_motion_explore
 from .verify import compare_models, verify_model
 from .windup import HeavyWindupConfig, run_heavy_windup
 
@@ -75,6 +76,20 @@ def main(argv: list[str] | None = None) -> int:
     pa.add_argument("--capture", action="store_true", help="quarter_viewer.exe で実戦闘クリップのブラインド画像を保存")
     pa.add_argument("--label", default="匿名戦闘演技候補", help="evidence ブリーフ用の課題ラベル")
 
+    pq = sub.add_parser("qd-explore", help="R11 MAP-Elites で貫通ゼロ制約下のモーション多様性探索を実行")
+    pq.add_argument("inp", help="入力 GLB")
+    pq.add_argument("--out-dir", required=True, help="探索結果・HTML カタログ・代表 Elite GLB の出力先")
+    pq.add_argument("--mode", choices=("archer_draw", "melee_windup"), default="archer_draw")
+    pq.add_argument("--clip", required=True, help="探索対象クリップ名（例: Archer_PowerShot / Greatsword_Heavy）")
+    pq.add_argument("--budget", type=int, default=80, help="評価予算（既定 80）")
+    pq.add_argument("--seed", type=int, default=42)
+    pq.add_argument("--keys", type=_parse_floats, default=None, help="変調エンベロープ 4 値（省略時は自動検出）")
+    pq.add_argument("--max-arm-spine", type=int, default=220)
+    pq.add_argument("--max-wpn-spine", type=int, default=80)
+    pq.add_argument("--max-bow-spine", type=int, default=40)
+    pq.add_argument("--no-export", action="store_true", help="代表 Elite GLB を書き出さずカタログのみ出力")
+    pq.add_argument("--capture", action="store_true", help="quarter_viewer.exe で元モデル＋代表3案の横並び PNG を撮影")
+
     args = ap.parse_args(argv)
     if args.cmd == "brushup":
         base = PRESETS[args.preset]
@@ -128,6 +143,32 @@ def main(argv: list[str] | None = None) -> int:
             task_label=args.label,
         )
         print(json.dumps(rep, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "qd-explore":
+        rep = run_qd_motion_explore(
+            args.inp,
+            args.out_dir,
+            mode=args.mode,
+            clip_name=args.clip,
+            budget=args.budget,
+            seed=args.seed,
+            keys_24fps=args.keys,
+            max_arm_spine_vox=args.max_arm_spine,
+            max_wpn_spine_vox=args.max_wpn_spine,
+            max_bow_spine_vox=args.max_bow_spine,
+            export_elites=not args.no_export,
+            capture_lineup=args.capture,
+        )
+        print(json.dumps({
+            "mode": rep["mode"],
+            "clip": rep["clip"],
+            "keys_24fps": rep["keys_24fps"],
+            "metrics": rep["metrics"],
+            "exported_glbs": rep["exported_glbs"],
+            "lineup_png": rep["lineup_png"],
+            "representatives": {k: {"fitness": v["fitness"], "bd": v["bd"], "pen": v["pen"], "params": v["params"]} for k, v in rep["representatives"].items()},
+        }, indent=2, ensure_ascii=False))
         return 0
 
     clips = [c.strip() for c in args.clips.split(",") if c.strip()] or None

@@ -198,3 +198,33 @@ def test_verify_and_audit_pack_strict_three_layer_separation(ref_glb, tmp_path):
     assert "overall_pass" not in blind_txt
     assert "arm>Spine" not in blind_txt
     assert str(tmp_path) not in blind_txt
+
+
+def test_qd_motion_explore_populates_r11_archive_html_and_khronos_zero_zero(ref_glb, tmp_path):
+    if str(ROOT / "scripts") not in sys.path:
+        sys.path.insert(0, str(ROOT / "scripts"))
+    from research.combat_motion_core import run_qd_motion_explore
+    from run_phase6_mesh_opt import inspect_glb_deep
+
+    out_dir = tmp_path / "qd_test"
+    rep = run_qd_motion_explore(
+        ref_glb,
+        out_dir,
+        mode="archer_draw",
+        clip_name="Walk",
+        budget=18,
+        grid_dims=(4, 4),
+        seed=42,
+        keys_24fps=(2.0, 8.0, 12.0, 16.0),
+        export_elites=True,
+        capture_lineup=False,
+    )
+    assert rep["metrics"]["elites"] >= 1
+    assert (out_dir / "qd_summary.json").exists()
+    assert (out_dir / "qd_catalog.html").exists()
+    assert "balanced" in rep["exported_glbs"]
+    bal_glb = out_dir / "elites" / rep["exported_glbs"]["balanced"]
+    assert bal_glb.exists()
+    insp = inspect_glb_deep(bal_glb)
+    assert insp["khronos_errors"] == 0 and insp["khronos_warnings"] == 0
+    assert insp["cross_bone_merged_triangles"] == 0 and insp["non_rigid_vertices"] == 0

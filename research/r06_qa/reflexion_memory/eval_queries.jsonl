@@ -23,3 +23,6 @@
 {"id": "t05", "query": "静的な小物プロップで両手持ちの胸貫通チェックは必要か", "context": {"asset_type": "all", "context_flags": ["prop_static"]}, "expected_ids": [], "must_not_return": ["FAIL-ANIM-022", "FAIL-ANIM-023"], "author": "implementation agent (施策1 追加)"}
 
 {"id": "q18", "query": "IK 後処理を追加したら 192Hz のキー間中点で両手把持がズレたり床クリアランスが退行した", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-024"], "must_not_return": [], "author": "implementation agent (Astra レビュー反映)"}
+
+{"id": "q19", "query": "弓の矢を scale 0.001 で非表示にしたら raylib ビューワーで腰に飛んで崩れた", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-RUNTIME-025"], "must_not_return": [], "author": "implementation agent (施策4 追加)"}
+{"id": "q20", "query": "弓使いの射撃ポーズが正面気味で引き絞りが浅く地味に見える。torso_yaw や引き絞り幅を探索したい", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-026"], "must_not_return": [], "author": "implementation agent (施策4 追加)"}

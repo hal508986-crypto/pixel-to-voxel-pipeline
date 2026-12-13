@@ -77,6 +77,33 @@
       "promoted_codes": [],
       "mixel_mode": "leg"
     },
+    "humanoid_combat_archer": {
+      "description": "3 頭身弓使い（素体＋弓 Bow_L＋矢 Weapon_R＋矢筒 Quiver 等の最大 4 成分を許容し、弓貫通・半身ひねり・引き絞り幅を計測）",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 4,
+      "max_detached_triangle_ratio": 0.15,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 36000,
+      "airborne_clips": [
+        "Dash",
+        "Jump",
+        "Archer_Dash",
+        "Archer_JumpShot",
+        "Bow_Dash",
+        "Bow_JumpShot"
+      ],
+      "motion_bands": "humanoid_3h_v1",
+      "combat_thresholds": "humanoid_3h_archer_v1",
+      "existing_audit_hard": true,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
     "monster_grounded": {
       "description": "接地型モンスター。人型の運動強度帯・対称性は適用しない（種族契約は R05/モンスター研究が正）",
       "profile_version": "1",
@@ -199,6 +226,17 @@
       "swing_min_deg": 75.0,
       "heavy_swing_min_deg": 80.0,
       "heavy_peak_omega_min_deg_s": 600.0
+    },
+    "humanoid_3h_archer_v1": {
+      "calibration": "calibrated_shadow_archer: 第1回弓使いベンチマーク実測(Shot/PowerShot dz=19.6-22.4 vox)と半身弓引き要件に基づき、貫通ゼロ＋実効半身ひねり(>=45deg)・前後引き絞り幅(>=24vox)を Shadow 指標として設定",
+      "arm_spine_max_vox": 300,
+      "arm_head_max_vox": 0,
+      "wpn_spine_max_vox": 150,
+      "wpn_head_max_vox": 0,
+      "bow_spine_max_vox": 60,
+      "bow_head_max_vox": 0,
+      "shot_torso_yaw_min_deg": 45.0,
+      "shot_draw_dz_min_vox": 24.0
     }
   }
 }

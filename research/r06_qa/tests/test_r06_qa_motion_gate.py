@@ -204,6 +204,32 @@ def test_swing_kind_and_penetration_shadow_findings():
     assert all(f.tier == "shadow" for f in findings)
 
 
+def test_humanoid_combat_archer_profile_and_shot_findings():
+    from research.r06_qa import l3_penetration as l3p
+    p = load_profile("humanoid_combat_archer")
+    assert p["max_components"] == 4
+    assert p["promoted_codes"] == []
+    assert "Archer_JumpShot" in p["airborne_clips"]
+    assert l3p.classify_action_kind("Archer_Shot") == "shot"
+    assert l3p.classify_action_kind("Archer_PowerShot") == "shot"
+    assert m.classify_clip("Archer_Shot") == "attack"
+
+    th = p["combat_threshold_table"]
+    shallow = {
+        "arm_spine_max_vox": 50, "arm_spine_worst_frame": 5,
+        "arm_head_max_vox": 0, "arm_head_worst_frame": 0,
+        "wpn_spine_max_vox": 0, "wpn_spine_worst_frame": 0,
+        "wpn_head_max_vox": 0, "wpn_head_worst_frame": 0,
+        "bow_spine_max_vox": 0, "bow_spine_worst_frame": 0,
+        "bow_head_max_vox": 0, "bow_head_worst_frame": 0,
+        "action_kind": "shot", "swing_kind": "none",
+        "swing_arc_span_deg": 40.0, "swing_peak_deg_s": 500.0,
+        "torso_yaw_max_deg": 20.0, "draw_dist_max_vox": 22.0, "draw_dz_max_vox": 19.0,
+    }
+    codes = [f.code for f in l3p.penetration_and_arc_findings("Archer_Shot", shallow, th)]
+    assert codes == ["L3_SHALLOW_ARCHER_STANCE", "L3_SHALLOW_BOW_DRAW"]
+
+
 def test_ref_glb_populates_penetration_metrics_with_zero_shadow_findings(ref_glb):
     from research.r06_qa.gate import evaluate_asset
     r = evaluate_asset(ref_glb, "humanoid_3h", run_khronos=False)
