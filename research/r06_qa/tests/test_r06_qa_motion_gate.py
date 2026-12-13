@@ -112,3 +112,8 @@ def test_estimate_vpm_never_returns_wrong_density_on_ref(ref_glb):
     # 正式素体はメッシュローカル頂点が既定の整列判定に乗らず None（その場合はプロファイル既定値へフォールバック）。
     # 70 以外を誤って返さないことだけを固定する。
     assert glb_io.estimate_vox_per_meter(g, g.binary_blob()) in (None, 70.0)
+
+
+def test_humanoid_combat_1h_allows_sword_dash_airborne():
+    p = load_profile("humanoid_combat_1h")
+    assert {"Dash", "Jump", "Sword_Dash"}.issubset(set(p["airborne_clips"]))

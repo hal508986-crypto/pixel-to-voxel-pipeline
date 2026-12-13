@@ -39,7 +39,8 @@
       "max_triangles": 32000,
       "airborne_clips": [
         "Dash",
-        "Jump"
+        "Jump",
+        "Sword_Dash"
       ],
       "motion_bands": "humanoid_3h_v1",
       "existing_audit_hard": true,
