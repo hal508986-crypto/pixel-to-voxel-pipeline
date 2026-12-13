@@ -1,0 +1,35 @@
+# AGENTS.local.md — ローカル環境固有ガイドライン（非公開・`.gitignore` 対象）
+
+> **使い方**: このファイルを `AGENTS.local.md` としてリポジトリルートへコピーし、自分の環境固有の保存先・URL・ホスト名を記入してください。
+> `AGENTS.local.md` は `.gitignore` 対象です。**このファイルに書いた Google Drive URL・フォルダ ID・ローカル絶対パス・Tailscale ホスト名・認証情報は、公開リポジトリのファイルへ転記しないでください。**
+
+---
+
+## 1. Google Drive 正本アセット置き場（`VoxelAssets`）
+
+公開リポジトリには論理パス名と SHA-256（例: `docs/research/voxel-combat/catalog.json`）のみを置き、実リンク・フォルダ ID・ローカル同期先はここに記録します。
+
+| 区分・用途 | 論理パス / 名称 | ローカル同期パスまたは Drive URL / ID | 運用ステータス |
+| :--- | :--- | :--- | :--- |
+| 受け入れ済み 素体・正本アセット親フォルダ | `VoxelAssets/` | `<同期先>/VoxelAssets/` | **受け入れ済み正本置き場**（素体・採用キャラ GLB 等） |
+| 3 頭身 正式素体・採用職種 GLB | `VoxelAssets/Base3H_Combat/01_Approved` | `<URL or ローカル同期パス>` | 受け入れ済み（`verify.py --approved` で SHA-256 照合） |
+| 3 頭身 戦闘アニメ 研究原本 ZIP | `VoxelAssets/Base3H_Combat/02_Research` | `<URL or ローカル同期パス>` | 研究原本（別作業フォルダへ展開） |
+| モジュラー素材パック 原本 ZIP | `<例: VoxelAssets/Masspack>` | `<URL or ローカル同期パス>` | 受入は `tools/character_creator/cli.py` 経由 |
+| タイル・地形・環境 FX 周り | ローカル `outputs/` または別研究フォルダ | `<必要に応じて記入>` | **研究段階**（`VoxelAssets/` の採用済み正本へ混ぜない） |
+
+- 更新時は既存の採用版を上書きせず、版付きで追加して生成元と SHA-256 を記録する。
+- 仕様変更は必ず Git のコード・定義 JSON・`.spec.json` から行い、Drive 上の GLB 単体編集で仕様を変えない。
+
+---
+
+## 2. ローカル環境・外部ツール補足（`.env` と併用）
+
+- ローカル統合カタログ: `assets/character_creator/catalog/`
+- Web キャラクタークリエイター（Tailscale Serve）: `https://<your-magicdns>:8191`
+- 環境 FX ギャラリー（Tailscale Serve）: `http://<your-magicdns>:8189/envfx-gallery/`
+
+---
+
+## 3. このマシン固有の運用メモ（任意）
+
+- `<必要に応じて GPU 割当、作業用一時ディレクトリ、注意事項などを追記>`

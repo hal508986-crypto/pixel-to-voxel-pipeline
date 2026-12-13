@@ -97,7 +97,7 @@
 
 **`configs/common_skeleton_humanoid.json` との関係**: 標準 20 ボーン（`Ponytail` / `Cape` で最大 22）で、`Spine` → `Chest` → `Neck` → `Head` の胴構成と `Weapon_Attach` / `Offhand_Attach` ボーンを持つ。`voxel_base3h_ref` / `humanoid_base3h` の 16 ボーン（`Chest` / `Neck` なし、武器・盾は `Weapon_R` / `Offhand_L` ソケット）とは別系統で、互換を保証しない。`rig_builder.export_rigged_humanoid()`（量産キャラ用）に新素体をそのまま渡せるとは限らない。
 
-**新素体の上にキャラクターを作る入口**: 土台は `configs/voxel_base3h_ref_{skeleton,animations}.json` とビルダーの `BONES` / `OPTIONAL_SOCKETS` / `build_body_voxels()` / `build_arm_local_voxels()` / `export_glb()`。髪 → `Ponytail`、マント → `Cape`、右手武器 → `Weapon_R`、左手の盾・弓 → `Offhand_L` に載せる。**武器・盾は素体から分離**して別に作る（AGENTS.md Step 1 の上位ルール）。素体へ衣装を重ねる共通 API は未整備（`voxel-base3h-ref.md` §7）。
+**新素体の上にキャラクターを作る入口**: 土台は `configs/voxel_base3h_ref_{skeleton,animations}.json` とビルダーの `BONES` / `OPTIONAL_SOCKETS` / `build_body_voxels()` / `build_arm_local_voxels()` / `export_glb()`。髪 → `Ponytail`、マント → `Cape`、右手武器 → `Weapon_R`、左手の盾・弓 → `Offhand_L` に載せる。**武器・盾は素体から分離**して別に作る（[AGENTS.md](../AGENTS.md) §4・[four-view-voxel-workflow.md](four-view-voxel-workflow.md) Step 1 の上位原則）。素体へ衣装を重ねる共通 API は未整備（`voxel-base3h-ref.md` §7）。
 
 ### 8.1〜 レガシー素体 `humanoid_base3h` の標準仕様
 プレイアブル／主要人物を複数ジョブへ横展開する際は、以下の標準素体・造形則・モーション規約に従う（基準実装: `scripts/humanoid_base3h.py` / `scripts/humanoid_rig3h.py` / `scripts/procedural_swordswoman.py`）。

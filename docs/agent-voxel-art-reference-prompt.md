@@ -1,7 +1,7 @@
 # 参考ボクセルアート生成の委譲プロンプト（GPT 等の画像生成サブエージェント向け）
 
 ジオラマ・拠点・地形の「形状資料」を等角ボクセルアート1枚で出させ、Claude が手打ちの 4 面図へ起こす前段に使う。
-実績: 港町（`outputs/harbor_town/reference/`、手順は `AGENTS.md` §2「港町」）。
+実績: 港町（`outputs/harbor_town/reference/`、手順は [srpg-terrain-pipeline.md](srpg-terrain-pipeline.md)「港町」）。
 
 ## 使い方
 `delegate_task`（`providerInstanceId: codex`、`role: design`）の `task` に、下の「共通ブロック」＋題材ごとの「題材ブロック」を貼る。

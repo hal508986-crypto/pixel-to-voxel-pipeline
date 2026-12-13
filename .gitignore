@@ -4,8 +4,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Local environment overrides
+# Local environment overrides & private agent guidelines
 .env
+AGENTS.local.md
 
 # Downloaded external binaries, SDKs, npm packages, and model caches (installed via setup.ps1)
 external/

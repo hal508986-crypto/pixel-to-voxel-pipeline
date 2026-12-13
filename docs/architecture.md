@@ -72,6 +72,8 @@ Froxel `v0.4.0` のソースコード（`src/tools/silhouette.rs` および `src
 
 ## 3. ディレクトリ構成と実験追跡ルール
 
+> **注記**: 下図は Phase 0 時点の初期構成です。現行の全体マップ（`research/`・`docs/research/`・`tools/` や `.gitignore` 例外を含む配置ルール）は [AGENTS.md](../AGENTS.md) §2 および [README.md](../README.md) を参照してください。
+
 ```
 <REPO_ROOT>\
 ├── docs/               # Phase 0 設計・調査・ライセンス・Phase 1 実験レポート
