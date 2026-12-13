@@ -83,3 +83,17 @@ def export_archive(archive_json: Path, gen: GeneratorAdapter, out_dir: Path, lim
                 "assets": rows}
     (out_dir / "export_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     return manifest
+
+
+def export_selection(selection_json: Path, gen: GeneratorAdapter, out_dir: Path) -> Dict[str, Any]:
+    """カタログで人が選んだ候補（レシピ）を再生成して既存経路で出力する。遺伝子型を手で編集したレシピも可。"""
+    sel = json.loads(selection_json.read_text(encoding="utf-8"))
+    rows = []
+    for e in sel["selected"]:
+        asset = regenerate(gen, e["recipe"])
+        rows.append({**export_asset(asset, out_dir, e["asset_id"]), "recipe": e["recipe"]})
+    manifest = {"category": sel["category"], "exported": len(rows),
+                "all_gates_passed": all(r["gate_passed"] for r in rows), "assets": rows}
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    (Path(out_dir) / "export_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    return manifest

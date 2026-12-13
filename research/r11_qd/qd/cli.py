@@ -26,14 +26,31 @@ def main(argv=None) -> int:
     c.add_argument("--out", required=True)
     x = sub.add_parser("export", help="Archive の Elite をレシピから再生成し、既存経路で GLB 出力＋Khronos 検証")
     x.add_argument("--category", required=True, choices=sorted(CATEGORIES))
-    x.add_argument("--archive", required=True)
+    x.add_argument("--archive", default=None)
     x.add_argument("--out", required=True)
     x.add_argument("--limit", type=int, default=None)
     m = sub.add_parser("mount", help="片手剣 Elite を正式素体 Weapon_R へ装着して既存監査（全長の最短・最長を必ず含める）")
     m.add_argument("--archive", required=True)
     m.add_argument("--out", required=True)
     m.add_argument("--limit", type=int, default=8)
+    k = sub.add_parser("catalog", help="比較ビューワー/カタログ HTML を生成（compare の出力ディレクトリから）")
+    k.add_argument("--category", required=True, choices=sorted(CATEGORIES))
+    k.add_argument("--run-dir", required=True)
+    k.add_argument("--out", required=True)
+    k.add_argument("--seed", type=int, default=42)
+    x.add_argument("--selection", default=None, help="catalog で保存した selection.json を再出力する（--archive 不要）")
     a = ap.parse_args(argv)
+    if a.cmd == "catalog":
+        from .catalog import build_catalog
+        gen, _, _ = build(a.category)
+        print(build_catalog(a.category, Path(a.run_dir), gen(), Path(a.out), a.seed))
+        return 0
+    if a.cmd == "export" and a.selection:
+        from .export import export_selection
+        gen, _, _ = build(a.category)
+        m = export_selection(Path(a.selection), gen(), Path(a.out))
+        print(f"exported={m['exported']} all_gates_passed={m['all_gates_passed']}")
+        return 0 if m["all_gates_passed"] else 2
     if a.cmd == "mount":
         from .export import regenerate
         from .mount import mount_and_audit
@@ -51,6 +68,8 @@ def main(argv=None) -> int:
                   "FAIL " + ",".join(k for k, v in r["audit_gates"].items() if not v))
         return 0
     if a.cmd == "export":
+        if not a.archive:
+            ap.error("--archive か --selection が必要です")
         from .export import export_archive
         gen, _, _ = build(a.category)
         m = export_archive(Path(a.archive), gen(), Path(a.out), a.limit)

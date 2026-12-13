@@ -1,6 +1,6 @@
 # R11 — Quality-Diversity / MAP-Elites アセット探索・量産導入ロードマップ
 
-- 状態: 研究成果の引継ぎ・実装計画（未実装）
+- 状態: S00〜S05 実装済み（実装記録: [S00 監査](s00-audit.md) / [S02 比較](s02-comparison.md) / [S03 接続](s03-adapters.md) / [S04 素体・モンスター](s04-official-body-and-monsters.md) / [S05 カタログ・境界](s05-catalog-and-boundaries.md)）。未達事項は S05 末尾に記録
 - 研究日: 2026-12-12
 - 研究基準コミット: `6aecfcbd43cee0aaa90e8e72d576753023acba22`
 - 実装ブランチ: `research/r11-quality-diversity`
