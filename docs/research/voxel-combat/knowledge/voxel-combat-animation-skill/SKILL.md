@@ -10,8 +10,8 @@ description: 3頭身の剛体ボクセルキャラクターのゲーム演技を
 1. [制作手順](references/production_workflow.md)で入力と比較条件をそろえる。まず「どの画面で、何を見分けてほしいか」を一文で決める。
 2. [原画](references/pose_design.md)を作り、構え・準備・打点・直後を同一倍率で並べる。主要な読み違いを直すまで密キーを増やさない。[職種別の選択](references/combat_style_profiles.md)で保持型・通過型・複合型を選ぶ。
 3. [時間設計](references/timing_design.md)を決める。速度を変える前に[補間の選択](references/easing_functions.md)で始端・終端を確認する。届かない場合だけ[知覚的リーチ](references/perceptual_reach.md)、剛体小道具がある場合は[接続と計測](references/weapon_control.md)へ進む。
-4. 依頼された形式にベイクし、出力を別に読み直す。[視覚評価](references/visual_evaluation.md)を等速から始め、[技術監査](references/technical_audit.md)と別々に記録する。主視点に加えて反対側、前後1f、終端とループ境界を見る。
-5. [症状別の診断](references/troubleshooting.md)で原因を一つずつ切り分け、[判断表](templates/decision.csv)に反証条件と退行を残す。クリップ・区間ごとに選び直し、合成後をもう一度監査する。[旧研究の事例](references/case_studies.md)は参照許可があるときだけ使う。
+4. 依頼された形式にベイクし、出力を別に読み直す。[視覚評価](references/visual_evaluation.md)を等速から始め、[技術監査](references/technical_audit.md)と別々に記録する。主視点に加えて反対側、前後1f、終端とループ境界を見る。リポジトリ統合環境では R06 L3（腕/武器→胴体・頭部の厳密ボクセル貫通量およびスイング弧角）も併用する。
+5. [症状別の診断](references/troubleshooting.md)で原因を一つずつ切り分け、[判断表](templates/decision.csv)に反証条件と退行を残す。リポジトリ統合環境では両手持ちの胸貫通回避や準備区間限定の振りかぶり強化に隔離研究モジュール `research/combat_motion_core/` を併用できる（Skill 単体 ZIP には含まれない）。クリップ・区間ごとに選び直し、合成後をもう一度監査する。[旧研究の事例](references/case_studies.md)は参照許可があるときだけ使う。
 6. 出力・再生成手順・比較画像・失敗記録と[未確認範囲](references/limitations.md)を渡す。人間の選好、独立AIの観察、数値を混同しない。
 
 ## 手元で試す

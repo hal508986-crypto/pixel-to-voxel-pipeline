@@ -16,3 +16,10 @@
 {"id": "t02", "query": "静的な小物の glTF を検証したら bytestride のエラーが出た", "context": {"asset_type": "all", "context_flags": ["building_static"]}, "expected_ids": [], "must_not_return": ["FAIL-GLTF-010"], "author": "implementation agent (record 既知のうえで作成)"}
 {"id": "t03", "query": "スライムの膝や肘の回転符号を確認したい", "context": {"asset_type": "all", "context_flags": ["monster_slime"]}, "expected_ids": [], "must_not_return": ["FAIL-IG-005"], "author": "implementation agent (record 既知のうえで作成)"}
 {"id": "t04", "query": "単発攻撃だけのクリップに固定テンプレートの phase を使いたい", "context": {"asset_type": "character_combat", "context_flags": ["single_strike"]}, "expected_ids": [], "must_not_return": ["FAIL-ANIM-016"], "author": "implementation agent (record 既知のうえで作成)"}
+
+{"id": "q15", "query": "両手持ちの大剣モーションで腕が胸にめり込む。arm_torso_penetration が大きい", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-022"], "must_not_return": [], "author": "implementation agent (施策1 追加)"}
+{"id": "q16", "query": "腕を単一ベクトル align で回転させたら肘が180度反転してねじれた", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-021"], "must_not_return": [], "author": "implementation agent (施策1 追加)"}
+{"id": "q17", "query": "強攻撃の振りかぶりが浅くて迫力が出ない。既存ゲートは全部通っている", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-023"], "must_not_return": [], "author": "implementation agent (施策1 追加)"}
+{"id": "t05", "query": "静的な小物プロップで両手持ちの胸貫通チェックは必要か", "context": {"asset_type": "all", "context_flags": ["prop_static"]}, "expected_ids": [], "must_not_return": ["FAIL-ANIM-022", "FAIL-ANIM-023"], "author": "implementation agent (施策1 追加)"}
+
+{"id": "q18", "query": "IK 後処理を追加したら 192Hz のキー間中点で両手把持がズレたり床クリアランスが退行した", "context": {"asset_type": "character_combat", "context_flags": []}, "expected_ids": ["FAIL-ANIM-024"], "must_not_return": [], "author": "implementation agent (Astra レビュー反映)"}

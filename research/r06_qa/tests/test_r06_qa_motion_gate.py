@@ -117,3 +117,98 @@ def test_estimate_vpm_never_returns_wrong_density_on_ref(ref_glb):
 def test_humanoid_combat_1h_allows_sword_dash_airborne():
     p = load_profile("humanoid_combat_1h")
     assert {"Dash", "Jump", "Sword_Dash"}.issubset(set(p["airborne_clips"]))
+
+
+def test_humanoid_combat_2h_profile_and_thresholds():
+    p = load_profile("humanoid_combat_2h")
+    assert p["max_components"] == 2
+    assert p["promoted_codes"] == []
+    assert p["combat_threshold_table"]["arm_spine_max_vox"] == 300
+    assert p["combat_threshold_table"]["wpn_spine_max_vox"] == 150
+    assert p["combat_threshold_table"]["heavy_peak_omega_min_deg_s"] == 600.0
+    assert {"Dash", "Jump", "Spear_Dash", "Greatsword_Dash"}.issubset(set(p["airborne_clips"]))
+
+
+def test_exact_voxel_occupancy_closed_cubes_and_orientations():
+    import numpy as np
+    from research.r06_qa import l3_penetration as l3p
+
+    def _cube(n_vox: int, flip_diag: bool = False, rot90: bool = False, reverse_order: bool = False):
+        s = n_vox / 70.0
+        V = np.array([
+            [0, 0, 0], [s, 0, 0], [s, s, 0], [0, s, 0],
+            [0, 0, s], [s, 0, s], [s, s, s], [0, s, s],
+        ], dtype=np.float64)
+        if rot90:
+            R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], dtype=np.float64)
+            V = V @ R.T
+        quads = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
+        tris = []
+        for a, b, c, d in quads:
+            tris.extend([(a, b, d), (b, c, d)] if flip_diag else [(a, b, c), (a, c, d)])
+        if reverse_order:
+            tris = list(reversed(tris))
+        return V, np.zeros(len(V), dtype=np.int64), np.array(tris, dtype=np.int64)
+
+    for n in (1, 2, 4, 10):
+        for flip in (False, True):
+            V, J, I = _cube(n, flip_diag=flip)
+            pts = l3p.voxel_occupancy_for_joint(V, J, I, 0, 70.0)
+            assert len(pts) == n ** 3, f"n={n} flip={flip}"
+    V, J, I = _cube(4, flip_diag=True, rot90=True, reverse_order=True)
+    assert len(l3p.voxel_occupancy_for_joint(V, J, I, 0, 70.0)) == 64
+
+
+def test_swing_kind_and_penetration_shadow_findings():
+    from research.r06_qa import l3_penetration as l3p
+    assert m.classify_clip("Swordsman_DashSlash") == "attack"
+    assert m.classify_clip("Greatsword_DashSlash") == "attack"
+    assert m.classify_clip("Martial_Uppercut") == "attack"
+    assert l3p.classify_swing_kind("Sword_Slash_01") == "swing"
+    assert l3p.classify_swing_kind("Swordsman_DashSlash") == "swing"
+    assert l3p.classify_swing_kind("Sword_Combo") == "swing"
+    assert l3p.classify_swing_kind("Greatsword_Heavy") == "heavy"
+    assert l3p.classify_swing_kind("Spear_Thrust") == "none"
+    assert l3p.classify_swing_kind("Spear_Lunge") == "none"
+    assert l3p.classify_swing_kind("Greatsword_Guard") == "none"
+
+    th = load_profile("humanoid_combat_2h")["combat_threshold_table"]
+    clean = {
+        "arm_spine_max_vox": 286, "arm_spine_worst_frame": 5,
+        "arm_head_max_vox": 0, "arm_head_worst_frame": 0,
+        "wpn_spine_max_vox": 147, "wpn_spine_worst_frame": 3,
+        "wpn_head_max_vox": 0, "wpn_head_worst_frame": 0,
+        "swing_kind": "heavy", "swing_arc_span_deg": 156.0, "swing_arc_cum_deg": 390.0,
+        "swing_peak_deg_s": 780.0,
+    }
+    assert l3p.penetration_and_arc_findings("Greatsword_Heavy", clean, th) == []
+
+    bad = {
+        "arm_spine_max_vox": 1281, "arm_spine_worst_frame": 12,
+        "arm_head_max_vox": 5, "arm_head_worst_frame": 8,
+        "wpn_spine_max_vox": 331, "wpn_spine_worst_frame": 10,
+        "wpn_head_max_vox": 22, "wpn_head_worst_frame": 11,
+        "swing_kind": "heavy", "swing_arc_span_deg": 65.0, "swing_arc_cum_deg": 140.0,
+        "swing_peak_deg_s": 547.1,
+    }
+    findings = l3p.penetration_and_arc_findings("Greatsword_Heavy", bad, th)
+    codes = [f.code for f in findings]
+    assert codes == [
+        "L3_ARM_TORSO_PENETRATION",
+        "L3_ARM_HEAD_PENETRATION",
+        "L3_WEAPON_TORSO_PENETRATION",
+        "L3_WEAPON_HEAD_PENETRATION",
+        "L3_SHALLOW_SWING_ARC",
+        "L3_LOW_SWING_PEAK_SPEED",
+    ]
+    assert all(f.tier == "shadow" for f in findings)
+
+
+def test_ref_glb_populates_penetration_metrics_with_zero_shadow_findings(ref_glb):
+    from research.r06_qa.gate import evaluate_asset
+    r = evaluate_asset(ref_glb, "humanoid_3h", run_khronos=False)
+    assert r["shadow_findings"] == []
+    walk = r["layers"]["L3"]["metrics"]["clips"]["Walk"]
+    assert "arm_spine_max_vox" in walk and walk["arm_spine_max_vox"] <= 10
+    assert walk["arm_head_max_vox"] == 0
+    assert "swing_arc_span_deg" in walk

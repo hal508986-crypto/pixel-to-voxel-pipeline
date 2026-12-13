@@ -23,7 +23,7 @@
 | `configs/` | 追跡 | 正式骨格・基本動作定義（`voxel_base3h_ref_*.json` 等）・各種スキーマ JSON |
 | `viewer/` | 追跡 | 本家 C++17 + raylib 5.5 実機ビューワー（`viewer/build/` は除外） |
 | `tools/` | 追跡 | ローカル運用ツール・Web UI・受入 CLI（`tools/character_creator/`, `tools/anim_editor.html`） |
-| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`, `r06_qa/`, `r11_qd/`） |
+| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`, `r06_qa/`, `r11_qd/`, `combat_motion_core/`） |
 | `docs/`・`docs/research/` | 追跡 | 設計規約・手順書・研究レポート・採用記録・正本監査・Skill（`docs/research/` は **`kebab-case`**） |
 | `tests/` | 追跡 | 自動回帰テスト（`pytest`） |
 | `workflows/` | 追跡 | （任意）ローカル ComfyUI 連携ワークフロー JSON |
@@ -39,7 +39,7 @@
 | やりたいこと・担当領域 | 最初に読むドキュメント |
 | :--- | :--- |
 | **高精細 3 頭身キャラ制作**（正式素体 `voxel_base3h_ref`・コード駆動・VFX・外部 AI 移譲） | [docs/voxel-base3h-ref.md](docs/voxel-base3h-ref.md) · [docs/procedural-glb-and-vfx-playbook.md](docs/procedural-glb-and-vfx-playbook.md) · [docs/agent-gemini-voxel-task-brief.md](docs/agent-gemini-voxel-task-brief.md) |
-| **3 頭身 戦闘アニメ制作・研究・Drive 配布物**（武闘家v3 / 両手槍兵v2 / 片手剣士v2・Skill・正本監査・旧基準v1） | [docs/research/voxel-combat/README.md](docs/research/voxel-combat/README.md) · [AUDIT.md](docs/research/voxel-combat/AUDIT.md) · [基本動作A/B改善](docs/research/base3h-animation-refinement/README.md) · [片手剣士v1(比較基準)](docs/research/base3h-swordsman-1h/README.md) |
+| **3 頭身 戦闘アニメ制作・研究・Drive 配布物**（武闘家v3 / 両手槍兵v2 / 片手剣士v2・Skill・共通コア・2段監査・旧基準v1） | [docs/research/voxel-combat/README.md](docs/research/voxel-combat/README.md) · [cross-model-pipeline.md](docs/research/voxel-combat/cross-model-pipeline.md) · [combat_motion_core](research/combat_motion_core/README.md) · [AUDIT.md](docs/research/voxel-combat/AUDIT.md) · [基本動作A/B改善](docs/research/base3h-animation-refinement/README.md) · [片手剣士v1(比較基準)](docs/research/base3h-swordsman-1h/README.md) |
 | **モジュラー素材パック受入・Web キャラクリ運用** | [docs/research/masspack-m1/handoff_m1_1.md](docs/research/masspack-m1/handoff_m1_1.md) · [asset_pack_spec.md](docs/research/masspack-m1/asset_pack_spec.md) · [intake_pipeline.md](docs/research/masspack-m1/intake_pipeline.md) · [web_viewer_operations.md](docs/research/masspack-m1/web_viewer_operations.md) |
 | **モジュラー NPC 群衆研究**（C++/Python 独立ビルド・GPU ベンチ） | [research/p3_crowd/README.md](research/p3_crowd/README.md) · [docs/research/p3-crowd/agent_handoff.md](docs/research/p3-crowd/agent_handoff.md) |
 | **品質ゲート（Shadow Mode）・Reflexion メモリ（R06）** | [docs/research/r06-quality-gate-reflexion/README.md](docs/research/r06-quality-gate-reflexion/README.md) · [S02-library.md](docs/research/r06-quality-gate-reflexion/S02-library.md) · [S03-S05-report.md](docs/research/r06-quality-gate-reflexion/S03-S05-report.md) |

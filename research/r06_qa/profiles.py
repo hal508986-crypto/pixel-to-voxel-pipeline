@@ -18,4 +18,6 @@ def load_profile(name: str, path: Path | None = None) -> dict:
     prof["name"] = name
     band_name = prof.get("motion_bands")
     prof["motion_band_table"] = doc.get("motion_bands", {}).get(band_name) if band_name else None
+    combat_name = prof.get("combat_thresholds")
+    prof["combat_threshold_table"] = doc.get("combat_thresholds", {}).get(combat_name) if combat_name else None
     return prof

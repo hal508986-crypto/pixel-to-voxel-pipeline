@@ -20,6 +20,7 @@
         "Jump"
       ],
       "motion_bands": "humanoid_3h_v1",
+      "combat_thresholds": "humanoid_3h_combat_v1",
       "existing_audit_hard": true,
       "promoted_codes": [],
       "mixel_mode": "leg"
@@ -43,6 +44,35 @@
         "Sword_Dash"
       ],
       "motion_bands": "humanoid_3h_v1",
+      "combat_thresholds": "humanoid_3h_combat_v1",
+      "existing_audit_hard": true,
+      "promoted_codes": [],
+      "mixel_mode": "leg"
+    },
+    "humanoid_combat_2h": {
+      "description": "両手武器キャラ（両手槍・大剣等）。Weapon_R 武器シェルを含むため成分 2 まで許容し、両手持ち貫通・スイング弧を計測",
+      "profile_version": "1",
+      "vox_per_meter": 70.0,
+      "required_layers": [
+        "L0"
+      ],
+      "check_grounding": true,
+      "allow_floating": false,
+      "max_components": 2,
+      "max_detached_triangle_ratio": 0.05,
+      "max_mixel_ratio": 0.05,
+      "max_triangles": 34000,
+      "airborne_clips": [
+        "Dash",
+        "Jump",
+        "Spear_Dash",
+        "Spear_JumpStart",
+        "Spear_JumpAttack",
+        "Greatsword_Dash",
+        "Greatsword_JumpSlash"
+      ],
+      "motion_bands": "humanoid_3h_v1",
+      "combat_thresholds": "humanoid_3h_combat_v1",
       "existing_audit_hard": true,
       "promoted_codes": [],
       "mixel_mode": "leg"
@@ -157,6 +187,18 @@
         "mi_omega_min": 0.1,
         "mi_disp_min": 0.05
       }
+    }
+  },
+  "combat_thresholds": {
+    "humanoid_3h_combat_v1": {
+      "calibration": "calibrated_shadow_exact_occ: 半開エッジ厳密占有復元（1^3..10^3立方体・Spine=11760/Head=30064完全一致）で再校正。採用3素体(剣士v2 max 2/武闘家v3 max 41/槍師v2 max 286, wpn 0)と改善版(max 16/147)で誤検出0、問題例(976-2359 vox, wpn 179-374 vox, Heavy peak 547.1 deg/s)を捕捉",
+      "arm_spine_max_vox": 300,
+      "arm_head_max_vox": 0,
+      "wpn_spine_max_vox": 150,
+      "wpn_head_max_vox": 0,
+      "swing_min_deg": 75.0,
+      "heavy_swing_min_deg": 80.0,
+      "heavy_peak_omega_min_deg_s": 600.0
     }
   }
 }

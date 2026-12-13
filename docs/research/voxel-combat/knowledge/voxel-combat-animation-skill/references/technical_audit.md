@@ -28,4 +28,11 @@ templates/contract.json をクリップごとに複製し、offset_windows に {
 - 契約に時間窓、部位、上限、復元フレームを明記。スケールを含むなら AᵀA の対角外でシアーを検査し、対角長と子の位置から伝播も確認。固定版と誇張版は許容条件を分ける。
 - 支持は時間窓ごとに足裏の最低Yと、移動を一度だけ加算した足のXZ変位を測る。足ボーン位置が一定でも接触する角が変わる。遊脚・部分クリップ・空中の例外を明示。床への押し戻しで腰が跳ねたら元の脚姿勢を見直す。
 - 元のキー列と異なる中間時刻で姿勢と接続を評価。Khronosの出力を保存。C++や実ゲームで再生し、標準プレーヤーとの時刻対応を確認。未実施を合格扱いしない。
+- **R06 貫通体積・スイング弧ゲート（リポジトリ統合環境で利用可能）**: 従来の床・頭部・グリップ誤差チェックを通過しても、3頭身素体では「腕の胸めり込み（depth >= 2）」「武器の胴体貫通」「強攻撃の浅い振りかぶり」が見逃される事例がある。リポジトリ統合環境では以下を実行し、hard 所見・Shadow 所見・未検証項目（`audit_unverified`）と各クリップの実測値（`arm_spine_max_vox`, `wpn_spine_max_vox`, `swing_arc_span_deg`）を必ず記録する（hard failure で非 0 終了させる場合は `--enforce` を追加）。Skill 単体配布環境には `research/` が含まれないため、単体環境では本 Skill の `check_motion` / `contract.py` と視覚比較を正本とする。
+
+```
+python -m research.r06_qa --glb candidate.glb --profile humanoid_combat_1h   # 片手武装
+python -m research.r06_qa --glb candidate.glb --profile humanoid_combat_2h   # 両手武装
+```
+
 - 再生成は独立した場所で実行。ハッシュに加えて、親子、頂点配列、再生時間、イベント、ワールド行列、同一画素条件を比較する。

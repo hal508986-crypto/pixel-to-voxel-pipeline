@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import l3_penetration as l3p
 from .schema import Finding, LayerResult
 
 L = "L3"
@@ -20,9 +21,11 @@ _SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
 
 def classify_clip(name: str) -> str:
+    """運動強度帯（MI）向けの主分類。DashSlash / JumpSlash 等の攻撃複合語は attack を優先する。"""
     n = name.lower()
-    for key, words in (("idle", ("idle",)), ("dash", ("dash", "run", "sprint")), ("walk", ("walk",)), ("jump", ("jump",)),
-                       ("guard", ("guard", "block")), ("attack", ("slash", "attack", "thrust", "combo", "swing", "strike", "punch"))):
+    if any(w in n for w in ("slash", "attack", "thrust", "combo", "swing", "strike", "punch", "palm", "uppercut", "sweep", "heavy", "kick", "lunge", "cleave")):
+        return "attack"
+    for key, words in (("idle", ("idle",)), ("guard", ("guard", "block")), ("dash", ("dash", "run", "sprint")), ("walk", ("walk",)), ("jump", ("jump",))):
         if any(w in n for w in words):
             return key
     return "other"
@@ -32,19 +35,22 @@ def _q_angle(a: np.ndarray, b: np.ndarray) -> float:
     return 2.0 * math.acos(float(np.clip(abs(np.dot(a, b)), 0.0, 1.0)))
 
 
-def motion_intensity(rig, clip, fps: float = 24.0) -> dict:
-    """MI_omega: 全関節の回転角速度 RMS [rad/s]。MI_disp: 末端のルート相対移動量 [身長/s]。"""
+def _sample_clip_poses(rig, clip, fps: float = 24.0) -> tuple[float, int, list[dict], list[dict]]:
     sys.path.insert(0, str(_SCRIPTS)) if str(_SCRIPTS) not in sys.path else None
     import gltf_rig_eval as gre
     dur = max(float(clip.duration), 1.0 / fps)
     n = max(2, int(round(dur * fps)) + 1)
     times = np.linspace(0.0, dur, n)
-    dt = dur / (n - 1)
     Qs, Ws = [], []
     for t in times:
         _, Q, _, _ = gre.local_pose(rig, clip, float(t))
         Qs.append(Q)
         Ws.append(gre.pose_world(rig, clip, float(t)))
+    return dur, n, Qs, Ws
+
+
+def _motion_intensity_from_samples(rig, dur: float, n: int, Qs: list[dict], Ws: list[dict]) -> dict:
+    dt = dur / (n - 1)
     joints = list(rig.joints)
     sq = [(_q_angle(Qs[f][j], Qs[f + 1][j]) / dt) ** 2 for j in joints for f in range(n - 1)]
     mi_omega = math.sqrt(float(np.mean(sq))) if sq else 0.0
@@ -57,6 +63,12 @@ def motion_intensity(rig, clip, fps: float = 24.0) -> dict:
         disp += float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
     mi_disp = disp / max(len(ee) * H * dur, 1e-6)
     return {"mi_omega_rad_s": round(mi_omega, 4), "mi_disp_h_s": round(mi_disp, 4), "frames": n, "duration_s": round(dur, 3)}
+
+
+def motion_intensity(rig, clip, fps: float = 24.0) -> dict:
+    """MI_omega: 全関節の回転角速度 RMS [rad/s]。MI_disp: 末端のルート相対移動量 [身長/s]。"""
+    dur, n, Qs, Ws = _sample_clip_poses(rig, clip, fps=fps)
+    return _motion_intensity_from_samples(rig, dur, n, Qs, Ws)
 
 
 def band_findings(clip_name: str, mi: dict, bands: dict) -> list[Finding]:
@@ -80,7 +92,16 @@ def audit_findings(report: dict) -> list[Finding]:
             tier = "warn"
         else:
             continue
-        out.append(Finding(f"L3_AUDIT_{f['metric'].upper()}", L, tier, f"{f['clip']}: {f['metric']}={f['observed']:.3g}", f["observed"]))
+        detail = [f"{f['clip']}: {f['metric']}={f['observed']:.3g}"]
+        if f.get("unit"):
+            detail[-1] += f" {f['unit']}"
+        if f.get("bone_or_pair"):
+            detail.append(f"[{f['bone_or_pair']}]")
+        if f.get("frame") is not None:
+            detail.append(f"@f{f['frame']}")
+        elif f.get("time_s") is not None:
+            detail.append(f"@{f['time_s']:.3f}s")
+        out.append(Finding(f"L3_AUDIT_{f['metric'].upper()}", L, tier, " ".join(detail), f["observed"], f.get("threshold")))
     return out
 
 
@@ -102,19 +123,37 @@ def evaluate(glb: Path, profile: dict, *, audit=None) -> LayerResult:
     if not profile.get("existing_audit_hard", True):
         # 既存 audit は人型前提。種族契約が未確定のプロファイルでは hard にせず warn へ降格する（生の error は metrics に残す）
         fs = [Finding(f.code, f.layer, "warn" if f.tier == "hard" else f.tier, f.message, f.value, f.threshold) for f in fs]
+    base_clips = {"Idle", "Walk", "Dash", "Jump"}
+    err_findings = [f for f in rep["findings"] if f["severity"] == "error"]
     metrics: dict = {"audit_errors": rep["summary"]["errors"], "audit_warnings": rep["summary"]["warnings"],
-                     "audit_error_codes": sorted({f["metric"] for f in rep["findings"] if f["severity"] == "error"}),
+                     "audit_base_clip_errors": sum(1 for f in err_findings if f.get("clip") in base_clips),
+                     "audit_combat_clip_errors": sum(1 for f in err_findings if f.get("clip") not in base_clips),
+                     "audit_error_codes": sorted({f["metric"] for f in err_findings}),
+                     "audit_error_details": [
+                         {k: f.get(k) for k in ("clip", "metric", "bone_or_pair", "frame", "time_s", "observed", "threshold", "unit")}
+                         for f in err_findings
+                     ],
                      "audit_unverified": rep["unverified"], "audit_ms": round(t_audit * 1000, 1), "clips": {}}
     t_motion = time.perf_counter()
     bands = profile.get("motion_band_table")
+    combat_th = profile.get("combat_threshold_table")
+    body = l3p.BodyOccupancy(rig, vox_per_meter=float(profile["vox_per_meter"])) if combat_th else None
     for clip in rig.clips:
         name = clip.name or f"clip_{clip.index}"
-        mi = motion_intensity(rig, clip)
+        dur, n, Qs, Ws = _sample_clip_poses(rig, clip)
+        mi = _motion_intensity_from_samples(rig, dur, n, Qs, Ws)
         mi["category"] = classify_clip(name)
+        if body is not None and body.ready:
+            pstats = l3p.evaluate_clip_penetration_and_arc(body, Ws, name)
+            if pstats:
+                mi.update(pstats)
+                fs += l3p.penetration_and_arc_findings(name, pstats, combat_th)
         metrics["clips"][name] = mi
         if bands:
             fs += band_findings(name, mi, bands)
     metrics["motion_ms"] = round((time.perf_counter() - t_motion) * 1000, 1)
     if not bands:
         metrics["motion_bands"] = "このプロファイルには校正済みの運動強度帯が無いため未評価"
+    if not combat_th:
+        metrics["combat_penetration"] = "このプロファイルには貫通・スイング弧閾値が無いため未評価"
     return LayerResult(L, findings=fs, metrics=metrics, elapsed_ms=(time.perf_counter() - t0) * 1000)
