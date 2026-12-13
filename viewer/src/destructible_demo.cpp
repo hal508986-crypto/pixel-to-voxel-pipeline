@@ -386,9 +386,9 @@ int RunCompare(App& app) {
             std::printf("[compare] %s az=%.0f covered=%ld diff_px=%ld (%.4f%%) interior_diff=%ld max_channel_diff=%d\n", as.name.c_str(), az, covered, diff, ratio * 100.0, interior, maxd);
             char buf[320]; std::snprintf(buf, sizeof buf, "  {\"asset\":\"%s\",\"azimuth\":%.0f,\"covered_px\":%ld,\"diff_px\":%ld,\"interior_diff_px\":%ld,\"max_channel_diff\":%d},\n", as.name.c_str(), az, covered, diff, interior, maxd);
             json += buf; if (interior > 0 || ratio > 2e-3) ++fails;
-            if (az == 45.0) {
+            if (az == 45.0 || az == 0.0) {
                 ImageFlipVertical(&imgs[0]); ImageFlipVertical(&imgs[1]);
-                ExportImage(imgs[0], (app.opt.out + "/" + as.name + "_static.png").c_str()); ExportImage(imgs[1], (app.opt.out + "/" + as.name + "_dynamic.png").c_str());
+                ExportImage(imgs[0], (app.opt.out + "/" + as.name + "_az" + std::to_string(int(az)) + "_static.png").c_str()); ExportImage(imgs[1], (app.opt.out + "/" + as.name + "_az" + std::to_string(int(az)) + "_dynamic.png").c_str());
             }
             UnloadImageColors(a); UnloadImageColors(b); UnloadImage(imgs[0]); UnloadImage(imgs[1]);
         }

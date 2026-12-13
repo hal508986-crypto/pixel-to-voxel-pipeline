@@ -1,5 +1,5 @@
 // R13 採否判断用: 同じ破片(Compound Box)を Jolt Physics と 自前ソルバ(destructible_phys.h) で落下させ、1ステップ時間・安定性・休止を比較する。
-// 任意ビルド（Jolt は MIT。ビルド手順は docs/research/r13-destructible-microvoxel/IMPLEMENTATION_LOG.md）。
+// 任意ビルド（Jolt は MIT。ビルド手順は docs/research/r13-destructible-microvoxel/IMPLEMENTATION_LOG.md の「Jolt ビルド手順」）。
 // 使い方: jolt_bench.exe <vgrid> <hitFrac fz> [threads]
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
@@ -81,7 +81,11 @@ int main(int argc, char** argv) {
         r13::V3 com = conv.BoundaryToWorld(b.com[0] + 0.5, b.com[1] + 0.5, b.com[2] + 0.5);
         BodyCreationSettings bcs(shape, RVec3(float(com.x), float(com.y), float(com.z)), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
         bcs.mOverrideMassProperties = EOverrideMassProperties::MassAndInertiaProvided; bcs.mMassPropertiesOverride.mMass = float(b.massKg);
-        bcs.mMassPropertiesOverride.mInertia = Mat44::sIdentity() * float(b.massKg * 0.05); bcs.mMassPropertiesOverride.mInertia(3, 3) = 1.0f;
+        { // 計算済みの慣性(voxel軸)を world 軸へ: I_w = P I P^T, world = P*vox (x→X, y→-Z, z→Y)
+            const double P[3][3] = {{1, 0, 0}, {0, 0, 1}, {0, -1, 0}};
+            Mat44 I = Mat44::sIdentity();
+            for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) { double sum = 0; for (int k = 0; k < 3; ++k) for (int l = 0; l < 3; ++l) sum += P[r][k] * b.inertia[k][l] * P[c][l]; I(r, c) = float(sum); }
+            bcs.mMassPropertiesOverride.mInertia = I; }
         ids.push_back(bi.CreateAndAddBody(bcs, EActivation::Activate));
     }
     ps.OptimizeBroadPhase();
