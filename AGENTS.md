@@ -23,7 +23,7 @@
 | `configs/` | 追跡 | 正式骨格・基本動作定義（`voxel_base3h_ref_*.json` 等）・各種スキーマ JSON |
 | `viewer/` | 追跡 | 本家 C++17 + raylib 5.5 実機ビューワー（`viewer/build/` は除外） |
 | `tools/` | 追跡 | ローカル運用ツール・Web UI・受入 CLI（`tools/character_creator/`, `tools/anim_editor.html`） |
-| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`, `r06_qa/`, `r11_qd/`, `combat_motion_core/`, `motion_ledger/`） |
+| `research/` | 追跡 | 本家から隔離して独立ビルド・検証する研究実装（**`snake_case`**：`p3_crowd/`, `masspack_m1/`, `r06_qa/`, `r11_qd/`, `combat_motion_core/`, `motion_ledger/`, `combat_vfx/`） |
 | `docs/`・`docs/research/` | 追跡 | 設計規約・手順書・研究レポート・採用記録・正本監査・Skill（`docs/research/` は **`kebab-case`**） |
 | `tests/` | 追跡 | 自動回帰テスト（`pytest`） |
 | `workflows/` | 追跡 | （任意）ローカル ComfyUI 連携ワークフロー JSON |
