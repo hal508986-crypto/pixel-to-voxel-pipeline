@@ -39,9 +39,9 @@
       "style": "mage",
       "trigger_frame_24": 27.0,
       "quantize_step_vox": 1,
-      "radius_vox": 42,
-      "gather_particles": 28,
-      "duration_frames_24": 12.0,
+      "radius_vox": 36,
+      "gather_particles": 24,
+      "duration_frames_24": 10.0,
       "anchor_mode": "char_feet"
     },
     {
@@ -53,9 +53,9 @@
       "start_frame_24": 27.3,
       "end_frame_24": 33.0,
       "quantize_step_vox": 1,
-      "tail_lod_step_vox": 2,
+      "tail_lod_step_vox": 3,
       "thickness_vox": 3,
-      "trail_window_s": 0.105
+      "trail_window_s": 0.08
     },
     {
       "id": "mage_heavy_spell_impact",

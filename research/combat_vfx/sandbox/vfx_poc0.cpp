@@ -67,9 +67,12 @@ struct SweepData {
     float peakT = 0.0f;
     float peakFrame24 = 0.0f;
     Vector3 guardAnchor{ 0.0f, 0.9f, 0.45f };
+    Vector3 bowAnchor{ 0.05f, 0.88f, 0.45f };
     std::vector<float> times;
     std::vector<Vector3> tip;
     std::vector<Vector3> base;
+    std::vector<Vector3> bowPos;
+    std::vector<float> weaponScale;
     std::vector<float> speed;
     std::vector<bool> activeGate;
 };
@@ -97,6 +100,13 @@ struct VfxEventSpec {
     int maxRadiusVox = 56;
     int debrisCount = 16;
     std::string debrisKind = "earth_clod";
+    int lengthVox = 42;
+    int ringRadiusVox = 14;
+    int flashCount = 10;
+    int sampleCount = 5;
+    int impactSparks = 10;
+    int sparkScaleVox = 1;
+    std::string limbBone = "auto";
 };
 
 struct VfxSpec {
@@ -235,8 +245,12 @@ public:
                 double v = 0; if (!ParseNumber(v)) return false; out.peakFrame24 = static_cast<float>(v);
             } else if (key == "guard_anchor") {
                 if (!ParseVec3(out.guardAnchor)) return false;
+            } else if (key == "bow_anchor") {
+                if (!ParseVec3(out.bowAnchor)) return false;
             } else if (key == "times") {
                 if (!ParseFloatArray(out.times)) return false;
+            } else if (key == "weapon_scale") {
+                if (!ParseFloatArray(out.weaponScale)) return false;
             } else if (key == "speed_m_s") {
                 if (!ParseFloatArray(out.speed)) return false;
             } else if (key == "active_gate") {
@@ -245,6 +259,8 @@ public:
                 if (!ParseVec3Array(out.tip)) return false;
             } else if (key == "base") {
                 if (!ParseVec3Array(out.base)) return false;
+            } else if (key == "bow_pos") {
+                if (!ParseVec3Array(out.bowPos)) return false;
             } else {
                 if (!SkipValue()) return false;
             }
@@ -476,6 +492,13 @@ static VfxSpec LoadVfxSpec(const fs::path& path) {
                 ev.maxRadiusVox = std::max(8, item.GetInt("max_radius_vox", 56));
                 ev.debrisCount = std::max(0, item.GetInt("debris_count", 16));
                 ev.debrisKind = item.GetStr("debris_kind", (ev.style == "mage") ? "arcane_crystal" : "earth_clod");
+                ev.lengthVox = std::max(4, item.GetInt("length_vox", 42));
+                ev.ringRadiusVox = std::max(4, item.GetInt("ring_radius_vox", 14));
+                ev.flashCount = std::max(0, item.GetInt("flash_count", 10));
+                ev.sampleCount = std::clamp(item.GetInt("sample_count", 5), 2, 16);
+                ev.impactSparks = std::max(0, item.GetInt("impact_sparks", 10));
+                ev.sparkScaleVox = std::max(1, item.GetInt("spark_scale_vox", 1));
+                ev.limbBone = item.GetStr("limb_bone", "auto");
                 sp.events.push_back(std::move(ev));
             }
         }
@@ -517,6 +540,33 @@ static StylePalette GetStylePalette(const std::string& style) {
         sp.buckets[5] = { 172, 206, 246, 255 }; // Arcane mist (lit)
         sp.ribbonThickVox = 3;
         sp.trailWindowSec = 0.105f;
+    } else if (style == "spear") {
+        sp.buckets[0] = { 244, 252, 255, 255 }; // Silver-white core
+        sp.buckets[1] = { 138, 218, 255, 255 }; // Ice-silver blue
+        sp.buckets[2] = {  62, 146, 232, 255 }; // Steel azure mid
+        sp.buckets[3] = {  22,  44,  92, 255 }; // Deep steel rim
+        sp.buckets[4] = { 170, 198, 224, 255 }; // Pierced metal spark (lit)
+        sp.buckets[5] = { 198, 222, 242, 255 }; // Thrust wake mist (lit)
+        sp.ribbonThickVox = 3;
+        sp.trailWindowSec = 0.085f;
+    } else if (style == "martial") {
+        sp.buckets[0] = { 255, 248, 212, 255 }; // Bright gold-white core
+        sp.buckets[1] = { 255, 148,  52, 255 }; // Fiery amber-gold
+        sp.buckets[2] = { 224,  52,  44, 255 }; // Crimson strike mid
+        sp.buckets[3] = {  76,  20,  26, 255 }; // Dark crimson rim
+        sp.buckets[4] = { 166, 134, 106, 255 }; // Dust clod (lit)
+        sp.buckets[5] = { 212, 178, 144, 255 }; // Ki haze (lit)
+        sp.ribbonThickVox = 3;
+        sp.trailWindowSec = 0.090f;
+    } else if (style == "archer") {
+        sp.buckets[0] = { 248, 255, 222, 255 }; // Gold-white tip glint
+        sp.buckets[1] = { 112, 238, 152, 255 }; // Emerald wind primary
+        sp.buckets[2] = {  42, 176, 112, 255 }; // Forest jade mid
+        sp.buckets[3] = {  18,  60,  44, 255 }; // Deep emerald rim
+        sp.buckets[4] = { 196, 212, 136, 255 }; // Gold-green spark (lit)
+        sp.buckets[5] = { 192, 232, 200, 255 }; // Wind wisp (lit)
+        sp.ribbonThickVox = 2;
+        sp.trailWindowSec = 0.080f;
     } else { // sword
         sp.buckets[0] = { 245, 255, 255, 255 }; // White-hot cyan core
         sp.buckets[1] = {  76, 232, 255, 255 }; // Cyan primary
@@ -887,7 +937,7 @@ static void BuildQuantizedSlash(
     float tMin = std::get<0>(samples.front());
     float tSpan = std::max(1e-4f, std::get<0>(samples.back()) - tMin);
     int halfThick = thicknessVox / 2;
-    float maxSpan = (thicknessVox >= 5) ? 0.46f : 0.36f;
+    float maxSpan = 0.28f + 0.04f * static_cast<float>(std::clamp(thicknessVox, 1, 6));
 
     using CellKey = std::tuple<int, int, int>;
 
@@ -1020,13 +1070,19 @@ static void BuildQuantizedSlash(
                 else if (u < 0.14f || sNorm < 0.10f) bucket = 3;
 
                 if (u >= kHeadSplitU) {
-                    // Fine 1/70m head: crisp 1-vox sheet with beveled 2-vox leading crest + seam bridge
+                    // Fine 1/70m head: crisp 1-vox sheet with thickness-scaled crest + seam bridge
                     putFine(cx, cy, cz, bucket);
                     if (u <= kHeadSplitU + 0.04f) {
                         putFine(cx, cy - 1, cz, std::min(3, bucket + (bucket == 2 ? 1 : 0)));
                     }
-                    if (thicknessVox >= 5 && u > 0.84f && sNorm > 0.68f) {
-                        putFine(cx, cy + 1, cz, bucket);
+                    int extraY = std::max(0, (thicknessVox - 2) / 2);
+                    if (extraY > 0 && u > 0.78f && sNorm > 0.56f) {
+                        for (int dy = 1; dy <= extraY; ++dy) {
+                            putFine(cx, cy + dy, cz, bucket);
+                            if (thicknessVox >= 5) {
+                                putFine(cx, cy - dy, cz, std::min(3, bucket + 1));
+                            }
+                        }
                     }
                 } else {
                     int gx = FloorDiv(cx, step);
@@ -1130,9 +1186,12 @@ static void AddImpactHitstop(
     uint32_t seed,
     float hitstopRealT,
     bool hitstopRealPulse,
-    VfxBuckets& vfx)
+    VfxBuckets& vfx,
+    int sparkScaleVox = 1,
+    int overrideRingRadiusVox = 0)
 {
     Pcg32 rng(seed ^ 0x9E3779B9u);
+    int spMul = std::max(1, sparkScaleVox);
     auto snapPos = [&](Vector3 p) -> Vector3 {
         if (!quantize) return p;
         return {
@@ -1186,17 +1245,20 @@ static void AddImpactHitstop(
         Vector3 rawSp = Vector3Add(hp, Vector3Scale(dir, dist));
         rawSp.y = std::max(kVoxSize, rawSp.y);
         Vector3 spPos = snapPos(rawSp);
-        float sz = snapSize(rng.Range(1.5f * kVoxSize, (heavy ? 4.2f : 3.0f) * kVoxSize));
+        float sz = snapSize(rng.Range(1.5f * kVoxSize, (heavy ? 4.2f : 3.0f) * kVoxSize) * (0.75f + 0.25f * spMul));
         int b = (k % 4 == 0) ? 0 : ((k % 3 == 0) ? 2 : 1);
         Vector3 rot = quantize ? Vector3{ 0.0f, SnapAngle45(theta), 0.0f }
                                : Vector3{ rng.Range(0, 6.28f), rng.Range(0, 6.28f), rng.Range(0, 6.28f) };
         vfx.AddBox(b, spPos, { sz * 1.5f, sz, sz }, rot);
     }
 
-    // Secondary quantized hitstop pulse ring when hitstopRealT > 0.01s
-    if (hitstopRealPulse && realT > 0.01f) {
-        int ringRadVox = std::max(6, static_cast<int>(std::llround(10.0f + realT * 180.0f)));
-        int steps = 20;
+    // Secondary quantized hitstop pulse ring when hitstopRealT > 0.01s or overrideRingRadiusVox > 0
+    if ((hitstopRealPulse && realT > 0.01f) || overrideRingRadiusVox > 0) {
+        int ringRadVox = (overrideRingRadiusVox > 0)
+            ? overrideRingRadiusVox
+            : std::max(6, static_cast<int>(std::llround(10.0f + realT * 180.0f)));
+        int steps = std::max(16, ringRadVox * 2);
+        float rVoxSz = std::max(1, std::min(2, spMul)) * kVoxSize;
         for (int i = 0; i < steps; ++i) {
             float ang = (2.0f * PI * i) / steps;
             Vector3 rp = snapPos({
@@ -1204,12 +1266,12 @@ static void AddImpactHitstop(
                 std::max(kVoxSize, hp.y + std::sin(ang) * ringRadVox * kVoxSize * 0.6f),
                 hp.z + std::sin(ang) * ringRadVox * kVoxSize * 0.6f
             });
-            vfx.AddBox((i % 2 == 0) ? 0 : 1, rp, { 2 * kVoxSize, 2 * kVoxSize, 2 * kVoxSize }, {});
+            vfx.AddBox((i % 2 == 0) ? 0 : 1, rp, { rVoxSz, rVoxSz, rVoxSz }, {});
         }
     }
 }
 
-static void BuildGuardSpark(Vector3 anchor, const StylePalette& pal, uint32_t seed, VfxBuckets& vfx) {
+static void BuildGuardSpark(Vector3 anchor, const std::string& style, const StylePalette& pal, uint32_t seed, VfxBuckets& vfx) {
     Pcg32 rng(seed ^ 0x517cc1b7u);
     std::map<std::tuple<int, int, int>, int> grid;
     auto put = [&](int ix, int iy, int iz, int b) {
@@ -1222,9 +1284,10 @@ static void BuildGuardSpark(Vector3 anchor, const StylePalette& pal, uint32_t se
     int ay = QuantCoord(anchor.y);
     int az = QuantCoord(anchor.z);
 
-    auto stampRing = [&](int radVox, int zOff, int b) {
+    auto stampRing = [&](int radVox, int zOff, int b, bool windSwirl = false) {
         int steps = std::max(16, radVox * 8);
         for (int i = 0; i < steps; ++i) {
+            if (windSwirl && ((i / 5) % 4 == 3)) continue;
             float ang = (2.0f * PI * i) / steps;
             int dx = static_cast<int>(std::llround(std::cos(ang) * radVox));
             int dy = static_cast<int>(std::llround(std::sin(ang) * radVox));
@@ -1232,14 +1295,22 @@ static void BuildGuardSpark(Vector3 anchor, const StylePalette& pal, uint32_t se
         }
     };
 
-    stampRing(4, 1, 0);
-    stampRing(9, 1, 1);
-    stampRing(14, 0, 2);
-    stampRing(15, 0, 3);
+    if (style == "archer") {
+        // Light emerald-gold wind ring for Archer_Guard
+        stampRing(10, 1, 0, true);
+        stampRing(14, 1, 1, true);
+        stampRing(17, 0, 2, false);
+        stampRing(18, 0, 3, true);
+    } else {
+        stampRing(4, 1, 0);
+        stampRing(9, 1, 1);
+        stampRing(14, 0, 2);
+        stampRing(15, 0, 3);
 
-    for (int d = -6; d <= 6; ++d) {
-        put(ax + d, ay, az + 2, 0);
-        put(ax, ay + d, az + 2, 0);
+        for (int d = -6; d <= 6; ++d) {
+            put(ax + d, ay, az + 2, 0);
+            put(ax, ay + d, az + 2, 0);
+        }
     }
 
     Vector3 voxScale{ kVoxSize, kVoxSize, kVoxSize };
@@ -1249,7 +1320,8 @@ static void BuildGuardSpark(Vector3 anchor, const StylePalette& pal, uint32_t se
         vfx.AddBox(kv.second, { ix * kVoxSize, iy * kVoxSize, iz * kVoxSize }, voxScale, {});
     }
 
-    for (int k = 0; k < 22; ++k) {
+    int sparkCnt = (style == "archer") ? 14 : 22;
+    for (int k = 0; k < sparkCnt; ++k) {
         float ang = rng.Range(0.0f, 2.0f * PI);
         float r = rng.Range(0.14f, 0.44f);
         float zf = rng.Range(0.04f, 0.28f);
@@ -1258,7 +1330,7 @@ static void BuildGuardSpark(Vector3 anchor, const StylePalette& pal, uint32_t se
             QuantCoord(anchor.y + std::sin(ang) * r) * kVoxSize,
             QuantCoord(anchor.z + zf) * kVoxSize
         };
-        float sz = ((k % 3 == 0) ? 2 : 3) * kVoxSize;
+        float sz = ((style == "archer") ? ((k % 2 == 0) ? 1 : 2) : ((k % 3 == 0) ? 2 : 3)) * kVoxSize;
         int b = (k % 3 == 0) ? 0 : ((k % 2 == 0) ? 1 : 2);
         vfx.AddBox(b, p, { sz, sz, sz }, { 0.0f, SnapAngle45(ang), 0.0f });
     }
@@ -1548,6 +1620,419 @@ static void BuildGroundShockwave(
     }
 }
 
+static void OrthonormalBasis(Vector3 dir, Vector3& uAxis, Vector3& vAxis) {
+    Vector3 up = (std::abs(dir.y) < 0.9f) ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+    uAxis = Vector3Normalize(Vector3CrossProduct(up, dir));
+    vAxis = Vector3Normalize(Vector3CrossProduct(dir, uAxis));
+}
+
+static void BuildThrustLine(
+    const SweepData& sw,
+    float tNow,
+    int thicknessVox,
+    int lengthVox,
+    int tailLodStepVox,
+    int debrisCount,
+    int sparkScaleVox,
+    uint32_t seed,
+    VfxBuckets& vfx)
+{
+    if (sw.times.empty()) return;
+    Vector3 tip = SampleVec3At(sw.times, sw.tip, tNow);
+    Vector3 base = SampleVec3At(sw.times, sw.base, tNow);
+    Vector3 diff = Vector3Subtract(tip, base);
+    float len = Vector3Length(diff);
+    Vector3 dir = (len > 1e-5f) ? Vector3Scale(diff, 1.0f / len) : Vector3{ 0.0f, 0.0f, 1.0f };
+    Vector3 uAxis{}, vAxis{};
+    OrthonormalBasis(dir, uAxis, vAxis);
+
+    Pcg32 rng(seed ^ 0x71E91337u);
+    std::map<std::tuple<int, int, int>, int> grid;
+    auto put = [&](int ix, int iy, int iz, int b) {
+        auto k = std::make_tuple(ix, iy, iz);
+        auto it = grid.find(k);
+        if (it == grid.end() || b < it->second) grid[k] = b;
+    };
+
+    const int fwdLen = std::max(12, lengthVox);
+    const int backLen = std::max(8, fwdLen / 3);
+    const int halfT = std::max(1, thicknessVox / 2);
+    const int wakeStep = std::max(1, tailLodStepVox);
+
+    for (int s = -backLen; s <= fwdLen; ++s) {
+        if (s < 0 && (wakeStep > 1) && ((-s) % wakeStep != 0)) continue;
+        float tNorm = static_cast<float>(s + backLen) / static_cast<float>(fwdLen + backLen);
+        Vector3 center = Vector3Add(tip, Vector3Scale(dir, s * kVoxSize));
+        int localR = (s >= 0 && s <= fwdLen * 2 / 3) ? halfT : ((s > fwdLen * 5 / 6) ? 0 : std::max(0, halfT - 1));
+        for (int du = -localR; du <= localR; ++du) {
+            for (int dv = -localR; dv <= localR; ++dv) {
+                if (std::abs(du) + std::abs(dv) > localR + 1) continue;
+                Vector3 p = Vector3Add(center, Vector3Add(Vector3Scale(uAxis, du * kVoxSize), Vector3Scale(vAxis, dv * kVoxSize)));
+                int ix = QuantCoord(p.x);
+                int iy = QuantCoord(p.y);
+                int iz = QuantCoord(p.z);
+                int b = 2;
+                if (du == 0 && dv == 0 && s >= -2) b = 0;
+                else if (std::abs(du) + std::abs(dv) <= 1 && tNorm > 0.25f) b = 1;
+                else if (dv < 0 || s < 0) b = 3;
+                put(ix, iy, iz, b);
+            }
+        }
+    }
+
+    // Two quantized piercing shock rings around spear tip & mid-beam
+    auto stampBeamRing = [&](Vector3 origin, int radVox, int bucket) {
+        int steps = std::max(16, radVox * 6);
+        for (int i = 0; i < steps; ++i) {
+            float ang = (2.0f * PI * i) / steps;
+            Vector3 p = Vector3Add(origin, Vector3Add(
+                Vector3Scale(uAxis, std::cos(ang) * radVox * kVoxSize),
+                Vector3Scale(vAxis, std::sin(ang) * radVox * kVoxSize)));
+            put(QuantCoord(p.x), QuantCoord(p.y), QuantCoord(p.z), bucket);
+        }
+    };
+    stampBeamRing(tip, std::max(5, thicknessVox * 3), 1);
+    stampBeamRing(Vector3Add(tip, Vector3Scale(dir, fwdLen * 0.35f * kVoxSize)), std::max(4, thicknessVox * 2), 0);
+
+    Vector3 voxScale{ kVoxSize, kVoxSize, kVoxSize };
+    for (const auto& kv : grid) {
+        int ix, iy, iz;
+        std::tie(ix, iy, iz) = kv.first;
+        vfx.AddBox(kv.second, { ix * kVoxSize, iy * kVoxSize, iz * kVoxSize }, voxScale, {});
+    }
+
+    // Piercing forward shards past the thrust tip
+    int spSzVox = std::max(1, sparkScaleVox);
+    for (int k = 0; k < debrisCount; ++k) {
+        float distM = rng.Range(0.10f, fwdLen * kVoxSize * 1.25f);
+        float ang = rng.Range(0.0f, 2.0f * PI);
+        float radM = rng.Range(0.04f, 0.24f);
+        Vector3 raw = Vector3Add(
+            Vector3Add(tip, Vector3Scale(dir, distM)),
+            Vector3Add(Vector3Scale(uAxis, std::cos(ang) * radM), Vector3Scale(vAxis, std::sin(ang) * radM)));
+        raw.y = std::max(kVoxSize, raw.y);
+        Vector3 qPos{
+            QuantCoord(raw.x) * kVoxSize,
+            QuantCoord(raw.y) * kVoxSize,
+            QuantCoord(raw.z) * kVoxSize
+        };
+        float sx = (spSzVox + 1) * kVoxSize;
+        float sy = spSzVox * kVoxSize;
+        int b = (k % 3 == 0) ? 0 : ((k % 2 == 0) ? 1 : 4);
+        vfx.AddBox(b, qPos, { sy, sy, sx }, { 0.0f, SnapAngle45(std::atan2(dir.x, dir.z)), 0.0f });
+    }
+}
+
+static void BuildLimbSmear(
+    const SweepData& sw,
+    float tNow,
+    int thicknessVox,
+    float trailWindowSec,
+    int tailLodStepVox,
+    int ringRadiusVox,
+    int flashCount,
+    int sparkScaleVox,
+    uint32_t seed,
+    VfxBuckets& vfx)
+{
+    if (sw.times.empty()) return;
+    float tStart = std::max(0.0f, tNow - trailWindowSec);
+    std::vector<std::tuple<float, Vector3, Vector3>> samples;
+    for (size_t i = 0; i < sw.times.size(); ++i) {
+        if (sw.times[i] < tStart || sw.times[i] > tNow) continue;
+        if (sw.activeGate[i] || sw.speed[i] >= 0.20f * sw.speedThreshold) {
+            samples.emplace_back(sw.times[i], sw.base[i], sw.tip[i]);
+        }
+    }
+    if (samples.size() < 2) {
+        samples.clear();
+        for (int k = 0; k <= 6; ++k) {
+            float tk = tStart + (tNow - tStart) * (static_cast<float>(k) / 6.0f);
+            samples.emplace_back(tk, SampleVec3At(sw.times, sw.base, tk), SampleVec3At(sw.times, sw.tip, tk));
+        }
+    }
+
+    using CellKey = std::tuple<int, int, int>;
+    std::map<CellKey, int> fineGrid;
+    std::map<CellKey, int> coarseGrid;
+    const int step = std::max(2, tailLodStepVox);
+    const float tMin = std::get<0>(samples.front());
+    const float tSpan = std::max(1e-4f, std::get<0>(samples.back()) - tMin);
+    const int extraHalf = std::max(0, (thicknessVox - 1) / 2);
+
+    auto putFine = [&](int ix, int iy, int iz, int b) {
+        auto k = std::make_tuple(ix, iy, iz);
+        auto it = fineGrid.find(k);
+        if (it == fineGrid.end() || b < it->second) fineGrid[k] = b;
+    };
+    auto putCoarse = [&](int ix, int iy, int iz, int b) {
+        auto k = std::make_tuple(ix, iy, iz);
+        auto it = coarseGrid.find(k);
+        if (it == coarseGrid.end() || b < it->second) coarseGrid[k] = b;
+    };
+
+    for (size_t i = 0; i + 1 < samples.size(); ++i) {
+        float ta = std::get<0>(samples[i]);
+        float tb = std::get<0>(samples[i + 1]);
+        Vector3 ba = std::get<1>(samples[i]);
+        Vector3 pa = std::get<2>(samples[i]);
+        Vector3 bb = std::get<1>(samples[i + 1]);
+        Vector3 pb = std::get<2>(samples[i + 1]);
+        float dist = std::max(Vector3Distance(pa, pb), Vector3Distance(ba, bb));
+        int nT = std::max(2, static_cast<int>(std::ceil(dist / kVoxSize)));
+        for (int kt = 0; kt <= nT; ++kt) {
+            float ft = static_cast<float>(kt) / static_cast<float>(nT);
+            float u = std::clamp(((ta + (tb - ta) * ft) - tMin) / tSpan, 0.0f, 1.0f);
+            Vector3 bCur = Vector3Lerp(ba, bb, ft);
+            Vector3 pCur = Vector3Lerp(pa, pb, ft);
+            // Expand radial smear width slightly around limb tip
+            Vector3 radialDir = Vector3Subtract(pCur, bCur);
+            float rLen = Vector3Length(radialDir);
+            Vector3 bSmear = (rLen > 1e-4f) ? Vector3Subtract(pCur, Vector3Scale(radialDir, (0.9f + 0.7f * u) / std::max(0.15f, rLen) * rLen)) : bCur;
+            int nR = std::max(3, thicknessVox + 2);
+            for (int kr = 0; kr <= nR; ++kr) {
+                float sNorm = static_cast<float>(kr) / static_cast<float>(nR);
+                Vector3 pos = Vector3Lerp(bSmear, pCur, sNorm);
+                int cx = QuantCoord(pos.x);
+                int cy = QuantCoord(pos.y);
+                int cz = QuantCoord(pos.z);
+                int b = 2;
+                if (u > 0.65f && sNorm > 0.55f) b = 0;
+                else if (u > 0.25f && sNorm > 0.25f) b = 1;
+                else if (u < 0.14f) b = 3;
+
+                if (u >= 0.60f || tailLodStepVox <= 1) {
+                    for (int dy = -extraHalf; dy <= extraHalf; ++dy) {
+                        int bCell = (std::abs(dy) == extraHalf && extraHalf >= 1 && b > 0) ? std::min(3, b + 1) : b;
+                        putFine(cx, cy + dy, cz, bCell);
+                    }
+                } else {
+                    putCoarse(FloorDiv(cx, step), FloorDiv(cy, step), FloorDiv(cz, step), b);
+                }
+            }
+        }
+    }
+
+    // Ki shock ring around active limb tip perpendicular to motion vector
+    Vector3 tipNow = std::get<2>(samples.back());
+    Vector3 tipPrev = std::get<2>(samples.front());
+    Vector3 motion = Vector3Subtract(tipNow, tipPrev);
+    Vector3 mDir = (Vector3Length(motion) > 1e-4f) ? Vector3Normalize(motion) : Vector3{ 0.0f, 0.0f, 1.0f };
+    Vector3 uAx{}, vAx{};
+    OrthonormalBasis(mDir, uAx, vAx);
+
+    int ringR = std::max(6, ringRadiusVox);
+    int rSteps = std::max(20, ringR * 6);
+    for (int i = 0; i < rSteps; ++i) {
+        float ang = (2.0f * PI * i) / rSteps;
+        Vector3 rp = Vector3Add(tipNow, Vector3Add(
+            Vector3Scale(uAx, std::cos(ang) * ringR * kVoxSize),
+            Vector3Scale(vAx, std::sin(ang) * ringR * kVoxSize)));
+        rp.y = std::max(kVoxSize, rp.y);
+        putFine(QuantCoord(rp.x), QuantCoord(rp.y), QuantCoord(rp.z), (i % 3 == 0) ? 0 : 1);
+        Vector3 rpOut = Vector3Add(tipNow, Vector3Add(
+            Vector3Scale(uAx, std::cos(ang) * (ringR + 1) * kVoxSize),
+            Vector3Scale(vAx, std::sin(ang) * (ringR + 1) * kVoxSize)));
+        rpOut.y = std::max(kVoxSize, rpOut.y);
+        putFine(QuantCoord(rpOut.x), QuantCoord(rpOut.y), QuantCoord(rpOut.z), 3);
+    }
+
+    Vector3 fineScale{ kVoxSize, kVoxSize, kVoxSize };
+    for (const auto& kv : fineGrid) {
+        int ix, iy, iz;
+        std::tie(ix, iy, iz) = kv.first;
+        vfx.AddBox(kv.second, { ix * kVoxSize, iy * kVoxSize, iz * kVoxSize }, fineScale, {});
+    }
+    if (tailLodStepVox > 1) {
+        float cSz = step * kVoxSize;
+        Vector3 coarseScale{ cSz, cSz, cSz };
+        float cOff = 0.5f * static_cast<float>(step - 1) * kVoxSize;
+        for (const auto& kv : coarseGrid) {
+            int gx, gy, gz;
+            std::tie(gx, gy, gz) = kv.first;
+            vfx.AddBox(kv.second, { gx * cSz + cOff, gy * cSz + cOff, gz * cSz + cOff }, coarseScale, {});
+        }
+    }
+
+    // Multi-stage small flash cubes around limb strike point
+    Pcg32 rng(seed ^ 0x3A21F00Du);
+    int spMul = std::max(1, sparkScaleVox);
+    for (int k = 0; k < flashCount; ++k) {
+        float ang = rng.Range(0.0f, 2.0f * PI);
+        float rad = rng.Range(0.06f, 0.34f);
+        float zOff = rng.Range(-0.10f, 0.16f);
+        Vector3 fp = Vector3Add(tipNow, Vector3Add(
+            Vector3Scale(mDir, zOff),
+            Vector3Add(Vector3Scale(uAx, std::cos(ang) * rad), Vector3Scale(vAx, std::sin(ang) * rad))));
+        fp.y = std::max(kVoxSize, fp.y);
+        Vector3 qPos{
+            QuantCoord(fp.x) * kVoxSize,
+            QuantCoord(fp.y) * kVoxSize,
+            QuantCoord(fp.z) * kVoxSize
+        };
+        float sz = ((k % 3 == 0) ? (2 * spMul) : spMul) * kVoxSize;
+        vfx.AddBox((k % 3 == 0) ? 0 : ((k % 2 == 0) ? 1 : 2), qPos, { sz, sz, sz }, { 0.0f, SnapAngle45(ang), 0.0f });
+    }
+}
+
+static void BuildArrowTrail(
+    const SweepData& sw,
+    float tNow,
+    int thicknessVox,
+    float trailWindowSec,
+    int sampleCount,
+    int lengthVox,
+    int impactSparks,
+    int sparkScaleVox,
+    uint32_t seed,
+    VfxBuckets& vfx)
+{
+    if (sw.times.empty()) return;
+    // Find latest visible arrow pose at or before tNow (when weaponScale >= 0.5)
+    size_t bestIdx = 0;
+    bool foundVis = false;
+    for (size_t i = 0; i < sw.times.size(); ++i) {
+        if (sw.times[i] > tNow + 1e-4f) break;
+        bool vis = sw.weaponScale.empty() || (i < sw.weaponScale.size() && sw.weaponScale[i] >= 0.5f);
+        if (vis) {
+            bestIdx = i;
+            foundVis = true;
+        }
+    }
+    Vector3 tip = foundVis ? sw.tip[bestIdx] : SampleVec3At(sw.times, sw.tip, tNow);
+    Vector3 base = foundVis ? sw.base[bestIdx] : SampleVec3At(sw.times, sw.base, tNow);
+    Vector3 diff = Vector3Subtract(tip, base);
+    float dLen = Vector3Length(diff);
+    Vector3 dir = (dLen > 1e-5f) ? Vector3Scale(diff, 1.0f / dLen) : Vector3{ 0.0f, 0.0f, 1.0f };
+    Vector3 uAx{}, vAx{};
+    OrthonormalBasis(dir, uAx, vAx);
+
+    std::map<std::tuple<int, int, int>, int> grid;
+    auto put = [&](int ix, int iy, int iz, int b) {
+        auto k = std::make_tuple(ix, iy, iz);
+        auto it = grid.find(k);
+        if (it == grid.end() || b < it->second) grid[k] = b;
+    };
+
+    // 1) Forward quantized wind-piercing arrow streak from tip
+    int fwdVox = std::max(10, lengthVox);
+    int halfT = std::max(0, (thicknessVox - 1) / 2);
+    for (int s = -6; s <= fwdVox; ++s) {
+        Vector3 p = Vector3Add(tip, Vector3Scale(dir, s * kVoxSize));
+        int r = (s >= 0 && s <= fwdVox / 2) ? halfT : 0;
+        for (int du = -r; du <= r; ++du) {
+            for (int dv = -r; dv <= r; ++dv) {
+                Vector3 q = Vector3Add(p, Vector3Add(Vector3Scale(uAx, du * kVoxSize), Vector3Scale(vAx, dv * kVoxSize)));
+                int b = (du == 0 && dv == 0 && s >= 0) ? 0 : ((s > fwdVox * 2 / 3) ? 2 : 1);
+                put(QuantCoord(q.x), QuantCoord(q.y), QuantCoord(q.z), b);
+            }
+        }
+    }
+
+    // 2) 4..6 quantized wind-cut trail rings behind arrow tip along flight path
+    int nRings = std::clamp(sampleCount, 2, 8);
+    float trailLenM = std::max(0.35f, trailWindowSec * 8.5f);
+    for (int rIdx = 0; rIdx < nRings; ++rIdx) {
+        float frac = static_cast<float>(rIdx + 1) / static_cast<float>(nRings);
+        Vector3 rCenter = Vector3Subtract(tip, Vector3Scale(dir, frac * trailLenM));
+        int radVox = std::max(3, 7 - rIdx);
+        int steps = std::max(14, radVox * 6);
+        for (int i = 0; i < steps; ++i) {
+            if ((i % 4) == 3) continue; // crisp broken wind-cut arc
+            float ang = (2.0f * PI * i) / steps + frac * 0.4f;
+            Vector3 rp = Vector3Add(rCenter, Vector3Add(
+                Vector3Scale(uAx, std::cos(ang) * radVox * kVoxSize),
+                Vector3Scale(vAx, std::sin(ang) * radVox * kVoxSize)));
+            int b = (rIdx == 0) ? 0 : ((rIdx < 3) ? 1 : 2);
+            put(QuantCoord(rp.x), QuantCoord(rp.y), QuantCoord(rp.z), b);
+        }
+    }
+
+    Vector3 voxScale{ kVoxSize, kVoxSize, kVoxSize };
+    for (const auto& kv : grid) {
+        int ix, iy, iz;
+        std::tie(ix, iy, iz) = kv.first;
+        vfx.AddBox(kv.second, { ix * kVoxSize, iy * kVoxSize, iz * kVoxSize }, voxScale, {});
+    }
+
+    // 3) Small impact/flight wind sparks at arrow head
+    Pcg32 rng(seed ^ 0x4B1D2025u);
+    int spMul = std::max(1, sparkScaleVox);
+    Vector3 headPos = Vector3Add(tip, Vector3Scale(dir, fwdVox * 0.65f * kVoxSize));
+    for (int k = 0; k < impactSparks; ++k) {
+        float ang = (2.0f * PI * k) / std::max(1, impactSparks) + rng.Range(-0.2f, 0.2f);
+        float rad = rng.Range(0.06f, 0.26f);
+        float fwd = rng.Range(-0.12f, 0.14f);
+        Vector3 sp = Vector3Add(headPos, Vector3Add(
+            Vector3Scale(dir, fwd),
+            Vector3Add(Vector3Scale(uAx, std::cos(ang) * rad), Vector3Scale(vAx, std::sin(ang) * rad))));
+        sp.y = std::max(kVoxSize, sp.y);
+        Vector3 qPos{
+            QuantCoord(sp.x) * kVoxSize,
+            QuantCoord(sp.y) * kVoxSize,
+            QuantCoord(sp.z) * kVoxSize
+        };
+        float sz = spMul * kVoxSize;
+        vfx.AddBox((k % 3 == 0) ? 0 : ((k % 2 == 0) ? 1 : 4), qPos, { sz, sz, sz }, { 0.0f, SnapAngle45(ang), 0.0f });
+    }
+}
+
+static void BuildDrawGather(
+    Vector3 bowAnchor,
+    Vector3 arrowTip,
+    float progress01,
+    int radiusVox,
+    int gatherParticles,
+    int sparkScaleVox,
+    uint32_t seed,
+    VfxBuckets& vfx)
+{
+    Pcg32 rng(seed ^ 0x62B8A911u);
+    float p = std::clamp(progress01, 0.0f, 1.0f);
+    Vector3 focus = Vector3Lerp(bowAnchor, arrowTip, 0.65f);
+    Vector3 focusSnap{
+        QuantCoord(focus.x) * kVoxSize,
+        QuantCoord(focus.y) * kVoxSize,
+        QuantCoord(focus.z) * kVoxSize
+    };
+
+    // Focal diamond glint + thin quantized charge ring at drawn arrowhead
+    int glSz = std::max(1, sparkScaleVox);
+    vfx.AddBox(0, focusSnap, { 2 * glSz * kVoxSize, 2 * glSz * kVoxSize, 2 * glSz * kVoxSize }, { 0.0f, PI * 0.25f, 0.0f });
+    vfx.AddBox(1, focusSnap, { 5 * kVoxSize, kVoxSize, kVoxSize }, {});
+    vfx.AddBox(1, focusSnap, { kVoxSize, 5 * kVoxSize, kVoxSize }, {});
+
+    int ringR = std::max(5, static_cast<int>(std::llround(radiusVox * (0.45f + 0.35f * (1.0f - p)))));
+    int rSteps = std::max(16, ringR * 3);
+    for (int i = 0; i < rSteps; ++i) {
+        if ((i % 3) == 2) continue;
+        float ang = (2.0f * PI * i) / rSteps + p * 1.6f;
+        Vector3 rp{
+            QuantCoord(focus.x + std::cos(ang) * ringR * kVoxSize * 0.35f) * kVoxSize,
+            std::max(kVoxSize, QuantCoord(focus.y + std::sin(ang) * ringR * kVoxSize) * kVoxSize),
+            QuantCoord(focus.z + std::sin(ang) * ringR * kVoxSize * 0.45f) * kVoxSize
+        };
+        vfx.AddBox((i % 2 == 0) ? 1 : 2, rp, { kVoxSize, kVoxSize, kVoxSize }, {});
+    }
+
+    // Converging quantized wind & gold cubes spiraling inward during bow draw
+    float maxR = std::max(6, radiusVox) * kVoxSize;
+    for (int k = 0; k < gatherParticles; ++k) {
+        float phase = std::fmod(rng.Next01() + p * 0.85f, 1.0f);
+        float rad = maxR * (1.0f - phase * 0.85f);
+        float ang = phase * 5.2f + k * (2.0f * PI / std::max(1, gatherParticles));
+        float yOff = rng.Range(-0.22f, 0.22f) * (1.0f - phase * 0.7f);
+        Vector3 gp{
+            QuantCoord(focus.x + std::cos(ang) * rad) * kVoxSize,
+            std::max(kVoxSize, QuantCoord(focus.y + yOff) * kVoxSize),
+            QuantCoord(focus.z + std::sin(ang) * rad) * kVoxSize
+        };
+        int b = (phase > 0.72f) ? 0 : ((k % 3 == 0) ? 4 : ((k % 2 == 0) ? 1 : 2));
+        float sz = ((phase > 0.55f || k % 3 == 0) ? std::max(2, glSz) : 1) * kVoxSize;
+        vfx.AddBox(b, gp, { sz, sz, sz }, { 0.0f, SnapAngle45(ang), 0.0f });
+    }
+}
+
 static bool IsOutlineInk(Color c) {
     return std::abs(static_cast<int>(c.r) - 18) <= 3 &&
            std::abs(static_cast<int>(c.g) - 10) <= 3 &&
@@ -1587,12 +2072,11 @@ static Vector3 ResolveAnchor(const std::string& mode, const SweepData& sw, bool 
         return { p.x, 0.0f, p.z };
     }
     if (mode == "guard_anchor") return sw.guardAnchor;
+    if (mode == "bow_anchor") return sw.bowPos.empty() ? sw.bowAnchor : SampleVec3At(sw.times, sw.bowPos, tNow);
     return { 0.0f, 0.0f, 0.0f };
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
+struct JobParams {
     std::string glbPath;
     std::string sweepPath;
     std::string specPath;
@@ -1601,7 +2085,7 @@ int main(int argc, char** argv) {
     float frame24 = 10.0f;
     std::string mode = "slash";
     int quantize = 1;
-    int tailLod = -1; // -1 = auto (default 1, or follows spec)
+    int tailLod = -1;
     std::string passMode = "after";
     int hitstop = 0;
     float hitstopRealT = 0.0f;
@@ -1611,93 +2095,172 @@ int main(int argc, char** argv) {
     float camPitch = 20.0f;
     std::string outPng;
     std::string metricsOut;
+    std::string tag;
+    int overrideThicknessVox = -1;
+    float overrideTrailWindowS = -1.0f;
+    int overrideTailLodStepVox = -1;
+    int overrideSparkScaleVox = -1;
+    int overrideRingRadiusVox = -1;
+};
 
-    for (int i = 1; i < argc; ++i) {
-        std::string a = argv[i];
-        auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : ""; };
-        if (a == "--glb") glbPath = next();
-        else if (a == "--sweep") sweepPath = next();
-        else if (a == "--spec") specPath = next();
-        else if (a == "--clip-name") clipNameArg = next();
-        else if (a == "--clip") clipArg = std::atoi(next().c_str());
-        else if (a == "--frame") frame24 = static_cast<float>(std::atof(next().c_str()));
-        else if (a == "--mode") mode = next();
-        else if (a == "--quantize") quantize = std::atoi(next().c_str());
-        else if (a == "--tail-lod") tailLod = std::atoi(next().c_str());
-        else if (a == "--pass") passMode = next();
-        else if (a == "--hitstop") hitstop = std::atoi(next().c_str());
-        else if (a == "--hitstop-real-t") hitstopRealT = static_cast<float>(std::atof(next().c_str()));
-        else if (a == "--style") style = next();
-        else if (a == "--seed") seed = static_cast<uint32_t>(std::strtoul(next().c_str(), nullptr, 10));
-        else if (a == "--cam-yaw") camYaw = static_cast<float>(std::atof(next().c_str()));
-        else if (a == "--cam-pitch") camPitch = static_cast<float>(std::atof(next().c_str()));
-        else if (a == "--out") outPng = next();
-        else if (a == "--metrics-out") metricsOut = next();
+struct CachedModelAsset {
+    Model model{};
+    ModelAnimation* anims = nullptr;
+    int animCount = 0;
+    bool valid = false;
+};
+
+struct CachedRefKey {
+    std::string glbPath;
+    int clipIdx = -1;
+    int frameMilli = 0;
+    int yawMilli = 0;
+    int pitchMilli = 0;
+    int lightPowerMilli = 0;
+    int lightPosX = 0;
+    int lightPosY = 0;
+    int lightPosZ = 0;
+    bool operator==(const CachedRefKey& o) const {
+        return glbPath == o.glbPath && clipIdx == o.clipIdx &&
+               frameMilli == o.frameMilli && yawMilli == o.yawMilli && pitchMilli == o.pitchMilli &&
+               lightPowerMilli == o.lightPowerMilli && lightPosX == o.lightPosX &&
+               lightPosY == o.lightPosY && lightPosZ == o.lightPosZ;
+    }
+};
+
+struct RenderContext {
+    ShaderSet shaders{};
+    GroundGrid ground{};
+    VfxBuckets vfx{};
+    RenderTexture2D charRt{};
+    RenderTexture2D captureRt{};
+
+    std::map<std::string, CachedModelAsset> modelCache;
+    std::map<std::string, SweepData> sweepCache;
+    std::map<std::string, VfxSpec> specCache;
+
+    bool hasCachedRef = false;
+    CachedRefKey refKey{};
+    Image charRefImg{};
+    Image refImg{};
+
+    void Init(const fs::path& shaderDir) {
+        shaders.Load(shaderDir);
+        ground.Init();
+        vfx.Init();
+        charRt = LoadRenderTexture(kWidth, kHeight);
+        captureRt = LoadRenderTexture(kWidth, kHeight);
+        SetTextureFilter(charRt.texture, TEXTURE_FILTER_POINT);
+        SetTextureFilter(captureRt.texture, TEXTURE_FILTER_POINT);
     }
 
-    if (glbPath.empty() || outPng.empty() || (sweepPath.empty() && specPath.empty())) {
-        std::cerr << "Usage: vfx_poc0 --glb <path> [--sweep <path>] [--spec <*.vfx.json>] "
-                  << "[--clip <idx>] [--clip-name <name>] [--frame <24fps>] "
-                  << "[--mode slash|guard_spark|mage_barrier|cast_circle|ground_shockwave] "
-                  << "[--quantize 1|0] [--tail-lod 0|1] [--pass after|before] "
-                  << "[--hitstop 0|1] [--hitstop-real-t <sec>] [--style sword|axe|mage] "
-                  << "[--seed 42] [--cam-yaw -45] [--cam-pitch 20] --out <png> [--metrics-out <json>]\n";
-        return 1;
+    const CachedModelAsset* GetModel(const std::string& glbPath) {
+        auto it = modelCache.find(glbPath);
+        if (it != modelCache.end()) return it->second.valid ? &it->second : nullptr;
+        CachedModelAsset asset{};
+        asset.model = LoadModel(glbPath.c_str());
+        if (asset.model.meshCount <= 0) {
+            modelCache[glbPath] = asset;
+            return nullptr;
+        }
+        for (int i = 0; i < asset.model.materialCount; ++i) {
+            Texture2D& tex = asset.model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture;
+            if (tex.id > 0) {
+                SetTextureFilter(tex, TEXTURE_FILTER_POINT);
+                SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
+            }
+        }
+        if (asset.model.boneCount > 0) {
+            asset.anims = LoadModelAnimations(glbPath.c_str(), &asset.animCount);
+        }
+        asset.valid = true;
+        modelCache[glbPath] = asset;
+        return &modelCache[glbPath];
     }
 
+    bool GetSweep(const std::string& path, SweepData& out) {
+        auto it = sweepCache.find(path);
+        if (it != sweepCache.end()) { out = it->second; return true; }
+        SweepData sw{};
+        if (!LoadSweepJson(path, sw)) return false;
+        sweepCache[path] = sw;
+        out = std::move(sw);
+        return true;
+    }
+
+    VfxSpec GetSpec(const std::string& path) {
+        auto it = specCache.find(path);
+        if (it != specCache.end()) return it->second;
+        VfxSpec sp = LoadVfxSpec(path);
+        specCache[path] = sp;
+        return sp;
+    }
+
+    void UnloadAll() {
+        if (hasCachedRef) {
+            UnloadImage(charRefImg);
+            UnloadImage(refImg);
+            hasCachedRef = false;
+        }
+        UnloadRenderTexture(charRt);
+        UnloadRenderTexture(captureRt);
+        vfx.Unload();
+        ground.Unload();
+        for (auto& kv : modelCache) {
+            if (kv.second.anims && kv.second.animCount > 0) {
+                UnloadModelAnimations(kv.second.anims, kv.second.animCount);
+            }
+            if (kv.second.valid) UnloadModel(kv.second.model);
+        }
+        modelCache.clear();
+        shaders.Unload();
+    }
+};
+
+static std::string JsonEscape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 4);
+    for (char c : s) {
+        if (c == '"' || c == '\\') { out.push_back('\\'); out.push_back(c); }
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') out += "\\r";
+        else out.push_back(c);
+    }
+    return out;
+}
+
+static bool EvaluateJob(RenderContext& ctx, const JobParams& job, bool isBatch, std::string& outJsonLine) {
     SweepData sweep{};
     bool hasSweep = false;
-    if (!sweepPath.empty()) {
-        if (!LoadSweepJson(sweepPath, sweep)) {
-            std::cerr << "[ERROR] Failed to load sweep json: " << sweepPath << "\n";
-            return 2;
+    if (!job.sweepPath.empty()) {
+        if (!ctx.GetSweep(job.sweepPath, sweep)) {
+            std::cerr << "[ERROR] Failed to load sweep json: " << job.sweepPath << "\n";
+            return false;
         }
         hasSweep = true;
     }
 
-    bool useSpec = !specPath.empty();
+    bool useSpec = !job.specPath.empty();
     VfxSpec spec{};
     if (useSpec) {
-        spec = LoadVfxSpec(specPath);
-        if (spec.fallback) {
-            std::cerr << "[WARN] " << spec.warning << ": static no-VFX fallback active for " << specPath << "\n";
+        spec = ctx.GetSpec(job.specPath);
+        if (spec.fallback && !isBatch) {
+            std::cerr << "[WARN] " << spec.warning << ": static no-VFX fallback active for " << job.specPath << "\n";
         }
     }
 
-    SetTraceLogLevel(LOG_WARNING);
-    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_MSAA_4X_HINT);
-    InitWindow(kWidth, kHeight, "combat_vfx_poc1");
-    SetTargetFPS(60);
-
-    fs::path exeDir = fs::path(argv[0]).parent_path();
-    fs::path shaderDir = fs::exists(exeDir / "shaders") ? (exeDir / "shaders") : exeDir;
-    ShaderSet shaders{};
-    if (!shaders.Load(shaderDir)) {
-        std::cerr << "[ERROR] Failed to load shaders from " << shaderDir.string() << "\n";
-        CloseWindow();
-        return 3;
+    const CachedModelAsset* asset = ctx.GetModel(job.glbPath);
+    if (!asset) {
+        std::cerr << "[ERROR] Failed to load model: " << job.glbPath << "\n";
+        return false;
     }
+    Model model = asset->model;
+    ModelAnimation* anims = asset->anims;
+    int animCount = asset->animCount;
 
-    Model model = LoadModel(glbPath.c_str());
-    if (model.meshCount <= 0) {
-        std::cerr << "[ERROR] Failed to load model: " << glbPath << "\n";
-        shaders.Unload();
-        CloseWindow();
-        return 4;
-    }
-    for (int i = 0; i < model.materialCount; ++i) {
-        Texture2D& tex = model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture;
-        if (tex.id > 0) {
-            SetTextureFilter(tex, TEXTURE_FILTER_POINT);
-            SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
-        }
-    }
-
-    int animCount = 0;
-    ModelAnimation* anims = (model.boneCount > 0) ? LoadModelAnimations(glbPath.c_str(), &animCount) : nullptr;
-    std::string activeClipName = !clipNameArg.empty() ? clipNameArg : (hasSweep ? sweep.clip : "");
-    int clipIdx = (clipArg >= 0) ? clipArg : (hasSweep ? sweep.clipIndex : 0);
-    if (clipArg < 0 && !activeClipName.empty() && anims != nullptr) {
+    std::string activeClipName = !job.clipNameArg.empty() ? job.clipNameArg : (hasSweep ? sweep.clip : "");
+    int clipIdx = (job.clipArg >= 0) ? job.clipArg : (hasSweep ? sweep.clipIndex : 0);
+    if (job.clipArg < 0 && !activeClipName.empty() && anims != nullptr) {
         for (int i = 0; i < animCount; ++i) {
             if (activeClipName == anims[i].name) {
                 clipIdx = i;
@@ -1708,206 +2271,291 @@ int main(int argc, char** argv) {
     if (anims != nullptr && animCount > 0) {
         clipIdx = std::clamp(clipIdx, 0, animCount - 1);
         if (activeClipName.empty()) activeClipName = anims[clipIdx].name;
-        PoseModelAtTime(model, anims[clipIdx], frame24 / 24.0f);
+        PoseModelAtTime(model, anims[clipIdx], job.frame24 / 24.0f);
     }
 
-    GroundGrid ground{};
-    ground.Init();
-    VfxBuckets vfx{};
-    vfx.Init();
-
-    StylePalette pal = GetStylePalette(style);
-    float tNow = frame24 / 24.0f;
+    ctx.vfx.Clear();
+    StylePalette pal = GetStylePalette(job.style);
+    float tNow = job.frame24 / 24.0f;
     SmoothRibbonMesh smoothRib{};
     bool drawSmoothRib = false;
     std::vector<std::string> activeEvents;
 
-    shaders.SetPointLight0({ 0, 0, 0 }, { 0, 0, 0 }, 0.0f, 1.0f);
+    ctx.shaders.SetPointLight0({ 0, 0, 0 }, { 0, 0, 0 }, 0.0f, 1.0f);
     float bestLightPower = 0.0f;
-
+    Vector3 bestLightPos{ 0, 0, 0 };
+    Vector3 bestLightCol{ 0, 0, 0 };
+    float bestLightRadius = 1.0f;
     auto setLightIfStronger = [&](Vector3 pos, const StylePalette& p, float power, float radius) {
         if (power > bestLightPower) {
             bestLightPower = power;
-            Vector3 lc = { p.buckets[1].r / 255.0f, p.buckets[1].g / 255.0f, p.buckets[1].b / 255.0f };
-            shaders.SetPointLight0(pos, lc, power, radius);
+            bestLightPos = pos;
+            bestLightCol = { p.buckets[1].r / 255.0f, p.buckets[1].g / 255.0f, p.buckets[1].b / 255.0f };
+            bestLightRadius = radius;
+            ctx.shaders.SetPointLight0(pos, bestLightCol, power, radius);
         }
     };
 
     if (useSpec) {
         if (!spec.fallback) {
-            for (const VfxEventSpec& ev : spec.events) {
+            for (VfxEventSpec ev : spec.events) {
                 if (!activeClipName.empty() && ev.clip != activeClipName) continue;
+                if (job.overrideThicknessVox > 0) ev.thicknessVox = job.overrideThicknessVox;
+                if (job.overrideTrailWindowS > 0.0f) ev.trailWindowS = job.overrideTrailWindowS;
+                if (job.overrideTailLodStepVox > 0) ev.tailLodStepVox = job.overrideTailLodStepVox;
+                if (job.overrideSparkScaleVox > 0) ev.sparkScaleVox = job.overrideSparkScaleVox;
+                if (job.overrideRingRadiusVox > 0) {
+                    ev.ringRadiusVox = job.overrideRingRadiusVox;
+                    ev.radiusVox = job.overrideRingRadiusVox;
+                }
                 pal = GetStylePalette(ev.style);
 
                 if (ev.kind == "SweepRibbon") {
                     bool active = true;
                     if (ev.startFrame24 >= 0.0f && ev.endFrame24 >= 0.0f) {
-                        active = (frame24 >= ev.startFrame24 - 1e-3f && frame24 <= ev.endFrame24 + 1e-3f);
+                        active = (job.frame24 >= ev.startFrame24 - 1e-3f && job.frame24 <= ev.endFrame24 + 1e-3f);
                     }
                     if (!active || !hasSweep) continue;
-                    int lodStep = (tailLod == 0) ? 1 : ev.tailLodStepVox;
-                    if (quantize != 0) {
-                        BuildQuantizedSlash(sweep, tNow, pal, ev.thicknessVox, ev.trailWindowS, lodStep, vfx);
+                    int lodStep = (job.tailLod == 0) ? 1 : ev.tailLodStepVox;
+                    if (job.quantize != 0) {
+                        BuildQuantizedSlash(sweep, tNow, pal, ev.thicknessVox, ev.trailWindowS, lodStep, ctx.vfx);
                     } else {
                         BuildSmoothSlashData(sweep, tNow, ev.trailWindowS, smoothRib);
                         drawSmoothRib = true;
                     }
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 } else if (ev.kind == "ImpactBurst") {
-                    if (std::abs(frame24 - ev.triggerFrame24) > 1.25f) continue;
+                    if (std::abs(job.frame24 - ev.triggerFrame24) > 1.25f) continue;
                     Vector3 hp = ResolveAnchor(ev.anchorMode, sweep, hasSweep, tNow);
-                    AddImpactHitstop(hp, ev.style, quantize != 0, seed, hitstopRealT, ev.hitstopRealPulse, vfx);
-                    float pulse = ev.hitstopRealPulse ? (0.75f + 0.65f * std::abs(std::cos(hitstopRealT * 46.0f))) : 1.0f;
+                    AddImpactHitstop(hp, ev.style, job.quantize != 0, job.seed, job.hitstopRealT, ev.hitstopRealPulse,
+                                     ctx.vfx, ev.sparkScaleVox, std::max(0, job.overrideRingRadiusVox));
+                    float pulse = ev.hitstopRealPulse ? (0.75f + 0.65f * std::abs(std::cos(job.hitstopRealT * 46.0f))) : 1.0f;
                     setLightIfStronger(hp, pal, 2.2f * pulse, 2.4f);
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 } else if (ev.kind == "GuardSpark") {
-                    if (std::abs(frame24 - ev.triggerFrame24) > 4.0f) continue;
+                    if (std::abs(job.frame24 - ev.triggerFrame24) > 4.0f) continue;
                     Vector3 gp = ResolveAnchor("guard_anchor", sweep, hasSweep, tNow);
-                    BuildGuardSpark(gp, pal, seed, vfx);
+                    BuildGuardSpark(gp, ev.style, pal, job.seed, ctx.vfx);
                     setLightIfStronger(gp, pal, 1.6f, 2.0f);
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 } else if (ev.kind == "GuardBarrier") {
-                    if (std::abs(frame24 - ev.triggerFrame24) > 4.0f) continue;
+                    if (std::abs(job.frame24 - ev.triggerFrame24) > 4.0f) continue;
                     Vector3 gp = ResolveAnchor("guard_anchor", sweep, hasSweep, tNow);
-                    BuildMageBarrier(gp, ev.alignForwardZ, ev.elevationDeg, ev.radiusVox, seed, vfx);
+                    BuildMageBarrier(gp, ev.alignForwardZ, ev.elevationDeg, ev.radiusVox, job.seed, ctx.vfx);
                     setLightIfStronger(gp, pal, 1.8f, 2.2f);
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 } else if (ev.kind == "CastCircle") {
-                    if (frame24 < ev.triggerFrame24 - 1e-3f || frame24 > ev.triggerFrame24 + ev.durationFrames24 + 1e-3f) continue;
+                    if (job.frame24 < ev.triggerFrame24 - 1e-3f || job.frame24 > ev.triggerFrame24 + ev.durationFrames24 + 1e-3f) continue;
                     Vector3 feet = ResolveAnchor(ev.anchorMode, sweep, hasSweep, tNow);
                     Vector3 tip = hasSweep ? SampleVec3At(sweep.times, sweep.tip, tNow) : Vector3{ -0.25f, 1.85f, -0.45f };
-                    BuildCastCircle(feet, tip, ev.radiusVox, ev.gatherParticles, seed, vfx);
+                    BuildCastCircle(feet, tip, ev.radiusVox, ev.gatherParticles, job.seed, ctx.vfx);
                     setLightIfStronger(tip, pal, 2.1f, 2.4f);
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 } else if (ev.kind == "GroundShockwave") {
-                    if (frame24 < ev.triggerFrame24 - 1e-3f || frame24 > ev.triggerFrame24 + ev.durationFrames24 + 1e-3f) continue;
+                    if (job.frame24 < ev.triggerFrame24 - 1e-3f || job.frame24 > ev.triggerFrame24 + ev.durationFrames24 + 1e-3f) continue;
                     Vector3 gPos = ResolveAnchor(ev.anchorMode, sweep, hasSweep, tNow);
-                    float age = std::max(0.0f, frame24 - ev.triggerFrame24);
+                    float age = std::max(0.0f, job.frame24 - ev.triggerFrame24);
                     float prog = 0.34f + 0.66f * std::clamp(age / std::max(1.0f, ev.durationFrames24), 0.0f, 1.0f);
-                    BuildGroundShockwave(gPos, prog, ev.maxRadiusVox, ev.debrisCount, ev.debrisKind, seed, vfx);
+                    BuildGroundShockwave(gPos, prog, ev.maxRadiusVox, ev.debrisCount, ev.debrisKind, job.seed, ctx.vfx);
                     setLightIfStronger({ gPos.x, 0.25f, gPos.z }, pal, 1.9f, 2.4f);
+                    activeEvents.push_back(ev.id + ":" + ev.kind);
+                } else if (ev.kind == "ThrustLine") {
+                    bool active = true;
+                    if (ev.startFrame24 >= 0.0f && ev.endFrame24 >= 0.0f) {
+                        active = (job.frame24 >= ev.startFrame24 - 1e-3f && job.frame24 <= ev.endFrame24 + 1e-3f);
+                    } else {
+                        active = (std::abs(job.frame24 - ev.triggerFrame24) <= ev.trailWindowS * 24.0f + 0.5f);
+                    }
+                    if (!active || !hasSweep) continue;
+                    int lodStep = (job.tailLod == 0) ? 1 : ev.tailLodStepVox;
+                    BuildThrustLine(sweep, tNow, ev.thicknessVox, ev.lengthVox, lodStep, ev.debrisCount, ev.sparkScaleVox, job.seed, ctx.vfx);
+                    Vector3 tp = SampleVec3At(sweep.times, sweep.tip, tNow);
+                    setLightIfStronger(tp, pal, 2.0f, 2.2f);
+                    activeEvents.push_back(ev.id + ":" + ev.kind);
+                } else if (ev.kind == "LimbSmear") {
+                    bool active = true;
+                    if (ev.startFrame24 >= 0.0f && ev.endFrame24 >= 0.0f) {
+                        active = (job.frame24 >= ev.startFrame24 - 1e-3f && job.frame24 <= ev.endFrame24 + 1e-3f);
+                    } else {
+                        active = (std::abs(job.frame24 - ev.triggerFrame24) <= ev.trailWindowS * 24.0f + 0.5f);
+                    }
+                    if (!active || !hasSweep) continue;
+                    int lodStep = (job.tailLod == 0) ? 1 : ev.tailLodStepVox;
+                    BuildLimbSmear(sweep, tNow, ev.thicknessVox, ev.trailWindowS, lodStep, ev.ringRadiusVox, ev.flashCount, ev.sparkScaleVox, job.seed, ctx.vfx);
+                    Vector3 tp = SampleVec3At(sweep.times, sweep.tip, tNow);
+                    setLightIfStronger(tp, pal, 2.0f, 2.2f);
+                    activeEvents.push_back(ev.id + ":" + ev.kind);
+                } else if (ev.kind == "ArrowTrail") {
+                    bool active = true;
+                    if (ev.startFrame24 >= 0.0f && ev.endFrame24 >= 0.0f) {
+                        active = (job.frame24 >= ev.startFrame24 - 1e-3f && job.frame24 <= ev.endFrame24 + 1e-3f);
+                    } else {
+                        active = (std::abs(job.frame24 - ev.triggerFrame24) <= ev.trailWindowS * 24.0f + 0.5f);
+                    }
+                    if (!active || !hasSweep) continue;
+                    BuildArrowTrail(sweep, tNow, ev.thicknessVox, ev.trailWindowS, ev.sampleCount, ev.lengthVox, ev.impactSparks, ev.sparkScaleVox, job.seed, ctx.vfx);
+                    Vector3 tp = SampleVec3At(sweep.times, sweep.tip, tNow);
+                    setLightIfStronger(tp, pal, 1.9f, 2.2f);
+                    activeEvents.push_back(ev.id + ":" + ev.kind);
+                } else if (ev.kind == "DrawGather") {
+                    float f0 = (ev.startFrame24 >= 0.0f) ? ev.startFrame24 : ev.triggerFrame24;
+                    float f1 = (ev.endFrame24 >= 0.0f) ? ev.endFrame24 : (ev.triggerFrame24 + ev.durationFrames24);
+                    if (job.frame24 < f0 - 1e-3f || job.frame24 > f1 + 1e-3f) continue;
+                    float prog = std::clamp((job.frame24 - f0) / std::max(1.0f, f1 - f0), 0.0f, 1.0f);
+                    Vector3 bow = ResolveAnchor(ev.anchorMode, sweep, hasSweep, tNow);
+                    Vector3 tip = hasSweep ? SampleVec3At(sweep.times, sweep.tip, tNow) : bow;
+                    BuildDrawGather(bow, tip, prog, ev.radiusVox, ev.gatherParticles, ev.sparkScaleVox, job.seed, ctx.vfx);
+                    setLightIfStronger(tip, pal, 1.8f, 2.0f);
                     activeEvents.push_back(ev.id + ":" + ev.kind);
                 }
             }
         }
     } else {
-        // Legacy PoC-0 direct --mode path
-        int lodStep = (tailLod == 0) ? 1 : 2;
+        int lodStep = (job.tailLod == 0) ? 1 : 2;
         Vector3 hitPoint = hasSweep ? SampleVec3At(sweep.times, sweep.tip, tNow) : Vector3{ 0.0f, 1.0f, 0.5f };
 
-        if (mode == "slash") {
-            if (quantize != 0) {
-                BuildQuantizedSlash(sweep, tNow, pal, pal.ribbonThickVox, pal.trailWindowSec, lodStep, vfx);
+        if (job.mode == "slash") {
+            if (job.quantize != 0) {
+                BuildQuantizedSlash(sweep, tNow, pal, pal.ribbonThickVox, pal.trailWindowSec, lodStep, ctx.vfx);
             } else {
                 BuildSmoothSlashData(sweep, tNow, pal.trailWindowSec, smoothRib);
                 drawSmoothRib = true;
             }
-            if (hitstop != 0) {
-                AddImpactHitstop(hitPoint, style, quantize != 0, seed, hitstopRealT, true, vfx);
-                float pulse = 0.75f + 0.65f * std::abs(std::cos(hitstopRealT * 46.0f));
+            if (job.hitstop != 0) {
+                AddImpactHitstop(hitPoint, job.style, job.quantize != 0, job.seed, job.hitstopRealT, true, ctx.vfx);
+                float pulse = 0.75f + 0.65f * std::abs(std::cos(job.hitstopRealT * 46.0f));
                 setLightIfStronger(hitPoint, pal, 2.2f * pulse, 2.4f);
             }
-        } else if (mode == "guard_spark") {
-            BuildGuardSpark(sweep.guardAnchor, pal, seed, vfx);
+        } else if (job.mode == "guard_spark") {
+            BuildGuardSpark(sweep.guardAnchor, job.style, pal, job.seed, ctx.vfx);
             setLightIfStronger(sweep.guardAnchor, pal, 1.6f, 2.0f);
-        } else if (mode == "mage_barrier") {
-            BuildMageBarrier(sweep.guardAnchor, true, 8.0f, 26, seed, vfx);
+        } else if (job.mode == "mage_barrier") {
+            BuildMageBarrier(sweep.guardAnchor, true, 8.0f, 26, job.seed, ctx.vfx);
             setLightIfStronger(sweep.guardAnchor, pal, 1.8f, 2.2f);
-        } else if (mode == "cast_circle") {
+        } else if (job.mode == "cast_circle") {
             Vector3 tip = hasSweep ? SampleVec3At(sweep.times, sweep.tip, tNow) : Vector3{ -0.25f, 1.85f, -0.45f };
-            BuildCastCircle({ 0.0f, 0.0f, 0.0f }, tip, 42, 28, seed, vfx);
+            BuildCastCircle({ 0.0f, 0.0f, 0.0f }, tip, 42, 28, job.seed, ctx.vfx);
             setLightIfStronger(tip, pal, 2.1f, 2.4f);
-        } else if (mode == "ground_shockwave") {
+        } else if (job.mode == "ground_shockwave") {
             Vector3 base = hasSweep ? SampleVec3At(sweep.times, sweep.base, tNow) : Vector3{ 0.0f, 0.0f, 0.5f };
-            BuildGroundShockwave({ base.x, 0.0f, base.z }, 0.42f, 56, 16, (style == "mage") ? "arcane_crystal" : "earth_clod", seed, vfx);
+            BuildGroundShockwave({ base.x, 0.0f, base.z }, 0.42f, 56, 16, (job.style == "mage") ? "arcane_crystal" : "earth_clod", job.seed, ctx.vfx);
             setLightIfStronger({ base.x, 0.25f, base.z }, pal, 1.9f, 2.4f);
+        } else if (job.mode == "thrust_line") {
+            BuildThrustLine(sweep, tNow, 2, 44, lodStep, 14, 1, job.seed, ctx.vfx);
+        } else if (job.mode == "limb_smear") {
+            BuildLimbSmear(sweep, tNow, 3, pal.trailWindowSec, lodStep, 14, 10, 1, job.seed, ctx.vfx);
+        } else if (job.mode == "arrow_trail") {
+            BuildArrowTrail(sweep, tNow, 2, pal.trailWindowSec, 5, 36, 10, 1, job.seed, ctx.vfx);
+        } else if (job.mode == "draw_gather") {
+            Vector3 bow = ResolveAnchor("bow_anchor", sweep, hasSweep, tNow);
+            BuildDrawGather(bow, hitPoint, 0.65f, 16, 24, 1, job.seed, ctx.vfx);
         }
     }
 
-    Camera3D cam = MakeOrthoCam({ 0.0f, 0.80f, 0.0f }, 2.60f, camYaw, camPitch);
-    RenderTexture2D charRt = LoadRenderTexture(kWidth, kHeight);
-    RenderTexture2D captureRt = LoadRenderTexture(kWidth, kHeight);
-    SetTextureFilter(charRt.texture, TEXTURE_FILTER_POINT);
-    SetTextureFilter(captureRt.texture, TEXTURE_FILTER_POINT);
-
+    Camera3D cam = MakeOrthoCam({ 0.0f, 0.80f, 0.0f }, 2.60f, job.camYaw, job.camPitch);
     auto drawVfx = [&](int& dc) {
         dc = 0;
         if (drawSmoothRib) {
             DrawSmoothRibbon(smoothRib, pal, dc);
         }
-        dc += vfx.Draw(shaders, pal);
+        dc += ctx.vfx.Draw(ctx.shaders, pal);
     };
 
     float texel[2] = { 1.0f / static_cast<float>(kWidth), 1.0f / static_cast<float>(kHeight) };
-    SetShaderValue(shaders.outline, shaders.outlineTexelLoc, texel, SHADER_UNIFORM_VEC2);
+    SetShaderValue(ctx.shaders.outline, ctx.shaders.outlineTexelLoc, texel, SHADER_UNIFORM_VEC2);
     Rectangle srcRec = { 0.0f, 0.0f, static_cast<float>(kWidth), -static_cast<float>(kHeight) };
 
-    // 1) Reference VFX-OFF pass for exact pixel silhouette & ink diff measurement
-    BeginTextureMode(charRt);
-    ClearBackground({ 0, 0, 0, 0 });
-    BeginMode3D(cam);
-    DrawCharModel(model, shaders);
-    EndMode3D();
-    EndTextureMode();
-    glFinish();
-    Image charRefImg = LoadImageFromTexture(charRt.texture);
-    ImageFlipVertical(&charRefImg);
+    CachedRefKey wantedKey{
+        job.glbPath,
+        clipIdx,
+        static_cast<int>(std::llround(job.frame24 * 1000.0f)),
+        static_cast<int>(std::llround(job.camYaw * 1000.0f)),
+        static_cast<int>(std::llround(job.camPitch * 1000.0f)),
+        static_cast<int>(std::llround(bestLightPower * 1000.0f)),
+        static_cast<int>(std::llround(bestLightPos.x * 1000.0f)),
+        static_cast<int>(std::llround(bestLightPos.y * 1000.0f)),
+        static_cast<int>(std::llround(bestLightPos.z * 1000.0f))
+    };
 
-    BeginTextureMode(captureRt);
-    ClearBackground({ 34, 42, 58, 255 });
-    BeginMode3D(cam);
-    ground.Draw(shaders);
-    EndMode3D();
-    BeginShaderMode(shaders.outline);
-    DrawTextureRec(charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
-    EndShaderMode();
-    EndTextureMode();
-    glFinish();
-    Image refImg = LoadImageFromTexture(captureRt.texture);
-    ImageFlipVertical(&refImg);
+    if (bestLightPower > 0.0f) {
+        ctx.shaders.SetPointLight0(bestLightPos, bestLightCol, bestLightPower, bestLightRadius);
+    } else {
+        ctx.shaders.SetPointLight0({ 0, 0, 0 }, { 0, 0, 0 }, 0.0f, 1.0f);
+    }
 
-    // 2) Target VFX pass
+    if (!ctx.hasCachedRef || !(ctx.refKey == wantedKey)) {
+        if (ctx.hasCachedRef) {
+            UnloadImage(ctx.charRefImg);
+            UnloadImage(ctx.refImg);
+            ctx.hasCachedRef = false;
+        }
+        BeginTextureMode(ctx.charRt);
+        ClearBackground({ 0, 0, 0, 0 });
+        BeginMode3D(cam);
+        DrawCharModel(model, ctx.shaders);
+        EndMode3D();
+        EndTextureMode();
+        glFinish();
+        ctx.charRefImg = LoadImageFromTexture(ctx.charRt.texture);
+        ImageFlipVertical(&ctx.charRefImg);
+
+        BeginTextureMode(ctx.captureRt);
+        ClearBackground({ 34, 42, 58, 255 });
+        BeginMode3D(cam);
+        ctx.ground.Draw(ctx.shaders);
+        EndMode3D();
+        BeginShaderMode(ctx.shaders.outline);
+        DrawTextureRec(ctx.charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
+        EndShaderMode();
+        EndTextureMode();
+        glFinish();
+        ctx.refImg = LoadImageFromTexture(ctx.captureRt.texture);
+        ImageFlipVertical(&ctx.refImg);
+        ctx.refKey = wantedKey;
+        ctx.hasCachedRef = true;
+    }
+
     int vfxDrawCalls = 0;
     auto runFrame = [&]() {
-        if (passMode == "before") {
-            BeginTextureMode(charRt);
+        if (job.passMode == "before") {
+            BeginTextureMode(ctx.charRt);
             ClearBackground({ 0, 0, 0, 0 });
             BeginMode3D(cam);
-            DrawCharModel(model, shaders);
+            DrawCharModel(model, ctx.shaders);
             drawVfx(vfxDrawCalls);
             EndMode3D();
             EndTextureMode();
 
-            BeginTextureMode(captureRt);
+            BeginTextureMode(ctx.captureRt);
             ClearBackground({ 34, 42, 58, 255 });
             BeginMode3D(cam);
-            ground.Draw(shaders);
+            ctx.ground.Draw(ctx.shaders);
             EndMode3D();
-            BeginShaderMode(shaders.outline);
-            DrawTextureRec(charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
+            BeginShaderMode(ctx.shaders.outline);
+            DrawTextureRec(ctx.charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
             EndShaderMode();
             EndTextureMode();
         } else {
-            BeginTextureMode(charRt);
+            BeginTextureMode(ctx.charRt);
             ClearBackground({ 0, 0, 0, 0 });
             BeginMode3D(cam);
-            DrawCharModel(model, shaders);
+            DrawCharModel(model, ctx.shaders);
             EndMode3D();
             EndTextureMode();
 
-            BeginTextureMode(captureRt);
+            BeginTextureMode(ctx.captureRt);
             ClearBackground({ 34, 42, 58, 255 });
             BeginMode3D(cam);
-            ground.Draw(shaders);
+            ctx.ground.Draw(ctx.shaders);
             EndMode3D();
-            BeginShaderMode(shaders.outline);
-            DrawTextureRec(charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
+            BeginShaderMode(ctx.shaders.outline);
+            DrawTextureRec(ctx.charRt.texture, srcRec, { 0.0f, 0.0f }, WHITE);
             EndShaderMode();
 
             BeginMode3D(cam);
             rlDrawRenderBatchActive();
             rlColorMask(false, false, false, false);
-            DrawCharModel(model, shaders);
+            DrawCharModel(model, ctx.shaders);
             rlDrawRenderBatchActive();
             rlColorMask(true, true, true, true);
             drawVfx(vfxDrawCalls);
@@ -1917,108 +2565,270 @@ int main(int argc, char** argv) {
         glFinish();
     };
 
-    runFrame();
+    if (!isBatch) runFrame(); // warmup in single-run mode
     auto t0 = std::chrono::steady_clock::now();
     runFrame();
     auto t1 = std::chrono::steady_clock::now();
     double frameMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-    Image outImg = LoadImageFromTexture(captureRt.texture);
+    Image outImg = LoadImageFromTexture(ctx.captureRt.texture);
     ImageFlipVertical(&outImg);
 
-    fs::path outPath(outPng);
-    if (!outPath.parent_path().empty()) fs::create_directories(outPath.parent_path());
-    ExportImage(outImg, outPng.c_str());
+    if (!job.outPng.empty()) {
+        fs::path outPath(job.outPng);
+        if (!outPath.parent_path().empty()) fs::create_directories(outPath.parent_path());
+        ExportImage(outImg, job.outPng.c_str());
+    }
 
-    // Pixel metrics
-    Color* cPixels = LoadImageColors(charRefImg);
-    Color* rPixels = LoadImageColors(refImg);
+    Color* cPixels = LoadImageColors(ctx.charRefImg);
+    Color* rPixels = LoadImageColors(ctx.refImg);
     Color* oPixels = LoadImageColors(outImg);
     const int totalPx = kWidth * kHeight;
     int charSilhouettePx = 0;
     int vfxOccludingCharPx = 0;
+    int vfxVisiblePx = 0;
     int outlineInkDiffPx = 0;
     int spuriousVfxInkPx = 0;
 
     for (int i = 0; i < totalPx; ++i) {
+        bool diff = ColorsDiffer(oPixels[i], rPixels[i]);
+        if (diff) ++vfxVisiblePx;
         bool inChar = cPixels[i].a > 128;
         if (inChar) {
             ++charSilhouettePx;
-            if (ColorsDiffer(oPixels[i], rPixels[i])) {
-                ++vfxOccludingCharPx;
-            }
+            if (diff) ++vfxOccludingCharPx;
         }
         bool inkRef = IsOutlineInk(rPixels[i]);
         bool inkOut = IsOutlineInk(oPixels[i]);
         if (inkRef != inkOut) {
             ++outlineInkDiffPx;
-            if (!inkRef && inkOut) {
-                ++spuriousVfxInkPx;
-            }
+            if (!inkRef && inkOut) ++spuriousVfxInkPx;
         }
     }
 
     double charOcclusionRatio = static_cast<double>(vfxOccludingCharPx) / std::max(1, charSilhouettePx);
-    int vfxCubeCount = vfx.TotalCubes();
-    int effectiveTailLod = (tailLod == 0) ? 0 : 1;
+    double vfxScreenCoverage = static_cast<double>(vfxVisiblePx) / static_cast<double>(totalPx);
+    int vfxCubeCount = ctx.vfx.TotalCubes();
+    int effectiveTailLod = (job.tailLod == 0) ? 0 : 1;
     bool budgetOk = (vfxDrawCalls <= (useSpec ? spec.maxDrawCalls : 8)) &&
                     (vfxCubeCount <= (useSpec ? spec.maxCubes : 3000)) &&
                     (charOcclusionRatio <= (useSpec ? spec.maxCharOcclusionRatio : 0.35)) &&
                     (spuriousVfxInkPx == 0);
 
-    if (!metricsOut.empty()) {
-        fs::path mp(metricsOut);
+    std::ostringstream json;
+    json << std::fixed << std::setprecision(6);
+    json << "{\n";
+    if (!job.tag.empty()) json << "  \"tag\": \"" << JsonEscape(job.tag) << "\",\n";
+    json << "  \"vfx_draw_calls\": " << vfxDrawCalls << ",\n";
+    json << "  \"vfx_cube_count\": " << vfxCubeCount << ",\n";
+    json << "  \"frame_ms\": " << frameMs << ",\n";
+    json << "  \"pass_mode\": \"" << JsonEscape(job.passMode) << "\",\n";
+    json << "  \"quantized\": " << (job.quantize != 0 ? "true" : "false") << ",\n";
+    json << "  \"tail_lod\": " << effectiveTailLod << ",\n";
+    json << "  \"hitstop_real_t\": " << job.hitstopRealT << ",\n";
+    json << "  \"fallback\": " << (spec.fallback ? "true" : "false") << ",\n";
+    json << "  \"warning\": \"" << JsonEscape(spec.warning) << "\",\n";
+    json << "  \"clip\": \"" << JsonEscape(activeClipName) << "\",\n";
+    json << "  \"frame_24\": " << job.frame24 << ",\n";
+    json << "  \"budget_ok\": " << (budgetOk ? "true" : "false") << ",\n";
+    json << "  \"active_events\": [";
+    for (size_t i = 0; i < activeEvents.size(); ++i) {
+        if (i > 0) json << ", ";
+        json << "\"" << JsonEscape(activeEvents[i]) << "\"";
+    }
+    json << "],\n";
+    json << "  \"char_silhouette_px\": " << charSilhouettePx << ",\n";
+    json << "  \"vfx_occluding_char_px\": " << vfxOccludingCharPx << ",\n";
+    json << "  \"char_occlusion_ratio\": " << charOcclusionRatio << ",\n";
+    json << "  \"vfx_visible_px\": " << vfxVisiblePx << ",\n";
+    json << "  \"vfx_screen_coverage\": " << vfxScreenCoverage << ",\n";
+    json << "  \"outline_ink_diff_px\": " << outlineInkDiffPx << ",\n";
+    json << "  \"spurious_vfx_ink_px\": " << spuriousVfxInkPx << "\n";
+    json << "}";
+
+    if (!job.metricsOut.empty()) {
+        fs::path mp(job.metricsOut);
         if (!mp.parent_path().empty()) fs::create_directories(mp.parent_path());
         std::ofstream mf(mp);
-        mf << std::fixed << std::setprecision(6);
-        mf << "{\n";
-        mf << "  \"vfx_draw_calls\": " << vfxDrawCalls << ",\n";
-        mf << "  \"vfx_cube_count\": " << vfxCubeCount << ",\n";
-        mf << "  \"frame_ms\": " << frameMs << ",\n";
-        mf << "  \"pass_mode\": \"" << passMode << "\",\n";
-        mf << "  \"quantized\": " << (quantize != 0 ? "true" : "false") << ",\n";
-        mf << "  \"tail_lod\": " << effectiveTailLod << ",\n";
-        mf << "  \"hitstop_real_t\": " << hitstopRealT << ",\n";
-        mf << "  \"fallback\": " << (spec.fallback ? "true" : "false") << ",\n";
-        mf << "  \"warning\": \"" << spec.warning << "\",\n";
-        mf << "  \"clip\": \"" << activeClipName << "\",\n";
-        mf << "  \"frame_24\": " << frame24 << ",\n";
-        mf << "  \"budget_ok\": " << (budgetOk ? "true" : "false") << ",\n";
-        mf << "  \"active_events\": [";
-        for (size_t i = 0; i < activeEvents.size(); ++i) {
-            if (i > 0) mf << ", ";
-            mf << "\"" << activeEvents[i] << "\"";
-        }
-        mf << "],\n";
-        mf << "  \"char_silhouette_px\": " << charSilhouettePx << ",\n";
-        mf << "  \"vfx_occluding_char_px\": " << vfxOccludingCharPx << ",\n";
-        mf << "  \"char_occlusion_ratio\": " << charOcclusionRatio << ",\n";
-        mf << "  \"outline_ink_diff_px\": " << outlineInkDiffPx << ",\n";
-        mf << "  \"spurious_vfx_ink_px\": " << spuriousVfxInkPx << "\n";
-        mf << "}\n";
+        mf << json.str() << "\n";
     }
 
-    std::cout << "[VFX_POC1] out=" << outPath.filename().string()
-              << " clip=" << activeClipName << " f24=" << frame24
-              << " fallback=" << (spec.fallback ? 1 : 0)
-              << " lod=" << effectiveTailLod
-              << " dc=" << vfxDrawCalls << " cubes=" << vfxCubeCount
-              << " occ=" << charOcclusionRatio
-              << " spurious_ink=" << spuriousVfxInkPx << " ms=" << frameMs << "\n";
+    // Compact single-line JSON for --batch output
+    std::ostringstream compact;
+    compact << std::fixed << std::setprecision(6);
+    compact << "{";
+    if (!job.tag.empty()) compact << "\"tag\":\"" << JsonEscape(job.tag) << "\",";
+    compact << "\"clip\":\"" << JsonEscape(activeClipName) << "\","
+            << "\"frame_24\":" << job.frame24 << ","
+            << "\"vfx_draw_calls\":" << vfxDrawCalls << ","
+            << "\"vfx_cube_count\":" << vfxCubeCount << ","
+            << "\"frame_ms\":" << frameMs << ","
+            << "\"budget_ok\":" << (budgetOk ? "true" : "false") << ","
+            << "\"char_silhouette_px\":" << charSilhouettePx << ","
+            << "\"vfx_occluding_char_px\":" << vfxOccludingCharPx << ","
+            << "\"char_occlusion_ratio\":" << charOcclusionRatio << ","
+            << "\"vfx_visible_px\":" << vfxVisiblePx << ","
+            << "\"vfx_screen_coverage\":" << vfxScreenCoverage << ","
+            << "\"outline_ink_diff_px\":" << outlineInkDiffPx << ","
+            << "\"spurious_vfx_ink_px\":" << spuriousVfxInkPx << ","
+            << "\"active_events\":[";
+    for (size_t i = 0; i < activeEvents.size(); ++i) {
+        if (i > 0) compact << ",";
+        compact << "\"" << JsonEscape(activeEvents[i]) << "\"";
+    }
+    compact << "]}";
+    outJsonLine = compact.str();
+
+    if (!isBatch) {
+        std::string fname = job.outPng.empty() ? "none" : fs::path(job.outPng).filename().string();
+        std::cout << "[VFX_POC2] out=" << fname
+                  << " clip=" << activeClipName << " f24=" << job.frame24
+                  << " fallback=" << (spec.fallback ? 1 : 0)
+                  << " lod=" << effectiveTailLod
+                  << " dc=" << vfxDrawCalls << " cubes=" << vfxCubeCount
+                  << " occ=" << charOcclusionRatio
+                  << " cov=" << vfxScreenCoverage
+                  << " spurious_ink=" << spuriousVfxInkPx << " ms=" << frameMs << "\n";
+    }
 
     UnloadImageColors(cPixels);
     UnloadImageColors(rPixels);
     UnloadImageColors(oPixels);
-    UnloadImage(charRefImg);
-    UnloadImage(refImg);
     UnloadImage(outImg);
-    UnloadRenderTexture(charRt);
-    UnloadRenderTexture(captureRt);
-    vfx.Unload();
-    ground.Unload();
-    if (anims && animCount > 0) UnloadModelAnimations(anims, animCount);
-    UnloadModel(model);
-    shaders.Unload();
+    return true;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    JobParams single{};
+    std::string batchPath;
+    std::string batchOutPath;
+
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : ""; };
+        if (a == "--glb") single.glbPath = next();
+        else if (a == "--sweep") single.sweepPath = next();
+        else if (a == "--spec") single.specPath = next();
+        else if (a == "--clip-name") single.clipNameArg = next();
+        else if (a == "--clip") single.clipArg = std::atoi(next().c_str());
+        else if (a == "--frame") single.frame24 = static_cast<float>(std::atof(next().c_str()));
+        else if (a == "--mode") single.mode = next();
+        else if (a == "--quantize") single.quantize = std::atoi(next().c_str());
+        else if (a == "--tail-lod") single.tailLod = std::atoi(next().c_str());
+        else if (a == "--pass") single.passMode = next();
+        else if (a == "--hitstop") single.hitstop = std::atoi(next().c_str());
+        else if (a == "--hitstop-real-t") single.hitstopRealT = static_cast<float>(std::atof(next().c_str()));
+        else if (a == "--style") single.style = next();
+        else if (a == "--seed") single.seed = static_cast<uint32_t>(std::strtoul(next().c_str(), nullptr, 10));
+        else if (a == "--cam-yaw") single.camYaw = static_cast<float>(std::atof(next().c_str()));
+        else if (a == "--cam-pitch") single.camPitch = static_cast<float>(std::atof(next().c_str()));
+        else if (a == "--out") single.outPng = next();
+        else if (a == "--metrics-out") single.metricsOut = next();
+        else if (a == "--batch") batchPath = next();
+        else if (a == "--batch-out") batchOutPath = next();
+    }
+
+    if (batchPath.empty() && (single.glbPath.empty() || single.outPng.empty() || (single.sweepPath.empty() && single.specPath.empty()))) {
+        std::cerr << "Usage: vfx_poc0 --glb <path> [--sweep <path>] [--spec <*.vfx.json>] "
+                  << "[--clip <idx>] [--clip-name <name>] [--frame <24fps>] "
+                  << "[--mode slash|guard_spark|mage_barrier|cast_circle|ground_shockwave|thrust_line|limb_smear|arrow_trail|draw_gather] "
+                  << "[--quantize 1|0] [--tail-lod 0|1] [--pass after|before] "
+                  << "[--hitstop 0|1] [--hitstop-real-t <sec>] [--style sword|axe|mage|spear|martial|archer] "
+                  << "[--seed 42] [--cam-yaw -45] [--cam-pitch 20] --out <png> [--metrics-out <json>]\n"
+                  << "   or: vfx_poc0 --batch <jobs.jsonl> [--batch-out <results.jsonl>]\n";
+        return 1;
+    }
+
+    SetTraceLogLevel(LOG_WARNING);
+    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_MSAA_4X_HINT);
+    InitWindow(kWidth, kHeight, "combat_vfx_poc2");
+    SetTargetFPS(60);
+
+    fs::path exeDir = fs::path(argv[0]).parent_path();
+    fs::path shaderDir = fs::exists(exeDir / "shaders") ? (exeDir / "shaders") : exeDir;
+
+    RenderContext ctx{};
+    ctx.Init(shaderDir);
+    if (!ctx.shaders.lit.id || !ctx.shaders.instStatic.id || !ctx.shaders.outline.id) {
+        std::cerr << "[ERROR] Failed to load shaders from " << shaderDir.string() << "\n";
+        ctx.UnloadAll();
+        CloseWindow();
+        return 3;
+    }
+
+    int exitCode = 0;
+    if (!batchPath.empty()) {
+        std::ifstream bfs(batchPath);
+        if (!bfs) {
+            std::cerr << "[ERROR] Failed to open batch file: " << batchPath << "\n";
+            ctx.UnloadAll();
+            CloseWindow();
+            return 2;
+        }
+        std::ofstream bofs;
+        if (!batchOutPath.empty()) {
+            fs::path bp(batchOutPath);
+            if (!bp.parent_path().empty()) fs::create_directories(bp.parent_path());
+            bofs.open(bp);
+        }
+        std::string line;
+        while (std::getline(bfs, line)) {
+            if (line.empty()) continue;
+            bool onlyWs = true;
+            for (char c : line) if (!std::isspace(static_cast<unsigned char>(c))) { onlyWs = false; break; }
+            if (onlyWs) continue;
+            JsonValue obj;
+            JsonScanner sc(line);
+            if (!sc.ParseValue(obj) || obj.type != JsonValue::JObject) {
+                std::cerr << "[ERROR] Invalid JSONL line in batch\n";
+                exitCode = 5;
+                break;
+            }
+            JobParams job{};
+            job.glbPath = obj.GetStr("glb");
+            job.sweepPath = obj.GetStr("sweep");
+            job.specPath = obj.GetStr("spec");
+            job.clipNameArg = obj.GetStr("clip_name");
+            job.clipArg = obj.GetInt("clip", -1);
+            job.frame24 = static_cast<float>(obj.GetNum("frame", 10.0));
+            job.mode = obj.GetStr("mode", "slash");
+            job.quantize = obj.GetInt("quantize", 1);
+            job.tailLod = obj.GetInt("tail_lod", -1);
+            job.passMode = obj.GetStr("pass", "after");
+            job.hitstop = obj.GetInt("hitstop", 0);
+            job.hitstopRealT = static_cast<float>(obj.GetNum("hitstop_real_t", 0.0));
+            job.style = obj.GetStr("style", "sword");
+            job.seed = static_cast<uint32_t>(std::llround(obj.GetNum("seed", 42.0)));
+            job.camYaw = static_cast<float>(obj.GetNum("cam_yaw", -45.0));
+            job.camPitch = static_cast<float>(obj.GetNum("cam_pitch", 20.0));
+            job.outPng = obj.GetStr("out_png");
+            job.metricsOut = obj.GetStr("metrics_out");
+            job.tag = obj.GetStr("tag");
+            if (const JsonValue* ov = obj.Get("overrides")) {
+                job.overrideThicknessVox = ov->GetInt("thickness_vox", -1);
+                job.overrideTrailWindowS = static_cast<float>(ov->GetNum("trail_window_s", -1.0));
+                job.overrideTailLodStepVox = ov->GetInt("tail_lod_step_vox", -1);
+                job.overrideSparkScaleVox = ov->GetInt("spark_scale_vox", -1);
+                job.overrideRingRadiusVox = ov->GetInt("ring_radius_vox", -1);
+            }
+            std::string jsonLine;
+            if (!EvaluateJob(ctx, job, true, jsonLine)) {
+                exitCode = 4;
+                break;
+            }
+            if (bofs.is_open()) bofs << jsonLine << "\n";
+            else std::cout << jsonLine << "\n";
+        }
+    } else {
+        std::string jsonLine;
+        if (!EvaluateJob(ctx, single, false, jsonLine)) {
+            exitCode = 4;
+        }
+    }
+
+    ctx.UnloadAll();
     CloseWindow();
-    return 0;
+    return exitCode;
 }

@@ -10,6 +10,11 @@
     "budget",
     "events"
   ],
+  "$defs": {
+    "style_enum": {
+      "enum": ["sword", "axe", "mage", "spear", "martial", "archer"]
+    }
+  },
   "properties": {
     "schema_version": {
       "const": "1.0"
@@ -71,7 +76,7 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "SweepRibbon" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
               "start_frame_24": { "type": "number", "minimum": 0 },
               "end_frame_24": { "type": "number", "minimum": 0 },
@@ -99,13 +104,13 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "ImpactBurst" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
               "quantize_step_vox": { "type": "integer", "minimum": 1, "default": 1 },
               "hitstop_ms": { "type": "number", "minimum": 0 },
               "hitstop_real_pulse": { "type": "boolean" },
               "anchor_mode": {
-                "enum": ["weapon_tip", "weapon_base", "guard_anchor", "ground_under_tip", "ground_under_base", "char_feet"]
+                "enum": ["weapon_tip", "weapon_base", "guard_anchor", "bow_anchor", "ground_under_tip", "ground_under_base", "char_feet"]
               }
             }
           },
@@ -125,8 +130,10 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "GuardSpark" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
               "quantize_step_vox": { "type": "integer", "minimum": 1 },
               "align_forward_z": { "type": "boolean", "default": true }
             }
@@ -148,7 +155,7 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "GuardBarrier" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
               "align_forward_z": { "type": "boolean" },
               "elevation_deg": { "type": "number", "minimum": -45, "maximum": 45, "default": 8.0 },
@@ -172,7 +179,7 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "CastCircle" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
               "quantize_step_vox": { "type": "integer", "minimum": 1 },
               "radius_vox": { "type": "integer", "minimum": 6, "default": 42 },
@@ -199,7 +206,7 @@
               "id": { "type": "string", "minLength": 1 },
               "clip": { "type": "string", "minLength": 1 },
               "kind": { "const": "GroundShockwave" },
-              "style": { "enum": ["sword", "axe", "mage"] },
+              "style": { "$ref": "#/$defs/style_enum" },
               "trigger_frame_24": { "type": "number", "minimum": 0 },
               "quantize_step_vox": { "type": "integer", "minimum": 1 },
               "max_radius_vox": { "type": "integer", "minimum": 8, "default": 56 },
@@ -208,6 +215,127 @@
               "duration_frames_24": { "type": "number", "exclusiveMinimum": 0, "default": 8.0 },
               "anchor_mode": {
                 "enum": ["ground_under_tip", "ground_under_base", "char_feet"]
+              }
+            }
+          },
+          {
+            "title": "ThrustLine",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox",
+              "thickness_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "ThrustLine" },
+              "style": { "$ref": "#/$defs/style_enum" },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "tail_lod_step_vox": { "type": "integer", "minimum": 1, "default": 2 },
+              "thickness_vox": { "type": "integer", "minimum": 1 },
+              "length_vox": { "type": "integer", "minimum": 4, "default": 42 },
+              "trail_window_s": { "type": "number", "exclusiveMinimum": 0, "default": 0.085 },
+              "debris_count": { "type": "integer", "minimum": 0, "default": 12 },
+              "anchor_mode": { "enum": ["weapon_tip", "weapon_base"] }
+            }
+          },
+          {
+            "title": "LimbSmear",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox",
+              "thickness_vox",
+              "trail_window_s"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "LimbSmear" },
+              "style": { "$ref": "#/$defs/style_enum" },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "tail_lod_step_vox": { "type": "integer", "minimum": 1, "default": 2 },
+              "thickness_vox": { "type": "integer", "minimum": 1 },
+              "trail_window_s": { "type": "number", "exclusiveMinimum": 0 },
+              "limb_bone": { "enum": ["auto", "Hand_R", "Hand_L", "Foot_R", "Foot_L"] },
+              "ring_radius_vox": { "type": "integer", "minimum": 4, "default": 14 },
+              "flash_count": { "type": "integer", "minimum": 0, "default": 10 }
+            }
+          },
+          {
+            "title": "ArrowTrail",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox",
+              "thickness_vox",
+              "trail_window_s"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "ArrowTrail" },
+              "style": { "$ref": "#/$defs/style_enum" },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "tail_lod_step_vox": { "type": "integer", "minimum": 1, "default": 2 },
+              "thickness_vox": { "type": "integer", "minimum": 1 },
+              "trail_window_s": { "type": "number", "exclusiveMinimum": 0 },
+              "sample_count": { "type": "integer", "minimum": 2, "maximum": 16, "default": 5 },
+              "length_vox": { "type": "integer", "minimum": 4, "default": 36 },
+              "impact_sparks": { "type": "integer", "minimum": 0, "default": 10 }
+            }
+          },
+          {
+            "title": "DrawGather",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "DrawGather" },
+              "style": { "$ref": "#/$defs/style_enum" },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
+              "duration_frames_24": { "type": "number", "exclusiveMinimum": 0, "default": 16.0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "radius_vox": { "type": "integer", "minimum": 4, "default": 16 },
+              "gather_particles": { "type": "integer", "minimum": 1, "default": 24 },
+              "anchor_mode": {
+                "enum": ["bow_anchor", "weapon_tip", "weapon_base", "guard_anchor"]
               }
             }
           }

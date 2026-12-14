@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "voxel_base3h_archer_v2",
+  "vox_per_meter": 70.0,
+  "budget": {
+    "max_draw_calls": 8,
+    "max_cubes": 3000,
+    "max_char_occlusion_ratio": 0.35
+  },
+  "events": [
+    {
+      "id": "archer_powershot_draw_gather",
+      "clip": "Archer_PowerShot",
+      "kind": "DrawGather",
+      "style": "archer",
+      "trigger_frame_24": 20.0,
+      "start_frame_24": 10.0,
+      "end_frame_24": 28.0,
+      "duration_frames_24": 18.0,
+      "quantize_step_vox": 1,
+      "radius_vox": 16,
+      "gather_particles": 24,
+      "anchor_mode": "bow_anchor"
+    },
+    {
+      "id": "archer_powershot_arrow_trail",
+      "clip": "Archer_PowerShot",
+      "kind": "ArrowTrail",
+      "style": "archer",
+      "trigger_frame_24": 29.5,
+      "start_frame_24": 28.0,
+      "end_frame_24": 32.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 2,
+      "trail_window_s": 0.08,
+      "sample_count": 5,
+      "length_vox": 38,
+      "impact_sparks": 10
+    },
+    {
+      "id": "archer_shot_arrow_trail",
+      "clip": "Archer_Shot",
+      "kind": "ArrowTrail",
+      "style": "archer",
+      "trigger_frame_24": 19.5,
+      "start_frame_24": 18.0,
+      "end_frame_24": 21.5,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 2,
+      "trail_window_s": 0.075,
+      "sample_count": 5,
+      "length_vox": 34,
+      "impact_sparks": 8
+    },
+    {
+      "id": "archer_rapid_shot_arrow_trail",
+      "clip": "Archer_RapidShot",
+      "kind": "ArrowTrail",
+      "style": "archer",
+      "trigger_frame_24": 10.5,
+      "start_frame_24": 8.5,
+      "end_frame_24": 13.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 2,
+      "trail_window_s": 0.075,
+      "sample_count": 4,
+      "length_vox": 32,
+      "impact_sparks": 8
+    },
+    {
+      "id": "archer_guard_wind_ring",
+      "clip": "Archer_Guard",
+      "kind": "GuardSpark",
+      "style": "archer",
+      "trigger_frame_24": 16.0,
+      "quantize_step_vox": 1,
+      "align_forward_z": true
+    }
+  ]
+}

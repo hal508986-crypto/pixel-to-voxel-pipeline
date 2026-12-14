@@ -52,7 +52,15 @@ def check_v0_structure(
     elif abs(float(vpm) - expected_vpm) > 1e-4:
         failures.append(f"V0_VPM_MISMATCH:{vpm}!={expected_vpm}")
 
-    vox_int_keys = ("quantize_step_vox", "tail_lod_step_vox", "thickness_vox", "radius_vox", "max_radius_vox")
+    vox_int_keys = (
+        "quantize_step_vox",
+        "tail_lod_step_vox",
+        "thickness_vox",
+        "radius_vox",
+        "max_radius_vox",
+        "length_vox",
+        "ring_radius_vox",
+    )
     for idx, ev in enumerate(spec.get("events", [])):
         if not isinstance(ev, dict):
             continue
@@ -149,29 +157,34 @@ def check_v3_temporal(
         if float(trig) < 0.0 or float(trig) > max_f24 + 1e-4:
             failures.append(f"V3_TRIGGER_OUT_OF_RANGE:{clip}@f{trig}>{max_f24:.2f}")
 
-        if ev.get("kind") == "SweepRibbon":
+        kind = ev.get("kind")
+        if kind in ("SweepRibbon", "ThrustLine", "LimbSmear", "ArrowTrail", "DrawGather", "GuardSpark"):
             sf = ev.get("start_frame_24")
             ef = ev.get("end_frame_24")
-            if isinstance(sf, (int, float)) and isinstance(ef, (int, float)):
+            has_explicit_window = isinstance(sf, (int, float)) and isinstance(ef, (int, float))
+            if has_explicit_window:
                 w0_f, w1_f = float(sf), float(ef)
-            else:
+            elif kind in ("SweepRibbon", "ThrustLine", "LimbSmear", "ArrowTrail"):
                 tw_s = float(ev.get("trail_window_s", 0.095))
                 w1_f = float(trig)
                 w0_f = max(0.0, w1_f - tw_s * 24.0)
+            else:
+                w0_f, w1_f = float(trig), float(trig)
 
             if w0_f < 0.0 or w1_f > max_f24 + 1e-4 or w0_f > w1_f:
                 failures.append(f"V3_WINDOW_OUT_OF_RANGE:{clip}[{w0_f:.2f},{w1_f:.2f}]/{max_f24:.2f}")
                 continue
 
-            w0_t, w1_t = w0_f / 24.0, w1_f / 24.0
-            times = sw.get("times", [])
-            gates = sw.get("active_gate", [])
-            overlaps = any(
-                bool(g) and (w0_t - 1e-4 <= float(t) <= w1_t + 1e-4)
-                for t, g in zip(times, gates)
-            )
-            if not overlaps:
-                failures.append(f"V3_SWEEP_NO_ACTIVE_OVERLAP:{clip}[{w0_f:.2f},{w1_f:.2f}]")
+            if kind in ("SweepRibbon", "ThrustLine", "LimbSmear", "ArrowTrail"):
+                w0_t, w1_t = w0_f / 24.0, w1_f / 24.0
+                times = sw.get("times", [])
+                gates = sw.get("active_gate", [])
+                overlaps = any(
+                    bool(g) and (w0_t - 1e-4 <= float(t) <= w1_t + 1e-4)
+                    for t, g in zip(times, gates)
+                )
+                if not overlaps:
+                    failures.append(f"V3_SWEEP_NO_ACTIVE_OVERLAP:{clip}[{w0_f:.2f},{w1_f:.2f}]")
 
     return {
         "passed": len(failures) == 0,

@@ -15,10 +15,19 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from PIL import Image
+
 from research.combat_motion_core.glb_rig import RigGLB
 from research.combat_vfx.__main__ import main as cli_main
-from research.combat_vfx.extract_sweep import extract_sweep, extract_weapon_endpoints, list_clips
+from research.combat_vfx.budget_scan import scan_clip_budget
+from research.combat_vfx.extract_sweep import (
+    extract_bone_endpoints,
+    extract_sweep,
+    extract_weapon_endpoints,
+    list_clips,
+)
 from research.combat_vfx.spec import UNKNOWN_SCHEMA_WARNING, load_vfx_spec, validate_vfx_spec
+from research.combat_vfx.vfx_audit_pack import build_vfx_audit_pack, verify_blind_isolation
 from research.combat_vfx.vfx_gate import (
     check_v0_structure,
     check_v1_geometry,
@@ -27,8 +36,13 @@ from research.combat_vfx.vfx_gate import (
     evaluate_vfx_gate,
 )
 from research.combat_vfx.vfx_ledger import distill_vfx_priors, iter_vfx_runs, record_vfx_run
+from research.combat_vfx.vfx_qd import run_vfx_qd
 
-INPUT_DIR = REPO_ROOT / "outputs" / "combat_vfx_poc0" / "inputs"
+INPUT_DIR = (
+    REPO_ROOT / "outputs" / "combat_vfx_poc2" / "inputs"
+    if (REPO_ROOT / "outputs" / "combat_vfx_poc2" / "inputs").exists()
+    else REPO_ROOT / "outputs" / "combat_vfx_poc0" / "inputs"
+)
 SPECS_DIR = REPO_ROOT / "research" / "combat_vfx" / "specs"
 
 CASES = [
@@ -37,9 +51,18 @@ CASES = [
     ("voxel_base3h_mage_v2.glb", "Mage_WideSweep", "Mage_Guard"),
 ]
 
+ALL_6_CASES = CASES + [
+    ("voxel_base3h_spearman_v2.glb", "Spear_Thrust", "Spear_Guard"),
+    ("voxel_base3h_martial_artist_v3.glb", "Martial_Punch", "Martial_Guard"),
+    ("voxel_base3h_archer_v2.glb", "Archer_PowerShot", "Archer_Guard"),
+]
+
 SPEC_FILES = [
     SPECS_DIR / "swordsman_v2.vfx.json",
+    SPECS_DIR / "spearman_v2.vfx.json",
     SPECS_DIR / "axe_1h_v2.vfx.json",
+    SPECS_DIR / "martial_artist_v3.vfx.json",
+    SPECS_DIR / "archer_v2.vfx.json",
     SPECS_DIR / "mage_v2.vfx.json",
 ]
 
@@ -331,4 +354,223 @@ def test_vfx_ledger_immutability_distill_and_no_abs_paths(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     assert cli_main(["gate", "--spec", str(spec_path), "--metrics", str(bad_m)]) == 2
+
+
+@pytest.mark.parametrize("glb_name,atk_clip,guard_clip", ALL_6_CASES)
+def test_all_6_classes_sweep_and_v1(glb_name: str, atk_clip: str, guard_clip: str) -> None:
+    glb = INPUT_DIR / glb_name
+    if not glb.exists():
+        pytest.skip(f"ローカル検証 GLB 未配置: {glb_name}")
+
+    sw_atk = extract_sweep(glb, atk_clip, hz=96.0, bone="auto")
+    sw_grd = extract_sweep(glb, guard_clip, hz=96.0, bone="auto")
+    _check_all_finite(sw_atk)
+    _check_all_finite(sw_grd)
+    assert check_v1_geometry(sw_atk)["passed"]
+    assert check_v1_geometry(sw_grd)["passed"]
+    assert len(sw_atk["bow_anchor"]) == 3
+    assert any(sw_atk["active_gate"])
+
+    if "martial_artist" in glb_name:
+        assert sw_atk["active_bone"] in ("Hand_R", "Hand_L", "Foot_R", "Foot_L")
+        sw_foot = extract_sweep(glb, "Martial_RoundhouseKick", hz=96.0, bone="Foot_R")
+        assert sw_foot["active_bone"] == "Foot_R"
+        assert check_v1_geometry(sw_foot)["passed"]
+        rig = RigGLB(glb)
+        ax_f, b_f, t_f = extract_bone_endpoints(rig, "Foot_R")
+        assert math.isclose(float(np.linalg.norm(ax_f)), 1.0, abs_tol=1e-5)
+        assert float(np.linalg.norm(t_f - b_f)) > 0.1
+    if "archer" in glb_name:
+        assert sw_atk["active_bone"] == "Weapon_R"
+        assert "bow_pos" in sw_atk and len(sw_atk["bow_pos"]) == len(sw_atk["times"])
+
+
+def test_new_4_event_kinds_schema_and_gate() -> None:
+    sample_spec = {
+        "schema_version": "1.0",
+        "asset_id": "test_phase2_kinds",
+        "vox_per_meter": 70.0,
+        "budget": {"max_draw_calls": 8, "max_cubes": 3000, "max_char_occlusion_ratio": 0.35},
+        "events": [
+            {
+                "id": "ev_thrust", "clip": "Spear_Thrust", "kind": "ThrustLine", "style": "spear",
+                "trigger_frame_24": 8.5, "start_frame_24": 7.0, "end_frame_24": 13.0,
+                "quantize_step_vox": 1, "tail_lod_step_vox": 2, "thickness_vox": 2, "length_vox": 44,
+                "trail_window_s": 0.085, "debris_count": 12, "anchor_mode": "weapon_tip",
+            },
+            {
+                "id": "ev_limb", "clip": "Martial_Punch", "kind": "LimbSmear", "style": "martial",
+                "trigger_frame_24": 7.0, "start_frame_24": 5.5, "end_frame_24": 10.5,
+                "quantize_step_vox": 1, "tail_lod_step_vox": 2, "thickness_vox": 3,
+                "trail_window_s": 0.085, "limb_bone": "Hand_R", "ring_radius_vox": 12, "flash_count": 10,
+            },
+            {
+                "id": "ev_arrow", "clip": "Archer_PowerShot", "kind": "ArrowTrail", "style": "archer",
+                "trigger_frame_24": 29.5, "start_frame_24": 28.0, "end_frame_24": 32.0,
+                "quantize_step_vox": 1, "tail_lod_step_vox": 2, "thickness_vox": 2,
+                "trail_window_s": 0.08, "sample_count": 5, "length_vox": 38, "impact_sparks": 10,
+            },
+            {
+                "id": "ev_draw", "clip": "Archer_PowerShot", "kind": "DrawGather", "style": "archer",
+                "trigger_frame_24": 20.0, "start_frame_24": 10.0, "end_frame_24": 28.0,
+                "duration_frames_24": 18.0, "quantize_step_vox": 1, "radius_vox": 16,
+                "gather_particles": 24, "anchor_mode": "bow_anchor",
+            },
+        ],
+    }
+    res = validate_vfx_spec(sample_spec)
+    assert res["valid"], res["errors"]
+
+    bad_spec = copy.deepcopy(sample_spec)
+    bad_spec["events"][2]["sample_count"] = 99
+    assert not validate_vfx_spec(bad_spec)["valid"]
+
+
+def test_budget_scan_lightweight_mock(tmp_path: Path) -> None:
+    spec_path = SPECS_DIR / "swordsman_v2.vfx.json"
+    sw_path = tmp_path / "sword.sweep.json"
+    sw_path.write_text(json.dumps(_make_synthetic_sweep("Sword_Slash_01")), encoding="utf-8")
+    glb_dummy = tmp_path / "dummy.glb"
+    glb_dummy.write_bytes(b"glTF")
+
+    def _mock_runner_ok(jobs: list[dict]) -> list[dict]:
+        return [
+            {
+                "clip": j["clip_name"],
+                "frame_24": j["frame"],
+                "vfx_draw_calls": 4,
+                "vfx_cube_count": 800 + int(j["frame"] * 20),
+                "char_occlusion_ratio": 0.05,
+                "vfx_screen_coverage": 0.02,
+                "vfx_visible_px": 1500,
+                "spurious_vfx_ink_px": 0,
+                "frame_ms": 0.9,
+            }
+            for j in jobs
+        ]
+
+    out_json = tmp_path / "scan_ok.json"
+    rep_ok = scan_clip_budget(glb_dummy, sw_path, spec_path, step_frames=2.0, out_path=out_json, runner=_mock_runner_ok)
+    assert rep_ok["all_frames_pass_v5"] is True
+    assert rep_ok["frames_scanned"] >= 10
+    assert rep_ok["peak_cubes"] <= 3000
+    assert out_json.exists()
+
+    def _mock_runner_fail(jobs: list[dict]) -> list[dict]:
+        res = _mock_runner_ok(jobs)
+        res[3]["vfx_cube_count"] = 3450
+        return res
+
+    rep_fail = scan_clip_budget(glb_dummy, sw_path, spec_path, step_frames=2.0, runner=_mock_runner_fail)
+    assert rep_fail["all_frames_pass_v5"] is False
+    assert len(rep_fail["violations"]) == 1
+    assert rep_fail["peak_cubes"] == 3450
+
+
+def test_vfx_qd_lightweight_mock(tmp_path: Path) -> None:
+    spec_path = SPECS_DIR / "swordsman_v2.vfx.json"
+    sw_path = tmp_path / "sword.sweep.json"
+    sw_path.write_text(json.dumps(_make_synthetic_sweep("Sword_Slash_01")), encoding="utf-8")
+    glb_dummy = tmp_path / "dummy.glb"
+    glb_dummy.write_bytes(b"glTF")
+
+    def _mock_eval(jobs: list[dict]) -> list[dict]:
+        out = []
+        for j in jobs:
+            p = j["overrides"]
+            thick = p["thickness_vox"]
+            win = p["trail_window_s"]
+            lod = p["tail_lod_step_vox"]
+            ring = p["ring_radius_vox"]
+            cubes = 400 * thick + int(win * 4000) + (900 if lod == 1 else 0) + ring * 15
+            occ = round(min(0.40, 0.02 * thick + 0.35 * win + 0.002 * ring), 6)
+            cov = round(min(0.075, 0.004 * thick + 0.14 * win + 0.0007 * ring), 6)
+            out.append({
+                "clip": j["clip_name"],
+                "frame_24": j["frame"],
+                "vfx_draw_calls": 4,
+                "vfx_cube_count": cubes,
+                "char_occlusion_ratio": occ,
+                "vfx_screen_coverage": cov,
+                "vfx_visible_px": int(cov * 1280 * 720),
+                "spurious_vfx_ink_px": 0,
+                "frame_ms": 0.7,
+            })
+        return out
+
+    qd_dir = tmp_path / "qd_out"
+    summary = run_vfx_qd(
+        glb_dummy, sw_path, spec_path, qd_dir,
+        clip_name="Sword_Slash_01", frame_24=10.0,
+        n_init=12, n_iters=2, batch_size=12,
+        render_reps=False, evaluator=_mock_eval,
+    )
+    assert summary["archive_metrics"]["elites"] >= 4
+    assert summary["valid_rate"] >= 0.60
+    assert set(summary["representatives"].keys()) == {"cleanest", "balanced", "dynamic"}
+    assert (qd_dir / "vfx_qd_summary.json").exists()
+    assert (qd_dir / "eval_log.jsonl").exists()
+    assert (qd_dir / "vfx_qd_catalog.html").exists()
+    assert (qd_dir / "ledger" / "vfx_priors.json").exists()
+
+
+def test_vfx_audit_pack_3layer_and_blind_isolation(tmp_path: Path) -> None:
+    img_a = tmp_path / "orig_a.png"
+    img_b = tmp_path / "orig_b.png"
+    Image.new("RGBA", (320, 180), (40, 60, 90, 255)).save(img_a)
+    Image.new("RGBA", (320, 180), (50, 70, 110, 255)).save(img_b)
+
+    pairs = [{
+        "candidate_a": {
+            "label": "swordsman_cleanest",
+            "png": img_a,
+            "spec": SPECS_DIR / "swordsman_v2.vfx.json",
+            "metrics": {
+                "vfx_draw_calls": 4,
+                "vfx_cube_count": 900,
+                "char_occlusion_ratio": 0.05,
+                "vfx_screen_coverage": 0.015,
+                "spurious_vfx_ink_px": 0,
+            },
+        },
+        "candidate_b": {
+            "label": "swordsman_dynamic",
+            "png": img_b,
+            "spec": SPECS_DIR / "swordsman_v2.vfx.json",
+            "metrics": {
+                "vfx_draw_calls": 5,
+                "vfx_cube_count": 1800,
+                "char_occlusion_ratio": 0.14,
+                "vfx_screen_coverage": 0.042,
+                "spurious_vfx_ink_px": 0,
+            },
+        },
+        "note": "cleanest vs dynamic",
+    }]
+
+    pack_dir = tmp_path / "audit_pack"
+    res = build_vfx_audit_pack(pairs, pack_dir, seed=7)
+    assert res["blind_isolation"]["clean"] is True
+    assert res["blind_isolation"]["leak_count"] == 0
+
+    blind_dir = pack_dir / "blind"
+    assert (blind_dir / "instructions.md").exists()
+    tpl = json.loads((blind_dir / "observation_template.json").read_text(encoding="utf-8"))
+    slot_tpl = tpl["pairs"]["pair_01"]
+    for k in ("motion_readability", "voxel_granularity_harmony", "outline_cleanliness", "preference"):
+        assert k in slot_tpl
+    assert (blind_dir / "pair_01_full.png").exists()
+    assert (blind_dir / "pair_01_64px.png").exists()
+    assert Image.open(blind_dir / "pair_01_64px.png").height == 64
+
+    assert (pack_dir / "evidence" / "v0_v5_gate_summary.json").exists()
+    assert (pack_dir / "evidence" / "reviewer_brief.md").exists()
+    assert (pack_dir / "private" / "pair_mapping.json").exists()
+    assert (pack_dir / "private" / "generation_manifest.json").exists()
+
+    # Negative: verify leak detector catches leaks in blind/
+    (blind_dir / "oops_leak.txt").write_text("cleanest V5 char_occlusion_ratio=0.1", encoding="utf-8")
+    leak_rep = verify_blind_isolation(blind_dir)
+    assert leak_rep["clean"] is False
+    assert leak_rep["leak_count"] >= 3
 

@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "voxel_base3h_spearman_v2",
+  "vox_per_meter": 70.0,
+  "budget": {
+    "max_draw_calls": 8,
+    "max_cubes": 3000,
+    "max_char_occlusion_ratio": 0.35
+  },
+  "events": [
+    {
+      "id": "spear_thrust_line",
+      "clip": "Spear_Thrust",
+      "kind": "ThrustLine",
+      "style": "spear",
+      "trigger_frame_24": 8.5,
+      "start_frame_24": 7.0,
+      "end_frame_24": 13.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 2,
+      "length_vox": 44,
+      "trail_window_s": 0.085,
+      "debris_count": 14,
+      "anchor_mode": "weapon_tip"
+    },
+    {
+      "id": "spear_lunge_line",
+      "clip": "Spear_Lunge",
+      "kind": "ThrustLine",
+      "style": "spear",
+      "trigger_frame_24": 12.5,
+      "start_frame_24": 10.0,
+      "end_frame_24": 17.5,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "length_vox": 50,
+      "trail_window_s": 0.09,
+      "debris_count": 16,
+      "anchor_mode": "weapon_tip"
+    },
+    {
+      "id": "spear_sweep_ribbon",
+      "clip": "Spear_Sweep",
+      "kind": "SweepRibbon",
+      "style": "spear",
+      "trigger_frame_24": 13.0,
+      "start_frame_24": 9.5,
+      "end_frame_24": 16.5,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 3,
+      "thickness_vox": 3,
+      "trail_window_s": 0.08
+    },
+    {
+      "id": "spear_heavy_ribbon",
+      "clip": "Spear_Heavy",
+      "kind": "SweepRibbon",
+      "style": "spear",
+      "trigger_frame_24": 22.0,
+      "start_frame_24": 19.5,
+      "end_frame_24": 25.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 3,
+      "thickness_vox": 3,
+      "trail_window_s": 0.085
+    },
+    {
+      "id": "spear_heavy_shockwave",
+      "clip": "Spear_Heavy",
+      "kind": "GroundShockwave",
+      "style": "spear",
+      "trigger_frame_24": 23.0,
+      "quantize_step_vox": 1,
+      "max_radius_vox": 52,
+      "debris_count": 16,
+      "debris_kind": "metal_spark",
+      "duration_frames_24": 7.0,
+      "anchor_mode": "ground_under_tip"
+    },
+    {
+      "id": "spear_guard_spark",
+      "clip": "Spear_Guard",
+      "kind": "GuardSpark",
+      "style": "spear",
+      "trigger_frame_24": 16.0,
+      "quantize_step_vox": 1,
+      "align_forward_z": true
+    }
+  ]
+}
