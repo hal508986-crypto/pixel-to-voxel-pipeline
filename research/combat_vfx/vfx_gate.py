@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Callable, Sequence
 
+from .box16 import Box16, check_vfx_stream_invariants, crossed_hits
 from .spec import validate_vfx_spec
 
 DEFAULT_VPM = 70.0
@@ -278,4 +279,51 @@ def evaluate_vfx_gate(
         "passed": len(all_failures) == 0,
         "failures": all_failures,
         "stages": stages,
+    }
+
+
+def check_v3_stream_and_hits(
+    sample_fn: Callable[[float], Sequence[Box16]],
+    *,
+    end_frame_24: float = 72.0,
+    hz: float = 96.0,
+    max_cubes: int = 3000,
+    max_buckets: int = 8,
+    tile_hits: Sequence[tuple[float, int, int]] | None = None,
+    expected_tile_count: int | None = None,
+) -> dict[str, Any]:
+    """V3拡張: 96Hz 二重サンプリング決定論・始終点残留ゼロ・`(prev, cur]` タイル判定漏れゼロを検査する。"""
+    rep = check_vfx_stream_invariants(
+        sample_fn,
+        end_frame_24=end_frame_24,
+        hz=hz,
+        max_cubes=max_cubes,
+        max_buckets=max_buckets,
+        require_clean_recovery=True,
+    )
+    failures = list(rep["failures"])
+
+    if tile_hits is not None:
+        seen_tiles: set[tuple[int, int]] = set()
+        total_fired = 0
+        steps = max(1, int(math.ceil(end_frame_24)))
+        for f in range(steps):
+            fired = crossed_hits(tile_hits, float(f), float(f + 1), quarter_turns=0)
+            total_fired += len(fired)
+            for _hf, dx, dz in fired:
+                seen_tiles.add((dx, dz))
+        if expected_tile_count is not None and len(seen_tiles) != expected_tile_count:
+            failures.append(f"V3_TILE_COUNT_MISMATCH:{len(seen_tiles)}!={expected_tile_count}")
+        if total_fired != len(tile_hits):
+            failures.append(f"V3_TILE_TRIGGER_LEAK:{total_fired}!={len(tile_hits)}")
+        if crossed_hits(tile_hits, end_frame_24, 0.0, quarter_turns=0):
+            failures.append("V3_REWIND_TRIGGERED_HIT")
+
+    return {
+        "passed": len(failures) == 0,
+        "steps_checked": rep["steps_checked"],
+        "peak_cubes": rep["peak_cubes"],
+        "peak_frame_24": rep["peak_frame_24"],
+        "peak_buckets": rep["peak_buckets"],
+        "failures": failures,
     }

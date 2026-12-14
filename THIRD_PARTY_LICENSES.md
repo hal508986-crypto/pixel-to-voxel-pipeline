@@ -19,6 +19,7 @@ External tools, libraries, and optional AI models are **not bundled** in this re
 | **trimesh** | [mikedh/trimesh](https://github.com/mikedh/trimesh) | **MIT License** | Geometry verification | Development / pipeline script dependency only. |
 | **pygltflib** | [luke-a/pygltflib](https://github.com/luke-a/pygltflib) | **MIT License** | glTF binary inspection, coordinate normalization, NEAREST sampler baking | Development / pipeline script dependency only. |
 | **psutil** | [giampaolo/psutil](https://github.com/giampaolo/psutil) | **BSD-3-Clause** | Process memory/CPU instrumentation | Development / benchmark script dependency only. |
+| **ARCANA 四境魔術録** | External VFX study (`arcana.hpp`, `handoff.hpp`) | **MIT License** | Stateless 16-byte Box16 voxel spell VFX choreography (`Phoenix`, `Glacier`, `Thunder`, `Eclipse`) integrated in `research/combat_vfx/native/` and `viewer/studio/` | Copyright (c) 2026 ARCANA contributors. |
 
 ---
 

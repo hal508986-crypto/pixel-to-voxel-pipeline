@@ -42,7 +42,7 @@ $quotedSources = ($sources | ForEach-Object { "`"$_`"" }) -join " "
 $oldPath = $env:Path
 try {
     $env:Path = "$(Split-Path -Parent $vswhere);$env:Path"
-    $cmd = "call `"$vcvars`" >nul && cl /nologo /utf-8 /std:c++17 /O2 /Oi /Ot /GL /fp:fast /EHsc /MD /I`"$incDir`" /I`"$studioSrcDir`" /I`"$viewerSrcDir`" $quotedSources /Fo`"$objDir\\`" /Fe`"$exePath`" /link /LTCG /LIBPATH:`"$libDir`" raylib.lib winmm.lib gdi32.lib user32.lib shell32.lib ole32.lib comdlg32.lib uuid.lib opengl32.lib"
+    $cmd = "call `"$vcvars`" >nul && cl /nologo /utf-8 /std:c++17 /O2 /Oi /Ot /GL /fp:fast /EHsc /MD /I`"$repoRoot`" /I`"$incDir`" /I`"$studioSrcDir`" /I`"$viewerSrcDir`" $quotedSources /Fo`"$objDir\\`" /Fe`"$exePath`" /link /LTCG /LIBPATH:`"$libDir`" raylib.lib winmm.lib gdi32.lib user32.lib shell32.lib ole32.lib comdlg32.lib uuid.lib opengl32.lib"
     Write-Host "Building standalone voxel_studio_viewer.exe with MSVC x64 (static raylib.lib, embedded shaders)..."
     cmd.exe /d /c $cmd
     if ($LASTEXITCODE -ne 0) { throw "voxel_studio_viewer build failed ($LASTEXITCODE)." }

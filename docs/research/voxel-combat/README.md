@@ -6,7 +6,7 @@
 |---|---|
 |素体の生成、ピボットや基本モーションの変更|[素体仕様](../../voxel-base3h-ref.md)・[ビルダー](../../../scripts/build_voxel_base3h_ref.py)・[骨格](../../../configs/voxel_base3h_ref_skeleton.json)・[動作](../../../configs/voxel_base3h_ref_animations.json)|
 |新しい演技の制作・評価|[Skill](knowledge/voxel-combat-animation-skill/SKILL.md)・[異種モデル2段パイプライン](cross-model-pipeline.md)・[共通モーションコア](../../../research/combat_motion_core/README.md)・[制作担当](knowledge/voxel-combat-animation-skill/templates/producer.md)・[独立評価](knowledge/voxel-combat-animation-skill/templates/reviewer.md)|
-|戦闘VFX設計・外部広域魔法知見|[戦闘VFX研究基盤](../../../research/combat_vfx/README.md)・[四境魔術録（ARCANA）VFX知見蒸留](vfx-knowledge-arcana-astra.md)|
+|戦闘VFX制作・広域魔法設計|[VFX制作プレイブック](vfx-authoring-playbook.md)・[戦闘VFX研究基盤](../../../research/combat_vfx/README.md)・[四境魔術録（ARCANA）知見蒸留](vfx-knowledge-arcana-astra.md)|
 |採否と失敗の原因を調べる|[採用記録](knowledge/ADOPTION.md)・[レポート](knowledge/REPORT.md)・[判断の経緯](knowledge/DECISIONS.md)・[知見台帳](knowledge/data/evidence.csv)|
 |比較を再解釈する|[測定条件](knowledge/METHODS.md)・[時間配分](knowledge/data/phases.csv)・[感度](knowledge/data/sensitivity.csv)・[移植試験計画](knowledge/TRANSFER.md)|
 |過去の比較対照を参照する|[片手剣士v1](../base3h-swordsman-1h/README.md)を固定して別名のv2と比較する|

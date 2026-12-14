@@ -1,5 +1,6 @@
 #include "combat_vfx_runtime.h"
 #include "win_platform.h"
+#include "research/combat_vfx/native/arcana_spells.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -1532,6 +1533,36 @@ VfxStyleMode ParseVfxStyleMode(const std::string& s) {
     return VfxStyleMode::Auto;
 }
 
+const char* ArcanaSpellModeName(ArcanaSpellMode m) {
+    switch (m) {
+        case ArcanaSpellMode::None:    return "Off";
+        case ArcanaSpellMode::Phoenix: return "Phoenix";
+        case ArcanaSpellMode::Glacier: return "Glacier";
+        case ArcanaSpellMode::Thunder: return "Thunder";
+        case ArcanaSpellMode::Eclipse: return "Eclipse";
+    }
+    return "Off";
+}
+
+const char* ArcanaSpellAoeLabel(ArcanaSpellMode m) {
+    switch (m) {
+        case ArcanaSpellMode::Phoenix: return arcana::GetSpellMeta(arcana::Phoenix).aoeLabel;
+        case ArcanaSpellMode::Glacier: return arcana::GetSpellMeta(arcana::Glacier).aoeLabel;
+        case ArcanaSpellMode::Thunder: return arcana::GetSpellMeta(arcana::Thunder).aoeLabel;
+        case ArcanaSpellMode::Eclipse: return arcana::GetSpellMeta(arcana::Eclipse).aoeLabel;
+        default: return "";
+    }
+}
+
+ArcanaSpellMode ParseArcanaSpellMode(const std::string& s) {
+    std::string lo = ToLowerAscii(s);
+    if (lo == "phoenix" || lo == "fire" || lo == "1") return ArcanaSpellMode::Phoenix;
+    if (lo == "glacier" || lo == "ice" || lo == "2") return ArcanaSpellMode::Glacier;
+    if (lo == "thunder" || lo == "lightning" || lo == "3") return ArcanaSpellMode::Thunder;
+    if (lo == "eclipse" || lo == "void" || lo == "4") return ArcanaSpellMode::Eclipse;
+    return ArcanaSpellMode::None;
+}
+
 StylePalette GetStylePalette(const std::string& style) {
     StylePalette sp{};
     sp.litBucket[0] = false;
@@ -1540,6 +1571,8 @@ StylePalette GetStylePalette(const std::string& style) {
     sp.litBucket[3] = false;
     sp.litBucket[4] = true;
     sp.litBucket[5] = true;
+    sp.litBucket[6] = true;
+    sp.litBucket[7] = true;
 
     if (style == "axe") {
         sp.buckets[0] = { 255, 250, 224, 255 };
@@ -1603,24 +1636,45 @@ void VfxBuckets::Init() {
     if (ready) return;
     cubeMesh = GenMeshCube(1.0f, 1.0f, 1.0f);
     cubeMat = LoadMaterialDefault();
-    for (int i = 0; i < 6; ++i) bufs[i].Reserve(1024);
+    for (int i = 0; i < kVfxBucketCount; ++i) bufs[i].Reserve(1024);
     ready = true;
 }
 
 void VfxBuckets::Clear() {
-    for (int i = 0; i < 6; ++i) matrices[i].clear();
+    for (int i = 0; i < kVfxBucketCount; ++i) matrices[i].clear();
 }
 
 int VfxBuckets::TotalCubes() const {
     int n = 0;
-    for (int i = 0; i < 6; ++i) n += static_cast<int>(matrices[i].size());
+    for (int i = 0; i < kVfxBucketCount; ++i) n += static_cast<int>(matrices[i].size());
     return n;
 }
 
 void VfxBuckets::AddBox(int bucket, Vector3 center, Vector3 scale, Vector3 rotRad) {
-    if (bucket < 0 || bucket >= 6) return;
+    if (bucket < 0 || bucket >= kVfxBucketCount) return;
     Matrix m = MatrixMultiply(
         MatrixMultiply(MatrixScale(scale.x, scale.y, scale.z), MatrixRotateXYZ(rotRad)),
+        MatrixTranslate(center.x, center.y, center.z));
+    matrices[bucket].push_back(MatrixToFloatV(m));
+}
+
+void VfxBuckets::AddBoxAxis(int bucket, Vector3 center, Vector3 scale, Vector3 localAxisY, int quarterTurns) {
+    if (bucket < 0 || bucket >= kVfxBucketCount) return;
+    Vector3 ax = Vector3Normalize(localAxisY);
+    if (Vector3LengthSqr(ax) < 1e-6f) ax = { 0.0f, 1.0f, 0.0f };
+    // Handoff invariant: rotate(+Y -> localAxisY) FIRST, then quarterTurns * 90deg yaw SECOND.
+    Quaternion qLocal = QuaternionIdentity();
+    if (ax.y < -0.9999f) {
+        qLocal = QuaternionFromAxisAngle({ 1.0f, 0.0f, 0.0f }, PI);
+    } else if (ax.y < 0.999999f) {
+        qLocal = QuaternionFromVector3ToVector3({ 0.0f, 1.0f, 0.0f }, ax);
+    }
+    int turns = quarterTurns & 3;
+    Quaternion qFinal = (turns != 0)
+        ? QuaternionMultiply(QuaternionFromAxisAngle({ 0.0f, 1.0f, 0.0f }, turns * 0.5f * PI), qLocal)
+        : qLocal;
+    Matrix m = MatrixMultiply(
+        MatrixMultiply(MatrixScale(scale.x, scale.y, scale.z), QuaternionToMatrix(qFinal)),
         MatrixTranslate(center.x, center.y, center.z));
     matrices[bucket].push_back(MatrixToFloatV(m));
 }
@@ -1628,7 +1682,7 @@ void VfxBuckets::AddBox(int bucket, Vector3 center, Vector3 scale, Vector3 rotRa
 int VfxBuckets::Draw(Shader instStaticShader, int instEnableLitLoc, const StylePalette& pal) {
     if (!ready) return 0;
     int drawCalls = 0;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < kVfxBucketCount; ++i) {
         if (matrices[i].empty()) continue;
         int litVal = pal.litBucket[i] ? 1 : 0;
         SetShaderValue(instStaticShader, instEnableLitLoc, &litVal, SHADER_UNIFORM_INT);
@@ -1646,7 +1700,7 @@ int VfxBuckets::Draw(Shader instStaticShader, int instEnableLitLoc, const StyleP
 
 void VfxBuckets::Unload() {
     if (!ready) return;
-    for (int i = 0; i < 6; ++i) bufs[i].Unload();
+    for (int i = 0; i < kVfxBucketCount; ++i) bufs[i].Unload();
     UnloadMesh(cubeMesh);
     cubeMat.shader.id = rlGetShaderIdDefault();
     UnloadMaterial(cubeMat);
@@ -2147,6 +2201,102 @@ VfxEvalResult EvaluateCombatVfx(
         }
     }
 
+    res.cubeCount = outBuckets.TotalCubes();
+    return res;
+}
+
+VfxEvalResult EvaluateArcanaSpellVfx(
+    ArcanaSpellMode mode,
+    float frame24,
+    Vector3 origin,
+    int quarterTurns,
+    bool showTileFootprint,
+    VfxBuckets& outBuckets)
+{
+    VfxEvalResult res{};
+    res.budgetMaxDrawCalls = 8;
+    res.budgetMaxCubes = arcana::maxBoxes;
+    res.budgetMaxCharOcclusion = 0.35f;
+
+    if (mode == ArcanaSpellMode::None) return res;
+
+    arcana::Spell sp = arcana::Phoenix;
+    switch (mode) {
+        case ArcanaSpellMode::Phoenix: sp = arcana::Phoenix; break;
+        case ArcanaSpellMode::Glacier: sp = arcana::Glacier; break;
+        case ArcanaSpellMode::Thunder: sp = arcana::Thunder; break;
+        case ArcanaSpellMode::Eclipse: sp = arcana::Eclipse; break;
+        default: return res;
+    }
+
+    const arcana::SpellMeta& meta = arcana::GetSpellMeta(sp);
+    StylePalette pal{};
+    for (int i = 0; i < kVfxBucketCount; ++i) {
+        pal.buckets[i] = { meta.palette[i].r, meta.palette[i].g, meta.palette[i].b, 255 };
+        pal.litBucket[i] = (i >= 5);
+    }
+    res.activePalette = pal;
+    res.usedSpec = true;
+
+    arcana::Frame scratch{};
+    bool ok = arcana::emit(scratch, sp, frame24, { origin.x, origin.y, origin.z }, quarterTurns,
+        [&](const arcana::Instance& inst, int turn) {
+            outBuckets.AddBoxAxis(
+                static_cast<int>(inst.bucket),
+                { inst.center.x, inst.center.y, inst.center.z },
+                { inst.size.x, inst.size.y, inst.size.z },
+                { inst.axis.x, inst.axis.y, inst.axis.z },
+                turn);
+        });
+    if (!ok) {
+        res.warning = "ARCANA_FRAME_OVERFLOW_OR_INVALID";
+    }
+
+    float lastHitF = arcana::hitF;
+    float lightPeak = 0.0f;
+    Vector3 lightTarget = origin;
+    const float barLen = 62.0f * kVfxVoxSize;
+    const float barThick = 2.0f * kVfxVoxSize;
+    const float barHalfOff = 30.0f * kVfxVoxSize;
+    const float barY = 2.0f * kVfxVoxSize;
+
+    arcana::impacts(sp, [&](arcana::Hit h) {
+        lastHitF = std::max(lastHitF, h.frame24);
+        arcana::V hp = arcana::turnVec({ static_cast<float>(h.dx), 0.0f, static_cast<float>(h.dz) }, quarterTurns);
+        Vector3 tc{ origin.x + hp.x, origin.y, origin.z + hp.z };
+        float delta = frame24 - h.frame24;
+        if (delta >= 0.0f) {
+            float p = std::exp(-0.18f * delta);
+            if (p >= lightPeak) {
+                lightPeak = p;
+                lightTarget = tc;
+            }
+        }
+        if (showTileFootprint && frame24 > 0.0f && frame24 < arcana::endF && outBuckets.TotalCubes() + 4 <= arcana::maxBoxes) {
+            int bin = (delta >= 0.0f && delta < 4.0f) ? 0 : ((delta < 0.0f) ? 2 : 1);
+            outBuckets.AddBox(bin, { tc.x, tc.y + barY, tc.z - barHalfOff }, { barLen, kVfxVoxSize, barThick }, {});
+            outBuckets.AddBox(bin, { tc.x, tc.y + barY, tc.z + barHalfOff }, { barLen, kVfxVoxSize, barThick }, {});
+            outBuckets.AddBox(bin, { tc.x - barHalfOff, tc.y + barY, tc.z }, { barThick, kVfxVoxSize, barLen }, {});
+            outBuckets.AddBox(bin, { tc.x + barHalfOff, tc.y + barY, tc.z }, { barThick, kVfxVoxSize, barLen }, {});
+        }
+    });
+
+    float fade = arcana::smooth(3.0f, 25.0f, frame24) * (1.0f - arcana::smooth(45.0f, 66.0f, frame24));
+    float endFade = std::clamp((arcana::endF - frame24) / 8.0f, 0.0f, 1.0f);
+    float power = (1.8f * fade + 2.4f * lightPeak) * endFade;
+    if (power > 0.05f) {
+        res.hasPointLight = true;
+        res.pointLightPos = { lightTarget.x, origin.y + 1.75f, lightTarget.z };
+        res.pointLightCol = { meta.lightColor.r / 255.0f, meta.lightColor.g / 255.0f, meta.lightColor.b / 255.0f };
+        res.pointLightPower = power;
+        res.pointLightRadius = 6.5f;
+    }
+
+    const char* phase = (frame24 < arcana::castF) ? "Cast"
+        : (frame24 < arcana::hitF) ? "Release"
+        : (frame24 < lastHitF + 5.0f) ? "Impact"
+        : (frame24 < lastHitF + 22.0f) ? "Bloom" : "Afterglow";
+    res.activeEvents.push_back(std::string("Arcana:") + meta.displayName + " [" + phase + "]");
     res.cubeCount = outBuckets.TotalCubes();
     return res;
 }

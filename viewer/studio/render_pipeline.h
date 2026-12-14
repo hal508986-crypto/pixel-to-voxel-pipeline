@@ -70,6 +70,7 @@ struct SceneActor {
     std::string glbPathUtf8;
     Vector3 offset{ 0.0f, 0.0f, 0.0f };
     BoundingBox worldBounds{};
+    float yawDeg = 0.0f;
 };
 
 struct OrbitCameraState {

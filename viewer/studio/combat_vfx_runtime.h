@@ -10,6 +10,7 @@
 namespace studio {
 
 constexpr float kVfxVoxSize = 1.0f / 70.0f;
+constexpr int kVfxBucketCount = 8;
 
 enum class VfxStyleMode {
     Auto = 0,
@@ -22,8 +23,19 @@ enum class VfxStyleMode {
     Off = 7
 };
 
+enum class ArcanaSpellMode {
+    None = 0,
+    Phoenix = 1,
+    Glacier = 2,
+    Thunder = 3,
+    Eclipse = 4
+};
+
 const char* VfxStyleModeName(VfxStyleMode m);
 VfxStyleMode ParseVfxStyleMode(const std::string& s);
+const char* ArcanaSpellModeName(ArcanaSpellMode m);
+const char* ArcanaSpellAoeLabel(ArcanaSpellMode m);
+ArcanaSpellMode ParseArcanaSpellMode(const std::string& s);
 
 struct SweepData {
     std::string clip;
@@ -93,8 +105,8 @@ struct VfxSpec {
 };
 
 struct StylePalette {
-    Color buckets[6]{}; // 0:core, 1:primary, 2:mid, 3:dark_rim, 4:debris_lit, 5:smoke_lit
-    bool litBucket[6]{};
+    Color buckets[kVfxBucketCount]{}; // 0..4 unlit, 5..7 lit (legacy 6-bin uses 0..3 unlit, 4..5 lit)
+    bool litBucket[kVfxBucketCount]{};
     int ribbonThickVox = 3;
     float trailWindowSec = 0.095f;
 };
@@ -102,16 +114,18 @@ struct StylePalette {
 StylePalette GetStylePalette(const std::string& style);
 
 struct VfxBuckets {
-    std::vector<float16> matrices[6];
+    std::vector<float16> matrices[kVfxBucketCount];
     Mesh cubeMesh{};
     Material cubeMat{};
-    PersistentInstanceBuffer bufs[6];
+    PersistentInstanceBuffer bufs[kVfxBucketCount];
     bool ready = false;
 
     void Init();
     void Clear();
     int TotalCubes() const;
     void AddBox(int bucket, Vector3 center, Vector3 scale, Vector3 rotRad);
+    // Applies rotate(+Y -> localAxisY) FIRST, then quarterTurns * 90deg yaw (handoff invariant).
+    void AddBoxAxis(int bucket, Vector3 center, Vector3 scale, Vector3 localAxisY, int quarterTurns = 0);
     int Draw(Shader instStaticShader, int instEnableLitLoc, const StylePalette& pal);
     void Unload();
 };
@@ -162,6 +176,14 @@ VfxEvalResult EvaluateCombatVfx(
     const VfxSpec* spec,
     const SweepData* sweep,
     const VfxEvalParams& params,
+    VfxBuckets& outBuckets);
+
+VfxEvalResult EvaluateArcanaSpellVfx(
+    ArcanaSpellMode mode,
+    float frame24,
+    Vector3 origin,
+    int quarterTurns,
+    bool showTileFootprint,
     VfxBuckets& outBuckets);
 
 } // namespace studio

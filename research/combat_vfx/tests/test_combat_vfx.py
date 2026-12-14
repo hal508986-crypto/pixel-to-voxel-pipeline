@@ -574,3 +574,72 @@ def test_vfx_audit_pack_3layer_and_blind_isolation(tmp_path: Path) -> None:
     assert leak_rep["clean"] is False
     assert leak_rep["leak_count"] >= 3
 
+
+def test_box16_abi_and_stream_invariants() -> None:
+    from research.combat_vfx.box16 import (
+        BOX16_STRUCT,
+        Box16,
+        crossed_hits,
+        hash01,
+        pack_box16,
+        unpack_box16,
+        window,
+    )
+    from research.combat_vfx.vfx_gate import check_v3_stream_and_hits
+
+    assert BOX16_STRUCT.size == 16
+    b = pack_box16((0.1, 0.2, -0.3), (0.14, 0.28, 0.07), bucket=2, axis=(0.0, -1.0, 0.0))
+    assert b.ay >= 0  # +Y hemisphere canonicalization
+    raw = b.to_bytes()
+    assert len(raw) == 16
+    assert Box16.from_bytes(raw) == b
+    unpacked = unpack_box16(b)
+    assert unpacked["bucket"] == 2
+    assert math.isclose(unpacked["axis"][1], 1.0, abs_tol=1e-4)
+
+    # Stateless hash determinism
+    assert hash01(12345) == hash01(12345)
+    assert 0.0 <= hash01(999) < 1.0
+
+    # Clean deterministic stream with zero-lingering start/end
+    def good_spell(f24: float) -> list[Box16]:
+        if f24 <= 0.0 or f24 >= 24.0:
+            return []
+        k = window(f24, 1.0, 6.0, 16.0, 22.0)
+        if k <= 0.01:
+            return []
+        return [pack_box16((0.0, 0.5 * k, 0.0), (0.1 * k, 0.2 * k, 0.1 * k), bucket=1)]
+
+    hits = [(12.25, 0, 0), (14.25, 1, 0), (16.25, -1, 0)]
+    rep = check_v3_stream_and_hits(
+        good_spell, end_frame_24=24.0, hz=96.0, tile_hits=hits, expected_tile_count=3
+    )
+    assert rep["passed"] is True
+    assert rep["steps_checked"] == 97
+    assert rep["peak_cubes"] == 1
+    assert crossed_hits(hits, 12.25, 13.0) == []  # half-open (prev, cur]
+    assert crossed_hits(hits, 12.24, 12.25) == [(12.25, 0, 0)]
+    assert crossed_hits(hits, 16.0, 12.0) == []  # rewind produces zero hits
+
+    # Negative 1: lingering box at end frame
+    def leaky_spell(f24: float) -> list[Box16]:
+        return [pack_box16((0.0, 0.5, 0.0), (0.1, 0.1, 0.1), bucket=0)]
+
+    bad_leak = check_v3_stream_and_hits(leaky_spell, end_frame_24=12.0, hz=48.0)
+    assert bad_leak["passed"] is False
+    assert any("STREAM_LINGERING_BOXES" in f for f in bad_leak["failures"])
+
+    # Negative 2: non-deterministic stream
+    state = {"n": 0}
+
+    def nondet_spell(f24: float) -> list[Box16]:
+        state["n"] += 1
+        if f24 <= 0.0 or f24 >= 12.0:
+            return []
+        return [pack_box16((0.01 * (state["n"] % 5), 0.5, 0.0), (0.1, 0.1, 0.1), bucket=1)]
+
+    bad_nd = check_v3_stream_and_hits(nondet_spell, end_frame_24=12.0, hz=48.0)
+    assert bad_nd["passed"] is False
+    assert any("STREAM_NON_DETERMINISTIC" in f for f in bad_nd["failures"])
+
+

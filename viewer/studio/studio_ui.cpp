@@ -81,6 +81,11 @@ VfxStyleMode CycleVfxStyle(VfxStyleMode cur) {
     return static_cast<VfxStyleMode>(next);
 }
 
+ArcanaSpellMode CycleArcanaSpell(ArcanaSpellMode cur) {
+    int next = (static_cast<int>(cur) + 1) % 5;
+    return static_cast<ArcanaSpellMode>(next);
+}
+
 EnvFxPreset CycleEnvFxPreset(EnvFxPreset cur) {
     int next = (static_cast<int>(cur) + 1) % 7;
     return static_cast<EnvFxPreset>(next);
@@ -146,6 +151,14 @@ StudioUiActions UpdateStudioInteractions(StudioAppState& st, int screenW, int sc
             }
         }
         if (IsKeyPressed(KEY_K)) st.outlineEnabled = !st.outlineEnabled;
+        if (IsKeyPressed(KEY_M)) {
+            st.arcanaSpell = CycleArcanaSpell(st.arcanaSpell);
+            act.arcanaSpellChanged = true;
+        }
+        if (IsKeyPressed(KEY_T) && st.arcanaSpell != ArcanaSpellMode::None) {
+            st.showArcanaTiles = !st.showArcanaTiles;
+            SetStudioToast(st, st.showArcanaTiles ? "SRPG AoE Tiles: ON" : "SRPG AoE Tiles: OFF", 1.8f);
+        }
         if (IsKeyPressed(KEY_E)) st.envFxPreset = CycleEnvFxPreset(st.envFxPreset);
         if (IsKeyPressed(KEY_P)) st.showPip = !st.showPip;
         if (IsKeyPressed(KEY_F12)) act.toggleScreenshot = true;
@@ -155,7 +168,7 @@ StudioUiActions UpdateStudioInteractions(StudioAppState& st, int screenW, int sc
         if (IsKeyPressed(KEY_THREE)) { st.cam.yawDeg = 90.0f;  st.cam.pitchDeg = 10.0f; }
         if (IsKeyPressed(KEY_FOUR))  { st.cam.yawDeg = -45.0f; st.cam.pitchDeg = 65.0f; }
 
-        if (!st.activeAssetIsStatic) {
+        if (!st.activeAssetIsStatic || st.arcanaSpell != ArcanaSpellMode::None) {
             if (IsKeyPressed(KEY_SPACE)) st.playing = !st.playing;
             if (IsKeyPressed(KEY_L)) st.loopAnim = !st.loopAnim;
             if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_COMMA)) {
@@ -166,8 +179,10 @@ StudioUiActions UpdateStudioInteractions(StudioAppState& st, int screenW, int sc
                 st.playing = false;
                 st.frame24 = std::min(st.maxFrame24, st.frame24 + 1.0f);
             }
-            if (IsKeyPressed(KEY_LEFT_BRACKET)) act.clipDelta = -1;
-            if (IsKeyPressed(KEY_RIGHT_BRACKET)) act.clipDelta = +1;
+            if (!st.activeAssetIsStatic) {
+                if (IsKeyPressed(KEY_LEFT_BRACKET)) act.clipDelta = -1;
+                if (IsKeyPressed(KEY_RIGHT_BRACKET)) act.clipDelta = +1;
+            }
         }
     }
 
@@ -388,47 +403,55 @@ void DrawStudioViewportAndUi(
         const float y = tb.y + 6.0f;
         const float h = 30.0f;
 
-        if (DrawButton({ x, y, 76.0f, h }, "Files [Tab]", st.showBrowser, false, 12)) st.showBrowser = !st.showBrowser;
-        x += 82.0f;
+        if (DrawButton({ x, y, 66.0f, h }, "Files", st.showBrowser, false, 12)) st.showBrowser = !st.showBrowser;
+        x += 71.0f;
 
-        if (DrawButton({ x, y, 96.0f, h }, "Open Dir (O)", false, false, 12)) act.openFolder = true;
-        x += 102.0f;
+        if (DrawButton({ x, y, 82.0f, h }, "Open Dir(O)", false, false, 12)) act.openFolder = true;
+        x += 87.0f;
 
-        if (DrawButton({ x, y, 66.0f, h }, "GLB...", false, false, 12)) act.openGlb = true;
-        x += 72.0f;
+        if (DrawButton({ x, y, 54.0f, h }, "GLB..", false, false, 12)) act.openGlb = true;
+        x += 59.0f;
 
         bool vfxOn = (st.vfxStyle != VfxStyleMode::Off);
-        std::string vfxLbl = std::string("VFX: ") + VfxStyleModeName(st.vfxStyle);
-        if (DrawButton({ x, y, 108.0f, h }, vfxLbl.c_str(), vfxOn, false, 12)) {
+        std::string vfxLbl = std::string("VFX:") + VfxStyleModeName(st.vfxStyle);
+        if (DrawButton({ x, y, 94.0f, h }, vfxLbl.c_str(), vfxOn, false, 12)) {
             st.vfxStyle = CycleVfxStyle(st.vfxStyle);
             if (st.vfxStyle != VfxStyleMode::Off) st.lastNonOffStyle = st.vfxStyle;
         }
-        x += 114.0f;
+        x += 99.0f;
 
-        if (DrawButton({ x, y, 86.0f, h }, st.outlineEnabled ? "Outline: ON" : "Outline: OFF", st.outlineEnabled, false, 12)) {
+        bool arcOn = (st.arcanaSpell != ArcanaSpellMode::None);
+        std::string arcLbl = std::string("Spell(M):") + ArcanaSpellModeName(st.arcanaSpell);
+        if (DrawButton({ x, y, 122.0f, h }, arcLbl.c_str(), arcOn, true, 12)) {
+            st.arcanaSpell = CycleArcanaSpell(st.arcanaSpell);
+            act.arcanaSpellChanged = true;
+        }
+        x += 127.0f;
+
+        if (DrawButton({ x, y, 82.0f, h }, st.outlineEnabled ? "Outline:ON" : "Outline:OFF", st.outlineEnabled, false, 12)) {
             st.outlineEnabled = !st.outlineEnabled;
         }
-        x += 92.0f;
+        x += 87.0f;
 
-        std::string envLbl = std::string("Env: ") + EnvFxPresetName(st.envFxPreset);
-        if (DrawButton({ x, y, 124.0f, h }, envLbl.c_str(), st.envFxPreset != EnvFxPreset::None, false, 12)) {
+        std::string envLbl = std::string("Env:") + EnvFxPresetName(st.envFxPreset);
+        if (DrawButton({ x, y, 112.0f, h }, envLbl.c_str(), st.envFxPreset != EnvFxPreset::None, false, 12)) {
             st.envFxPreset = CycleEnvFxPreset(st.envFxPreset);
         }
-        x += 130.0f;
+        x += 117.0f;
 
-        if (DrawButton({ x, y, 76.0f, h }, "64px PiP", st.showPip, false, 12)) st.showPip = !st.showPip;
-        x += 82.0f;
+        if (DrawButton({ x, y, 66.0f, h }, "64px PiP", st.showPip, false, 12)) st.showPip = !st.showPip;
+        x += 71.0f;
 
         std::string lineupLbl = st.lineupPathsUtf8.size() > 1
-            ? TextFormat("Lineup (%zu)", st.lineupPathsUtf8.size())
-            : "Lineup (1)";
-        if (DrawButton({ x, y, 88.0f, h }, lineupLbl.c_str(), st.lineupPathsUtf8.size() > 1, true, 12)) {
+            ? TextFormat("Lineup(%zu)", st.lineupPathsUtf8.size())
+            : "Lineup(1)";
+        if (DrawButton({ x, y, 80.0f, h }, lineupLbl.c_str(), st.lineupPathsUtf8.size() > 1, true, 12)) {
             if (st.lineupPathsUtf8.size() > 1) act.clearLineup = true;
             else SetStudioToast(st, "Click [+] on browser items to compare 2-4 models");
         }
-        x += 94.0f;
+        x += 85.0f;
 
-        if (DrawButton({ x, y, 86.0f, h }, "Shot (F12)", false, false, 12)) act.toggleScreenshot = true;
+        if (DrawButton({ x, y, 76.0f, h }, "Shot(F12)", false, false, 12)) act.toggleScreenshot = true;
     }
 
     // 5. Status / Telemetry Pill (top-right under toolbar)
@@ -449,8 +472,10 @@ void DrawStudioViewportAndUi(
         DrawRectangleLines(hx, hy, w1, 24, UiColors::Border);
         DrawText(hud1.c_str(), hx + 10, hy + 6, 12, UiColors::TextMain);
 
-        if (!st.activeAssetIsStatic && st.vfxStyle != VfxStyleMode::Off) {
-            std::string hud2 = "VFX Source: " + vfxSrc;
+        if ((!st.activeAssetIsStatic && st.vfxStyle != VfxStyleMode::Off) || st.arcanaSpell != ArcanaSpellMode::None) {
+            std::string hud2 = (st.arcanaSpell != ArcanaSpellMode::None)
+                ? (vfxSrc + "  |  AoE: " + ArcanaSpellAoeLabel(st.arcanaSpell) + (st.showArcanaTiles ? " [Tiles:T]" : " [Tiles:OFF]"))
+                : ("VFX Source: " + vfxSrc);
             if (!st.lastWarning.empty()) hud2 += "  [" + st.lastWarning + "]";
             int w2 = MeasureText(hud2.c_str(), 11) + 18;
             int hx2 = std::max(st.showBrowser ? kBrowserWidth + 10 : 10, screenW - w2 - 12);
@@ -469,7 +494,7 @@ void DrawStudioViewportAndUi(
         const float yTop = bar.y + 8.0f;
         const float yBot = bar.y + 38.0f;
 
-        if (!st.activeAssetIsStatic && !st.activeClipNames.empty()) {
+        if ((!st.activeAssetIsStatic && !st.activeClipNames.empty()) || st.arcanaSpell != ArcanaSpellMode::None) {
             if (DrawButton({ x, yTop, 74.0f, 24.0f }, st.playing ? "Pause" : "Play", st.playing, false, 12)) {
                 st.playing = !st.playing;
             }
@@ -529,15 +554,23 @@ void DrawStudioViewportAndUi(
 
             // Second row: Clip switcher + Camera preset buttons
             float cx = 12.0f;
-            if (DrawButton({ cx, yBot, 28.0f, 22.0f }, "[", false, false, 12)) act.clipDelta = -1;
-            cx += 32.0f;
-            std::string clipLbl = TextFormat("Clip %d/%zu: %s", st.activeClipIndex + 1, st.activeClipNames.size(), st.activeClipName.c_str());
-            DrawRectangle(static_cast<int>(cx), static_cast<int>(yBot), 260, 22, Color{ 28, 34, 48, 255 });
-            DrawRectangleLines(static_cast<int>(cx), static_cast<int>(yBot), 260, 22, UiColors::Border);
-            DrawText(FitTextRight(clipLbl, 246, 12).c_str(), static_cast<int>(cx + 8), static_cast<int>(yBot + 5), 12, UiColors::AccentCyan);
-            cx += 264.0f;
-            if (DrawButton({ cx, yBot, 28.0f, 22.0f }, "]", false, false, 12)) act.clipDelta = +1;
-            cx += 42.0f;
+            if (!st.activeClipNames.empty()) {
+                if (DrawButton({ cx, yBot, 28.0f, 22.0f }, "[", false, false, 12)) act.clipDelta = -1;
+                cx += 32.0f;
+                std::string clipLbl = TextFormat("Clip %d/%zu: %s", st.activeClipIndex + 1, st.activeClipNames.size(), st.activeClipName.c_str());
+                DrawRectangle(static_cast<int>(cx), static_cast<int>(yBot), 260, 22, Color{ 28, 34, 48, 255 });
+                DrawRectangleLines(static_cast<int>(cx), static_cast<int>(yBot), 260, 22, UiColors::Border);
+                DrawText(FitTextRight(clipLbl, 246, 12).c_str(), static_cast<int>(cx + 8), static_cast<int>(yBot + 5), 12, UiColors::AccentCyan);
+                cx += 264.0f;
+                if (DrawButton({ cx, yBot, 28.0f, 22.0f }, "]", false, false, 12)) act.clipDelta = +1;
+                cx += 42.0f;
+            } else if (st.arcanaSpell != ArcanaSpellMode::None) {
+                std::string spLbl = std::string("Arcana: ") + ArcanaSpellModeName(st.arcanaSpell) + " (" + ArcanaSpellAoeLabel(st.arcanaSpell) + ")";
+                DrawRectangle(static_cast<int>(cx), static_cast<int>(yBot), 310, 22, Color{ 28, 34, 48, 255 });
+                DrawRectangleLines(static_cast<int>(cx), static_cast<int>(yBot), 310, 22, UiColors::AccentAmber);
+                DrawText(FitTextRight(spLbl, 296, 12).c_str(), static_cast<int>(cx + 8), static_cast<int>(yBot + 5), 12, UiColors::AccentAmber);
+                cx += 322.0f;
+            }
 
             if (DrawButton({ cx, yBot, 72.0f, 22.0f }, "Reset (R)", false, false, 11)) act.resetCamera = true;
             cx += 78.0f;

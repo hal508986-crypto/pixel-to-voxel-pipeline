@@ -37,6 +37,8 @@ struct CliOptions {
     std::string specUtf8;
     std::string sweepUtf8;
     std::string vfxStyleStr;
+    std::string arcanaStr;
+    int arcanaTilesOverride = -1;
     std::string envfxStr;
     float envfxTimeSec = 0.65f;
     int outlineOverride = -1;
@@ -46,6 +48,8 @@ struct CliOptions {
     float camYaw = -45.0f;
     bool hasCamPitch = false;
     float camPitch = 20.0f;
+    bool hasOrtho = false;
+    float orthoSize = 2.60f;
     float hitstopRealT = 0.0f;
     uint32_t seed = 42;
     std::string outPngUtf8;
@@ -100,6 +104,8 @@ CliOptions ParseCli(const std::vector<std::string>& args) {
         else if (a == "--vfx-spec" || a == "--spec") o.specUtf8 = next();
         else if (a == "--sweep") o.sweepUtf8 = next();
         else if (a == "--vfx-style" || a == "--style") o.vfxStyleStr = next();
+        else if (a == "--arcana" || a == "--spell") o.arcanaStr = next();
+        else if (a == "--arcana-tiles") o.arcanaTilesOverride = std::atoi(next().c_str());
         else if (a == "--envfx") o.envfxStr = next();
         else if (a == "--envfx-time") o.envfxTimeSec = static_cast<float>(std::atof(next().c_str()));
         else if (a == "--outline") o.outlineOverride = std::atoi(next().c_str());
@@ -107,6 +113,7 @@ CliOptions ParseCli(const std::vector<std::string>& args) {
         else if (a == "--show-ui") o.showUiOverride = std::atoi(next().c_str());
         else if (a == "--cam-yaw") { o.hasCamYaw = true; o.camYaw = static_cast<float>(std::atof(next().c_str())); }
         else if (a == "--cam-pitch") { o.hasCamPitch = true; o.camPitch = static_cast<float>(std::atof(next().c_str())); }
+        else if (a == "--ortho") { o.hasOrtho = true; o.orthoSize = static_cast<float>(std::atof(next().c_str())); }
         else if (a == "--hitstop-real-t") o.hitstopRealT = static_cast<float>(std::atof(next().c_str()));
         else if (a == "--seed") o.seed = static_cast<uint32_t>(std::strtoul(next().c_str(), nullptr, 10));
         else if (a == "--out") o.outPngUtf8 = next();
@@ -153,6 +160,9 @@ void SelectActiveCatalogAsset(
     st.maxFrame24 = (!asset->isStatic && asset->animCount > 0)
         ? std::max(1.0f, (asset->anims[0].frameCount - 1) * 0.017f * 24.0f)
         : 24.0f;
+    if (st.arcanaSpell != ArcanaSpellMode::None) {
+        st.maxFrame24 = std::max(st.maxFrame24, 72.0f);
+    }
     st.hitstopTimerSec = 0.0f;
     st.hitstopAccumRealT = 0.0f;
     st.lastHitstopTriggerFrame = -999.0f;
@@ -198,6 +208,9 @@ void ApplyClipSelection(StudioAppState& st, StudioRenderer& renderer, const std:
     st.activeClipIndex = chosen;
     st.activeClipName = asset->anims[chosen].name;
     st.maxFrame24 = std::max(1.0f, (asset->anims[chosen].frameCount - 1) * 0.017f * 24.0f);
+    if (st.arcanaSpell != ArcanaSpellMode::None) {
+        st.maxFrame24 = std::max(st.maxFrame24, 72.0f);
+    }
     st.frame24 = std::clamp(st.frame24, 0.0f, st.maxFrame24);
     st.hitstopTimerSec = 0.0f;
     st.hitstopAccumRealT = 0.0f;
@@ -228,6 +241,13 @@ void AddToLineup(StudioAppState& st, StudioRenderer& renderer, size_t idx) {
     st.lineupMode = (st.lineupPathsUtf8.size() > 1);
 }
 
+void FrameArcanaArena(OrbitCameraState& cam) {
+    cam.target = { 0.0f, 1.25f, 0.0f };
+    cam.orthoSize = 8.4f;
+    cam.yawDeg = 26.565f;
+    cam.pitchDeg = 29.0f;
+}
+
 std::vector<SceneActor> BuildSceneActorsAndPose(
     StudioAppState& st,
     StudioRenderer& renderer,
@@ -253,7 +273,8 @@ std::vector<SceneActor> BuildSceneActorsAndPose(
         if (!a) continue;
         if (!a->isStatic && a->anims && a->animCount > 0) {
             int ci = (p == st.activeGlbPathUtf8) ? std::clamp(st.activeClipIndex, 0, a->animCount - 1) : 0;
-            float tSec = (p == st.activeGlbPathUtf8) ? (st.frame24 / 24.0f) : 0.0f;
+            float clipDurSec = std::max(0.0f, (a->anims[ci].frameCount - 1) * 0.017f);
+            float tSec = (p == st.activeGlbPathUtf8) ? std::min(st.frame24 / 24.0f, clipDurSec) : 0.0f;
             PoseModelAtTime(a->model, a->anims[ci], tSec);
         }
         float w = std::max(0.65f, a->bindBounds.max.x - a->bindBounds.min.x);
@@ -278,7 +299,12 @@ std::vector<SceneActor> BuildSceneActorsAndPose(
             (assets.size() == 1 && !assets[i]->isStatic) ? 0.0f : -b.min.y,
             0.0f
         };
-        if (assets.size() == 1 && assets[i]->isStatic) {
+        float yawDeg = 0.0f;
+        if (assets.size() == 1 && st.arcanaSpell != ArcanaSpellMode::None) {
+            // Position caster right inside the ARCANA summon seal facing the (0,0,0) target zone.
+            off = { -2.0f, assets[i]->isStatic ? -b.min.y : 0.0f, 3.0f };
+            yawDeg = 146.31f;
+        } else if (assets.size() == 1 && assets[i]->isStatic) {
             off.x = -centerX;
             off.z = -0.5f * (b.min.z + b.max.z);
         }
@@ -291,7 +317,7 @@ std::vector<SceneActor> BuildSceneActorsAndPose(
             outCombinedBounds.min = Vector3Min(outCombinedBounds.min, wb.min);
             outCombinedBounds.max = Vector3Max(outCombinedBounds.max, wb.max);
         }
-        actors.push_back({ assets[i]->pathUtf8, off, wb });
+        actors.push_back({ assets[i]->pathUtf8, off, wb, yawDeg });
         cursorX += widths[i] + gap;
     }
     st.activeBounds = outCombinedBounds;
@@ -315,7 +341,18 @@ VfxEvalResult UpdateVfxAndEnvForFrame(
         : nullptr;
 
     LoadedGlbAsset* activeAsset = st.activeGlbPathUtf8.empty() ? nullptr : renderer.GetOrLoadModel(st.activeGlbPathUtf8);
-    if (activeAsset && !activeAsset->isStatic && st.lineupPathsUtf8.size() <= 1 && st.vfxStyle != VfxStyleMode::Off) {
+    if (st.arcanaSpell != ArcanaSpellMode::None && st.lineupPathsUtf8.size() <= 1) {
+        vres = EvaluateArcanaSpellVfx(st.arcanaSpell, st.frame24, { 0.0f, 0.0f, 0.0f }, 0, st.showArcanaTiles, renderer.vfxBuckets);
+        if (vres.hasPointLight) {
+            renderer.shaders.SetPointLight0(vres.pointLightPos, vres.pointLightCol, vres.pointLightPower, vres.pointLightRadius);
+            renderer.shaders.SetPointLight1({ -1.64f, 1.56f, 2.84f }, vres.pointLightCol, vres.pointLightPower * 0.45f, 3.8f);
+        }
+        st.lastUsedLiveFallback = false;
+        st.lastLiveBoneName.clear();
+        st.lastWarning = vres.warning;
+        st.lastActiveEvents = vres.activeEvents;
+        st.lastVfxCubes = vres.cubeCount;
+    } else if (activeAsset && !activeAsset->isStatic && st.lineupPathsUtf8.size() <= 1 && st.vfxStyle != VfxStyleMode::Off) {
         std::string specPath = !st.overrideSpecPathUtf8.empty()
             ? st.overrideSpecPathUtf8
             : (entry ? entry->vfxSpecPathUtf8 : "");
@@ -447,6 +484,12 @@ int main(int argc, char** argv) {
         st.vfxStyle = ParseVfxStyleMode(cli.vfxStyleStr);
         if (st.vfxStyle != VfxStyleMode::Off) st.lastNonOffStyle = st.vfxStyle;
     }
+    if (!cli.arcanaStr.empty()) {
+        st.arcanaSpell = ParseArcanaSpellMode(cli.arcanaStr);
+    }
+    if (cli.arcanaTilesOverride >= 0) {
+        st.showArcanaTiles = (cli.arcanaTilesOverride != 0);
+    }
     if (!cli.envfxStr.empty()) {
         st.envFxPreset = ParseEnvFxPreset(cli.envfxStr);
     }
@@ -495,9 +538,14 @@ int main(int argc, char** argv) {
 
     if (cli.outlineOverride >= 0) st.outlineEnabled = (cli.outlineOverride != 0);
     if (!cli.clipArg.empty()) ApplyClipSelection(st, renderer, cli.clipArg);
+    if (st.arcanaSpell != ArcanaSpellMode::None) {
+        st.maxFrame24 = std::max(st.maxFrame24, 72.0f);
+        FrameArcanaArena(st.cam);
+    }
     if (cli.hasFrame) st.frame24 = std::clamp(cli.frame24, 0.0f, std::max(0.0f, st.maxFrame24));
     if (cli.hasCamYaw) st.cam.yawDeg = cli.camYaw;
     if (cli.hasCamPitch) st.cam.pitchDeg = cli.camPitch;
+    if (cli.hasOrtho) st.cam.orthoSize = cli.orthoSize;
 
     if (headless) {
         const int canvasX = (st.showUi && st.showBrowser) ? 276 : 0;
@@ -515,10 +563,11 @@ int main(int argc, char** argv) {
 
         VfxEvalResult vres = UpdateVfxAndEnvForFrame(st, renderer, cb, cli.envfxTimeSec);
         int vdc = 0, edc = 0;
+        const bool drawVfxFlag = (st.vfxStyle != VfxStyleMode::Off) || (st.arcanaSpell != ArcanaSpellMode::None);
         if (!cli.metricsOutUtf8.empty()) {
             RenderFrameMetrics m = renderer.CaptureAndMeasure(
                 actors, st.cam, st.outlineEnabled, vres.activePalette,
-                (st.vfxStyle != VfxStyleMode::Off), (st.envFxPreset != EnvFxPreset::None));
+                drawVfxFlag, (st.envFxPreset != EnvFxPreset::None));
             st.lastVfxDrawCalls = m.vfxDrawCalls;
             st.lastEnvDrawCalls = m.envDrawCalls;
 
@@ -553,7 +602,7 @@ int main(int argc, char** argv) {
         } else {
             renderer.RenderScene(
                 actors, st.cam, st.outlineEnabled, vres.activePalette,
-                (st.vfxStyle != VfxStyleMode::Off), (st.envFxPreset != EnvFxPreset::None),
+                drawVfxFlag, (st.envFxPreset != EnvFxPreset::None),
                 st.showPip, vdc, edc);
             st.lastVfxDrawCalls = vdc;
             st.lastEnvDrawCalls = edc;
@@ -640,8 +689,8 @@ int main(int argc, char** argv) {
         StudioUiActions keyAct = UpdateStudioInteractions(st, curW, curH);
 
         // Playback advance + hitstop pulse
-        if (st.playing && !st.activeAssetIsStatic && st.maxFrame24 > 0.0f) {
-            if (st.hitstopTimerSec > 0.0f) {
+        if (st.playing && (!st.activeAssetIsStatic || st.arcanaSpell != ArcanaSpellMode::None) && st.maxFrame24 > 0.0f) {
+            if (st.hitstopTimerSec > 0.0f && st.arcanaSpell == ArcanaSpellMode::None) {
                 st.hitstopTimerSec = std::max(0.0f, st.hitstopTimerSec - dt);
                 st.hitstopAccumRealT += dt;
             } else {
@@ -656,7 +705,7 @@ int main(int argc, char** argv) {
                         st.playing = false;
                     }
                 }
-                if (st.hitstopEnabled && st.vfxStyle != VfxStyleMode::Off) {
+                if (st.hitstopEnabled && st.vfxStyle != VfxStyleMode::Off && st.arcanaSpell == ArcanaSpellMode::None) {
                     LoadedGlbAsset* activeAsset = st.activeGlbPathUtf8.empty() ? nullptr : renderer.GetOrLoadModel(st.activeGlbPathUtf8);
                     if (activeAsset) {
                         const SweepData* sw = renderer.GetOrExtractLiveSweep(*activeAsset, st.activeClipIndex);
@@ -677,9 +726,10 @@ int main(int argc, char** argv) {
         std::vector<SceneActor> actors = BuildSceneActorsAndPose(st, renderer, cb);
         VfxEvalResult vres = UpdateVfxAndEnvForFrame(st, renderer, cb, static_cast<float>(envClock));
         int vdc = 0, edc = 0;
+        const bool drawVfxLive = (st.vfxStyle != VfxStyleMode::Off) || (st.arcanaSpell != ArcanaSpellMode::None);
         renderer.RenderScene(
             actors, st.cam, st.outlineEnabled, vres.activePalette,
-            (st.vfxStyle != VfxStyleMode::Off), (st.envFxPreset != EnvFxPreset::None),
+            drawVfxLive, (st.envFxPreset != EnvFxPreset::None),
             st.showPip, vdc, edc);
         st.lastVfxDrawCalls = vdc;
         st.lastEnvDrawCalls = edc;
@@ -700,6 +750,7 @@ int main(int argc, char** argv) {
         if (clickAct.selectCatalogIndex >= 0) merged.selectCatalogIndex = clickAct.selectCatalogIndex;
         if (clickAct.addLineupIndex >= 0) merged.addLineupIndex = clickAct.addLineupIndex;
         if (clickAct.clipDelta != 0) merged.clipDelta = clickAct.clipDelta;
+        if (clickAct.arcanaSpellChanged) merged.arcanaSpellChanged = true;
 
         if (merged.openFolder) {
             std::string picked = PickFolderDialogUtf8(st.catalog.rootDirUtf8);
@@ -736,10 +787,46 @@ int main(int argc, char** argv) {
             int nextIdx = (st.activeClipIndex + merged.clipDelta + n) % n;
             ApplyClipSelection(st, renderer, std::to_string(nextIdx));
         }
+        if (merged.arcanaSpellChanged) {
+            st.frame24 = 0.0f;
+            st.playing = true;
+            st.hitstopTimerSec = 0.0f;
+            st.lastHitstopTriggerFrame = -999.0f;
+            if (st.arcanaSpell != ArcanaSpellMode::None) {
+                // Auto-select Mage_HeavySpell if loaded character has it for exact 27f/28.25f sync!
+                for (size_t ci = 0; ci < st.activeClipNames.size(); ++ci) {
+                    if (st.activeClipNames[ci] == "Mage_HeavySpell") {
+                        ApplyClipSelection(st, renderer, "Mage_HeavySpell");
+                        break;
+                    }
+                }
+                st.maxFrame24 = std::max(st.maxFrame24, 72.0f);
+                FrameArcanaArena(st.cam);
+                SetStudioToast(st, std::string("Arcana Spell: ") + ArcanaSpellModeName(st.arcanaSpell) + " (" + ArcanaSpellAoeLabel(st.arcanaSpell) + ")");
+            } else {
+                LoadedGlbAsset* a = st.activeGlbPathUtf8.empty() ? nullptr : renderer.GetOrLoadModel(st.activeGlbPathUtf8);
+                if (a && !a->isStatic && a->animCount > 0) {
+                    int ci = std::clamp(st.activeClipIndex, 0, a->animCount - 1);
+                    st.maxFrame24 = std::max(1.0f, (a->anims[ci].frameCount - 1) * 0.017f * 24.0f);
+                } else {
+                    st.maxFrame24 = 24.0f;
+                }
+                BoundingBox rcb{};
+                BuildSceneActorsAndPose(st, renderer, rcb);
+                st.cam.FrameBounds(rcb);
+                st.cam.yawDeg = -45.0f;
+                st.cam.pitchDeg = 20.0f;
+                SetStudioToast(st, "Arcana Spell: Off");
+            }
+        }
         if (merged.resetCamera) {
-            st.cam.FrameBounds(cb);
-            st.cam.yawDeg = -45.0f;
-            st.cam.pitchDeg = 20.0f;
+            if (st.arcanaSpell != ArcanaSpellMode::None) {
+                FrameArcanaArena(st.cam);
+            } else {
+                st.cam.FrameBounds(cb);
+                st.cam.yawDeg = -45.0f;
+                st.cam.pitchDeg = 20.0f;
+            }
         }
         if (merged.toggleScreenshot) {
             std::string shotPath = MakeTimestampShotPathUtf8();

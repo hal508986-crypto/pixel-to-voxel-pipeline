@@ -17,10 +17,13 @@ namespace studio {
 
 namespace {
 
-void DrawModelAtOffset(const Model& model, Vector3 offset, StudioShaders& sh) {
+void DrawModelAtOffset(const Model& model, Vector3 offset, float yawDeg, StudioShaders& sh) {
     int useSkin = (model.boneCount > 0) ? 1 : 0;
     SetShaderValue(sh.lit, sh.litUseSkinLoc, &useSkin, SHADER_UNIFORM_INT);
     Matrix tr = MatrixTranslate(offset.x, offset.y, offset.z);
+    if (std::abs(yawDeg) > 1e-3f) {
+        tr = MatrixMultiply(MatrixRotateY(yawDeg * DEG2RAD), tr);
+    }
     for (int m = 0; m < model.meshCount; ++m) {
         Material mat = model.materials[model.meshMaterial[m]];
         mat.shader = sh.lit;
@@ -380,7 +383,7 @@ void StudioRenderer::RenderScene(
         for (const SceneActor& a : actors) {
             auto it = modelCache.find(a.glbPathUtf8);
             if (it != modelCache.end() && it->second.valid) {
-                DrawModelAtOffset(it->second.model, a.offset, shaders);
+                DrawModelAtOffset(it->second.model, a.offset, a.yawDeg, shaders);
             }
         }
     };
@@ -461,7 +464,7 @@ RenderFrameMetrics StudioRenderer::CaptureAndMeasure(
         for (const SceneActor& a : actors) {
             auto it = modelCache.find(a.glbPathUtf8);
             if (it != modelCache.end() && it->second.valid) {
-                DrawModelAtOffset(it->second.model, a.offset, shaders);
+                DrawModelAtOffset(it->second.model, a.offset, a.yawDeg, shaders);
             }
         }
     };

@@ -43,6 +43,8 @@ struct StudioAppState {
 
     VfxStyleMode vfxStyle = VfxStyleMode::Auto;
     VfxStyleMode lastNonOffStyle = VfxStyleMode::Auto;
+    ArcanaSpellMode arcanaSpell = ArcanaSpellMode::None;
+    bool showArcanaTiles = true;
     EnvFxPreset envFxPreset = EnvFxPreset::None;
     uint32_t seed = 42;
 
@@ -79,6 +81,7 @@ struct StudioUiActions {
     int selectCatalogIndex = -1;
     int addLineupIndex = -1;
     int clipDelta = 0;
+    bool arcanaSpellChanged = false;
 };
 
 void SetStudioToast(StudioAppState& st, const std::string& msg, float seconds = 3.2f);
