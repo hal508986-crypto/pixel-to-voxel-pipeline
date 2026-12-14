@@ -1,6 +1,7 @@
 #include "combat_vfx_runtime.h"
 #include "win_platform.h"
 #include "research/combat_vfx/native/arcana_spells.hpp"
+#include "research/combat_vfx/native/holy_cross_spell.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -1535,21 +1536,23 @@ VfxStyleMode ParseVfxStyleMode(const std::string& s) {
 
 const char* ArcanaSpellModeName(ArcanaSpellMode m) {
     switch (m) {
-        case ArcanaSpellMode::None:    return "Off";
-        case ArcanaSpellMode::Phoenix: return "Phoenix";
-        case ArcanaSpellMode::Glacier: return "Glacier";
-        case ArcanaSpellMode::Thunder: return "Thunder";
-        case ArcanaSpellMode::Eclipse: return "Eclipse";
+        case ArcanaSpellMode::None:      return "Off";
+        case ArcanaSpellMode::Phoenix:   return "Phoenix";
+        case ArcanaSpellMode::Glacier:   return "Glacier";
+        case ArcanaSpellMode::Thunder:   return "Thunder";
+        case ArcanaSpellMode::Eclipse:   return "Eclipse";
+        case ArcanaSpellMode::HolyCross: return "HolyCross";
     }
     return "Off";
 }
 
 const char* ArcanaSpellAoeLabel(ArcanaSpellMode m) {
     switch (m) {
-        case ArcanaSpellMode::Phoenix: return arcana::GetSpellMeta(arcana::Phoenix).aoeLabel;
-        case ArcanaSpellMode::Glacier: return arcana::GetSpellMeta(arcana::Glacier).aoeLabel;
-        case ArcanaSpellMode::Thunder: return arcana::GetSpellMeta(arcana::Thunder).aoeLabel;
-        case ArcanaSpellMode::Eclipse: return arcana::GetSpellMeta(arcana::Eclipse).aoeLabel;
+        case ArcanaSpellMode::Phoenix:   return arcana::GetSpellMeta(arcana::Phoenix).aoeLabel;
+        case ArcanaSpellMode::Glacier:   return arcana::GetSpellMeta(arcana::Glacier).aoeLabel;
+        case ArcanaSpellMode::Thunder:   return arcana::GetSpellMeta(arcana::Thunder).aoeLabel;
+        case ArcanaSpellMode::Eclipse:   return arcana::GetSpellMeta(arcana::Eclipse).aoeLabel;
+        case ArcanaSpellMode::HolyCross: return holy_cross::GetSpellMeta().aoeLabel;
         default: return "";
     }
 }
@@ -1560,6 +1563,7 @@ ArcanaSpellMode ParseArcanaSpellMode(const std::string& s) {
     if (lo == "glacier" || lo == "ice" || lo == "2") return ArcanaSpellMode::Glacier;
     if (lo == "thunder" || lo == "lightning" || lo == "3") return ArcanaSpellMode::Thunder;
     if (lo == "eclipse" || lo == "void" || lo == "4") return ArcanaSpellMode::Eclipse;
+    if (lo == "holycross" || lo == "holy" || lo == "cross" || lo == "5") return ArcanaSpellMode::HolyCross;
     return ArcanaSpellMode::None;
 }
 
@@ -2220,39 +2224,10 @@ VfxEvalResult EvaluateArcanaSpellVfx(
 
     if (mode == ArcanaSpellMode::None) return res;
 
-    arcana::Spell sp = arcana::Phoenix;
-    switch (mode) {
-        case ArcanaSpellMode::Phoenix: sp = arcana::Phoenix; break;
-        case ArcanaSpellMode::Glacier: sp = arcana::Glacier; break;
-        case ArcanaSpellMode::Thunder: sp = arcana::Thunder; break;
-        case ArcanaSpellMode::Eclipse: sp = arcana::Eclipse; break;
-        default: return res;
-    }
-
-    const arcana::SpellMeta& meta = arcana::GetSpellMeta(sp);
-    StylePalette pal{};
-    for (int i = 0; i < kVfxBucketCount; ++i) {
-        pal.buckets[i] = { meta.palette[i].r, meta.palette[i].g, meta.palette[i].b, 255 };
-        pal.litBucket[i] = (i >= 5);
-    }
-    res.activePalette = pal;
-    res.usedSpec = true;
-
-    arcana::Frame scratch{};
-    bool ok = arcana::emit(scratch, sp, frame24, { origin.x, origin.y, origin.z }, quarterTurns,
-        [&](const arcana::Instance& inst, int turn) {
-            outBuckets.AddBoxAxis(
-                static_cast<int>(inst.bucket),
-                { inst.center.x, inst.center.y, inst.center.z },
-                { inst.size.x, inst.size.y, inst.size.z },
-                { inst.axis.x, inst.axis.y, inst.axis.z },
-                turn);
-        });
-    if (!ok) {
-        res.warning = "ARCANA_FRAME_OVERFLOW_OR_INVALID";
-    }
-
-    float lastHitF = arcana::hitF;
+    float castF = arcana::castF;
+    float hitF = arcana::hitF;
+    float endF = arcana::endF;
+    float lastHitF = hitF;
     float lightPeak = 0.0f;
     Vector3 lightTarget = origin;
     const float barLen = 62.0f * kVfxVoxSize;
@@ -2260,11 +2235,11 @@ VfxEvalResult EvaluateArcanaSpellVfx(
     const float barHalfOff = 30.0f * kVfxVoxSize;
     const float barY = 2.0f * kVfxVoxSize;
 
-    arcana::impacts(sp, [&](arcana::Hit h) {
-        lastHitF = std::max(lastHitF, h.frame24);
-        arcana::V hp = arcana::turnVec({ static_cast<float>(h.dx), 0.0f, static_cast<float>(h.dz) }, quarterTurns);
-        Vector3 tc{ origin.x + hp.x, origin.y, origin.z + hp.z };
-        float delta = frame24 - h.frame24;
+    auto processTileHit = [&](float hitFrame24, int dx, int dz) {
+        lastHitF = std::max(lastHitF, hitFrame24);
+        combat_vfx::RotateTileXZ(dx, dz, quarterTurns);
+        Vector3 tc{ origin.x + static_cast<float>(dx), origin.y, origin.z + static_cast<float>(dz) };
+        float delta = frame24 - hitFrame24;
         if (delta >= 0.0f) {
             float p = std::exp(-0.18f * delta);
             if (p >= lightPeak) {
@@ -2272,31 +2247,108 @@ VfxEvalResult EvaluateArcanaSpellVfx(
                 lightTarget = tc;
             }
         }
-        if (showTileFootprint && frame24 > 0.0f && frame24 < arcana::endF && outBuckets.TotalCubes() + 4 <= arcana::maxBoxes) {
+        if (showTileFootprint && frame24 > 0.0f && frame24 < endF && outBuckets.TotalCubes() + 4 <= res.budgetMaxCubes) {
             int bin = (delta >= 0.0f && delta < 4.0f) ? 0 : ((delta < 0.0f) ? 2 : 1);
             outBuckets.AddBox(bin, { tc.x, tc.y + barY, tc.z - barHalfOff }, { barLen, kVfxVoxSize, barThick }, {});
             outBuckets.AddBox(bin, { tc.x, tc.y + barY, tc.z + barHalfOff }, { barLen, kVfxVoxSize, barThick }, {});
             outBuckets.AddBox(bin, { tc.x - barHalfOff, tc.y + barY, tc.z }, { barThick, kVfxVoxSize, barLen }, {});
             outBuckets.AddBox(bin, { tc.x + barHalfOff, tc.y + barY, tc.z }, { barThick, kVfxVoxSize, barLen }, {});
         }
-    });
+    };
+
+    const char* displayName = "";
+    Vector3 lightRgb{};
+
+    if (mode == ArcanaSpellMode::HolyCross) {
+        const holy_cross::SpellMeta& meta = holy_cross::GetSpellMeta();
+        res.budgetMaxCubes = combat_vfx::kDefaultMaxCubes;
+        castF = holy_cross::kCastF;
+        hitF = holy_cross::kHitF;
+        endF = holy_cross::kEndF;
+        lastHitF = hitF;
+        displayName = meta.displayName;
+        lightRgb = { meta.lightColor.r / 255.0f, meta.lightColor.g / 255.0f, meta.lightColor.b / 255.0f };
+
+        StylePalette pal{};
+        for (int i = 0; i < kVfxBucketCount; ++i) {
+            pal.buckets[i] = { meta.palette[i].r, meta.palette[i].g, meta.palette[i].b, 255 };
+            pal.litBucket[i] = (i >= 5);
+        }
+        res.activePalette = pal;
+        res.usedSpec = true;
+
+        combat_vfx::FrameBuffer<> scratch{};
+        bool ok = holy_cross::Emit(scratch, frame24, { origin.x, origin.y, origin.z }, quarterTurns,
+            [&](const combat_vfx::UnpackedBox& inst, int turn) {
+                outBuckets.AddBoxAxis(
+                    static_cast<int>(inst.bucket),
+                    { inst.center.x, inst.center.y, inst.center.z },
+                    { inst.size.x, inst.size.y, inst.size.z },
+                    { inst.axis.x, inst.axis.y, inst.axis.z },
+                    turn);
+            });
+        if (!ok) {
+            res.warning = "ARCANA_FRAME_OVERFLOW_OR_INVALID";
+        }
+        holy_cross::Impacts([&](combat_vfx::TileHit h) {
+            processTileHit(h.frame24, h.dx, h.dz);
+        });
+    } else {
+        arcana::Spell sp = arcana::Phoenix;
+        switch (mode) {
+            case ArcanaSpellMode::Phoenix: sp = arcana::Phoenix; break;
+            case ArcanaSpellMode::Glacier: sp = arcana::Glacier; break;
+            case ArcanaSpellMode::Thunder: sp = arcana::Thunder; break;
+            case ArcanaSpellMode::Eclipse: sp = arcana::Eclipse; break;
+            default: return res;
+        }
+
+        const arcana::SpellMeta& meta = arcana::GetSpellMeta(sp);
+        displayName = meta.displayName;
+        lightRgb = { meta.lightColor.r / 255.0f, meta.lightColor.g / 255.0f, meta.lightColor.b / 255.0f };
+
+        StylePalette pal{};
+        for (int i = 0; i < kVfxBucketCount; ++i) {
+            pal.buckets[i] = { meta.palette[i].r, meta.palette[i].g, meta.palette[i].b, 255 };
+            pal.litBucket[i] = (i >= 5);
+        }
+        res.activePalette = pal;
+        res.usedSpec = true;
+
+        arcana::Frame scratch{};
+        bool ok = arcana::emit(scratch, sp, frame24, { origin.x, origin.y, origin.z }, quarterTurns,
+            [&](const arcana::Instance& inst, int turn) {
+                outBuckets.AddBoxAxis(
+                    static_cast<int>(inst.bucket),
+                    { inst.center.x, inst.center.y, inst.center.z },
+                    { inst.size.x, inst.size.y, inst.size.z },
+                    { inst.axis.x, inst.axis.y, inst.axis.z },
+                    turn);
+            });
+        if (!ok) {
+            res.warning = "ARCANA_FRAME_OVERFLOW_OR_INVALID";
+        }
+        arcana::impacts(sp, [&](arcana::Hit h) {
+            processTileHit(h.frame24, h.dx, h.dz);
+        });
+    }
 
     float fade = arcana::smooth(3.0f, 25.0f, frame24) * (1.0f - arcana::smooth(45.0f, 66.0f, frame24));
-    float endFade = std::clamp((arcana::endF - frame24) / 8.0f, 0.0f, 1.0f);
+    float endFade = std::clamp((endF - frame24) / 8.0f, 0.0f, 1.0f);
     float power = (1.8f * fade + 2.4f * lightPeak) * endFade;
     if (power > 0.05f) {
         res.hasPointLight = true;
         res.pointLightPos = { lightTarget.x, origin.y + 1.75f, lightTarget.z };
-        res.pointLightCol = { meta.lightColor.r / 255.0f, meta.lightColor.g / 255.0f, meta.lightColor.b / 255.0f };
+        res.pointLightCol = lightRgb;
         res.pointLightPower = power;
         res.pointLightRadius = 6.5f;
     }
 
-    const char* phase = (frame24 < arcana::castF) ? "Cast"
-        : (frame24 < arcana::hitF) ? "Release"
+    const char* phase = (frame24 < castF) ? "Cast"
+        : (frame24 < hitF) ? "Release"
         : (frame24 < lastHitF + 5.0f) ? "Impact"
         : (frame24 < lastHitF + 22.0f) ? "Bloom" : "Afterglow";
-    res.activeEvents.push_back(std::string("Arcana:") + meta.displayName + " [" + phase + "]");
+    res.activeEvents.push_back(std::string("Arcana:") + displayName + " [" + phase + "]");
     res.cubeCount = outBuckets.TotalCubes();
     return res;
 }

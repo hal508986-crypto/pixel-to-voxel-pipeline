@@ -28,7 +28,8 @@ enum class ArcanaSpellMode {
     Phoenix = 1,
     Glacier = 2,
     Thunder = 3,
-    Eclipse = 4
+    Eclipse = 4,
+    HolyCross = 5
 };
 
 const char* VfxStyleModeName(VfxStyleMode m);

@@ -97,6 +97,7 @@
 ## 4. 参照コード・関連ドキュメント
 - 4 大魔法の設計解説: [vfx-knowledge-arcana-astra.md](vfx-knowledge-arcana-astra.md)
 - C++17 共通 Box16 SDK: [voxel_vfx_box16.hpp](../../../research/combat_vfx/native/voxel_vfx_box16.hpp)
-- C++17 4 大魔法参照実装: [arcana_spells.hpp](../../../research/combat_vfx/native/arcana_spells.hpp)
+- C++17 採用済み大魔法正本（5 術）: [arcana_spells.hpp](../../../research/combat_vfx/native/arcana_spells.hpp)（鳳凰・氷河・雷霆・蝕）· [holy_cross_spell.hpp](../../../research/combat_vfx/native/holy_cross_spell.hpp)（**聖十字 `HolyCross`・十字 9 マス**）
+- 単一ファイル WebGL2 光源プレビュー生成: [bake_grand_spells.cpp](../../../research/combat_vfx/native/bake_grand_spells.cpp) · [build_spell_preview_html.py](../../../research/combat_vfx/build_spell_preview_html.py)（`.venv/Scripts/python.exe -m research.combat_vfx.build_spell_preview_html`）
 - Python Box16・96Hz 検証: [box16.py](../../../research/combat_vfx/box16.py) · [vfx_gate.py](../../../research/combat_vfx/vfx_gate.py)
 - ポータブル実機ビューワー: [viewer/studio/README.md](../../../viewer/studio/README.md)

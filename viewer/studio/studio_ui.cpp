@@ -82,7 +82,7 @@ VfxStyleMode CycleVfxStyle(VfxStyleMode cur) {
 }
 
 ArcanaSpellMode CycleArcanaSpell(ArcanaSpellMode cur) {
-    int next = (static_cast<int>(cur) + 1) % 5;
+    int next = (static_cast<int>(cur) + 1) % 6;
     return static_cast<ArcanaSpellMode>(next);
 }
 
