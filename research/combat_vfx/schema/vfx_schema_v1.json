@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voxel Combat VFX Sidecar v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "asset_id",
+    "vox_per_meter",
+    "budget",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vox_per_meter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_draw_calls",
+        "max_cubes",
+        "max_char_occlusion_ratio"
+      ],
+      "properties": {
+        "max_draw_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "max_cubes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "max_char_occlusion_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.35
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "title": "SweepRibbon",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox",
+              "tail_lod_step_vox",
+              "thickness_vox",
+              "trail_window_s"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "SweepRibbon" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "start_frame_24": { "type": "number", "minimum": 0 },
+              "end_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "tail_lod_step_vox": { "type": "integer", "minimum": 1 },
+              "thickness_vox": { "type": "integer", "minimum": 1 },
+              "trail_window_s": { "type": "number", "exclusiveMinimum": 0 },
+              "sweep_file": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "title": "ImpactBurst",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "hitstop_ms",
+              "hitstop_real_pulse"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "ImpactBurst" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1, "default": 1 },
+              "hitstop_ms": { "type": "number", "minimum": 0 },
+              "hitstop_real_pulse": { "type": "boolean" },
+              "anchor_mode": {
+                "enum": ["weapon_tip", "weapon_base", "guard_anchor", "ground_under_tip", "ground_under_base", "char_feet"]
+              }
+            }
+          },
+          {
+            "title": "GuardSpark",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "GuardSpark" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "align_forward_z": { "type": "boolean", "default": true }
+            }
+          },
+          {
+            "title": "GuardBarrier",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "align_forward_z",
+              "quantize_step_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "GuardBarrier" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "align_forward_z": { "type": "boolean" },
+              "elevation_deg": { "type": "number", "minimum": -45, "maximum": 45, "default": 8.0 },
+              "radius_vox": { "type": "integer", "minimum": 4, "default": 26 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 }
+            }
+          },
+          {
+            "title": "CastCircle",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "CastCircle" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "radius_vox": { "type": "integer", "minimum": 6, "default": 42 },
+              "gather_particles": { "type": "integer", "minimum": 0, "default": 28 },
+              "duration_frames_24": { "type": "number", "exclusiveMinimum": 0, "default": 12.0 },
+              "anchor_mode": {
+                "enum": ["char_feet", "ground_under_base", "ground_under_tip"]
+              }
+            }
+          },
+          {
+            "title": "GroundShockwave",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "clip",
+              "kind",
+              "style",
+              "trigger_frame_24",
+              "quantize_step_vox"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "clip": { "type": "string", "minLength": 1 },
+              "kind": { "const": "GroundShockwave" },
+              "style": { "enum": ["sword", "axe", "mage"] },
+              "trigger_frame_24": { "type": "number", "minimum": 0 },
+              "quantize_step_vox": { "type": "integer", "minimum": 1 },
+              "max_radius_vox": { "type": "integer", "minimum": 8, "default": 56 },
+              "debris_count": { "type": "integer", "minimum": 0, "default": 16 },
+              "debris_kind": { "enum": ["earth_clod", "arcane_crystal", "metal_spark"] },
+              "duration_frames_24": { "type": "number", "exclusiveMinimum": 0, "default": 8.0 },
+              "anchor_mode": {
+                "enum": ["ground_under_tip", "ground_under_base", "char_feet"]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

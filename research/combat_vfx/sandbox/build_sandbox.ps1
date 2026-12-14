@@ -1,5 +1,16 @@
 $ErrorActionPreference = "Stop"
 
+$outDirArg = ""
+for ($i = 0; $i -lt $args.Count; $i++) {
+    $a = [string]$args[$i]
+    if (($a -eq "--out-dir" -or $a -eq "-OutDir") -and ($i + 1 -lt $args.Count)) {
+        $outDirArg = [string]$args[$i + 1]
+        $i++
+    } elseif ($a -like "--out-dir=*") {
+        $outDirArg = $a.Substring("--out-dir=".Length)
+    }
+}
+
 $sandboxDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $combatVfxDir = Split-Path -Parent $sandboxDir
 $researchDir = Split-Path -Parent $combatVfxDir
@@ -9,7 +20,14 @@ $raylibDir = Join-Path $repoRoot "external\raylib\raylib-5.5_win64_msvc16"
 $viewerSrcDir = Join-Path $repoRoot "viewer\src"
 $viewerShaderDir = Join-Path $repoRoot "viewer\shaders"
 
-$buildDir = Join-Path $repoRoot "outputs\combat_vfx_poc0\build"
+if ([string]::IsNullOrWhiteSpace($outDirArg)) {
+    $buildDir = Join-Path $repoRoot "outputs\combat_vfx_poc0\build"
+} elseif ([System.IO.Path]::IsPathRooted($outDirArg)) {
+    $buildDir = $outDirArg
+} else {
+    $buildDir = Join-Path $repoRoot $outDirArg
+}
+
 $outShaderDir = Join-Path $buildDir "shaders"
 New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 New-Item -ItemType Directory -Force -Path $outShaderDir | Out-Null
@@ -28,15 +46,17 @@ $srcMain = Join-Path $sandboxDir "vfx_poc0.cpp"
 $incRaylib = Join-Path $raylibDir "include"
 $libRaylib = Join-Path $raylibDir "lib"
 $exePath = Join-Path $buildDir "vfx_poc0.exe"
+$sandboxExePath = Join-Path $buildDir "vfx_sandbox.exe"
 
 $oldPath = $env:Path
 try {
     $env:Path = "$(Split-Path -Parent $vswhere);$env:Path"
     $cmd = "call `"$vcvars`" >nul && cl /nologo /utf-8 /std:c++17 /O2 /Oi /Ot /EHsc /MD /I`"$incRaylib`" /I`"$viewerSrcDir`" `"$srcMain`" /Fo`"$buildDir\\`" /Fe`"$exePath`" /link /LIBPATH:`"$libRaylib`" raylibdll.lib opengl32.lib"
-    Write-Host "Building vfx_poc0.exe with MSVC x64..."
+    Write-Host "Building vfx_poc0.exe with MSVC x64 -> $buildDir"
     cmd.exe /d /c $cmd
     if ($LASTEXITCODE -ne 0) { throw "vfx_poc0 build failed ($LASTEXITCODE)." }
-    Write-Host "Build succeeded: $exePath"
+    Copy-Item -LiteralPath $exePath -Destination $sandboxExePath -Force
+    Write-Host "Build succeeded: $exePath (and vfx_sandbox.exe)"
 } finally {
     $env:Path = $oldPath
 }

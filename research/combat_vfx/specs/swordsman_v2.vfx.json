@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "voxel_base3h_swordsman_v2",
+  "vox_per_meter": 70.0,
+  "budget": {
+    "max_draw_calls": 8,
+    "max_cubes": 3000,
+    "max_char_occlusion_ratio": 0.35
+  },
+  "events": [
+    {
+      "id": "sword_slash_01_ribbon",
+      "clip": "Sword_Slash_01",
+      "kind": "SweepRibbon",
+      "style": "sword",
+      "trigger_frame_24": 10.0,
+      "start_frame_24": 7.5,
+      "end_frame_24": 13.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "trail_window_s": 0.095
+    },
+    {
+      "id": "sword_slash_01_impact",
+      "clip": "Sword_Slash_01",
+      "kind": "ImpactBurst",
+      "style": "sword",
+      "trigger_frame_24": 10.0,
+      "quantize_step_vox": 1,
+      "hitstop_ms": 60.0,
+      "hitstop_real_pulse": true,
+      "anchor_mode": "weapon_tip"
+    },
+    {
+      "id": "sword_slash_02_ribbon",
+      "clip": "Sword_Slash_02",
+      "kind": "SweepRibbon",
+      "style": "sword",
+      "trigger_frame_24": 9.0,
+      "start_frame_24": 6.5,
+      "end_frame_24": 12.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "trail_window_s": 0.095
+    },
+    {
+      "id": "swordsman_heavy_ribbon",
+      "clip": "Swordsman_Heavy",
+      "kind": "SweepRibbon",
+      "style": "sword",
+      "trigger_frame_24": 19.25,
+      "start_frame_24": 15.0,
+      "end_frame_24": 23.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "trail_window_s": 0.105
+    },
+    {
+      "id": "swordsman_heavy_impact",
+      "clip": "Swordsman_Heavy",
+      "kind": "ImpactBurst",
+      "style": "sword",
+      "trigger_frame_24": 19.25,
+      "quantize_step_vox": 1,
+      "hitstop_ms": 95.0,
+      "hitstop_real_pulse": true,
+      "anchor_mode": "weapon_tip"
+    },
+    {
+      "id": "sword_guard_spark",
+      "clip": "Sword_Guard",
+      "kind": "GuardSpark",
+      "style": "sword",
+      "trigger_frame_24": 14.5,
+      "quantize_step_vox": 1,
+      "align_forward_z": true
+    }
+  ]
+}

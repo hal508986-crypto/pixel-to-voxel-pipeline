@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "asset_id": "voxel_base3h_mage_v2",
+  "vox_per_meter": 70.0,
+  "budget": {
+    "max_draw_calls": 8,
+    "max_cubes": 3000,
+    "max_char_occlusion_ratio": 0.35
+  },
+  "events": [
+    {
+      "id": "mage_guard_barrier",
+      "clip": "Mage_Guard",
+      "kind": "GuardBarrier",
+      "style": "mage",
+      "trigger_frame_24": 16.0,
+      "align_forward_z": true,
+      "elevation_deg": 8.0,
+      "radius_vox": 26,
+      "quantize_step_vox": 1
+    },
+    {
+      "id": "mage_wide_sweep_ribbon",
+      "clip": "Mage_WideSweep",
+      "kind": "SweepRibbon",
+      "style": "mage",
+      "trigger_frame_24": 19.25,
+      "start_frame_24": 15.0,
+      "end_frame_24": 23.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "trail_window_s": 0.105
+    },
+    {
+      "id": "mage_heavy_spell_cast_circle",
+      "clip": "Mage_HeavySpell",
+      "kind": "CastCircle",
+      "style": "mage",
+      "trigger_frame_24": 27.0,
+      "quantize_step_vox": 1,
+      "radius_vox": 42,
+      "gather_particles": 28,
+      "duration_frames_24": 12.0,
+      "anchor_mode": "char_feet"
+    },
+    {
+      "id": "mage_heavy_spell_ribbon",
+      "clip": "Mage_HeavySpell",
+      "kind": "SweepRibbon",
+      "style": "mage",
+      "trigger_frame_24": 28.25,
+      "start_frame_24": 27.3,
+      "end_frame_24": 33.0,
+      "quantize_step_vox": 1,
+      "tail_lod_step_vox": 2,
+      "thickness_vox": 3,
+      "trail_window_s": 0.105
+    },
+    {
+      "id": "mage_heavy_spell_impact",
+      "clip": "Mage_HeavySpell",
+      "kind": "ImpactBurst",
+      "style": "mage",
+      "trigger_frame_24": 28.25,
+      "quantize_step_vox": 1,
+      "hitstop_ms": 90.0,
+      "hitstop_real_pulse": true,
+      "anchor_mode": "weapon_tip"
+    },
+    {
+      "id": "mage_staff_slam_shockwave",
+      "clip": "Mage_StaffSlam",
+      "kind": "GroundShockwave",
+      "style": "mage",
+      "trigger_frame_24": 21.0,
+      "quantize_step_vox": 1,
+      "max_radius_vox": 58,
+      "debris_count": 16,
+      "debris_kind": "arcane_crystal",
+      "duration_frames_24": 8.0,
+      "anchor_mode": "ground_under_base"
+    }
+  ]
+}
